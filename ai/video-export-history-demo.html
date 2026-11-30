@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CacheStorage实现带有历史记录的本地视频导出功能</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1c2333;
+    --muted: #5b6577;
+    --line: #e4e8f1;
+    --fill: #eef1f7;
+    --accent: #4a6cf7;
+    --accent-dark: #3554e6;
+    --accent-soft: #eef2ff;
+    --ok: #0f9960;
+    --danger: #e5484d;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; }
+
+  body {
+    min-height: 100vh;
+    padding: 56px 20px 80px;
+    background:
+      radial-gradient(1000px 520px at 50% -180px, #e6ecff 0%, transparent 70%),
+      var(--bg);
+    color: var(--text);
+    font: 14px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  header { margin-bottom: 26px; }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(21px, 3.2vw, 28px);
+    line-height: 1.35;
+    letter-spacing: -.02em;
+  }
+
+  .sub {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+
+  code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: .92em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .card {
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: 0 20px 50px -40px rgba(30, 41, 90, .55);
+  }
+
+  /* ---------- 画布 ---------- */
+  .stage {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #070a16;
+  }
+
+  .stage canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .stage-note {
+    margin: 10px 2px 0;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  /* ---------- 工具条 ---------- */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .2s, border-color .2s, color .2s, opacity .2s;
+  }
+
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 10px 20px -12px rgba(74, 108, 247, .9);
+  }
+
+  .btn.primary:hover { background: var(--accent-dark); }
+
+  .btn.ghost {
+    border-color: var(--line);
+    background: #fff;
+    color: var(--muted);
+  }
+
+  .btn.ghost:hover {
+    border-color: #c3cff2;
+    color: var(--accent);
+  }
+
+  .btn.danger:hover {
+    border-color: #f5c2c4;
+    color: var(--danger);
+  }
+
+  .btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .btn.sm {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 7px;
+    font-size: 13px;
+  }
+
+  /* 原生 progress：掀掉默认外观，轨道和进度各画一层 */
+  .progress {
+    flex: 1 1 160px;
+    width: 160px;
+    min-width: 120px;
+    height: 6px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fill);
+    appearance: none;
+    overflow: hidden;
+  }
+
+  .progress[hidden] { display: none; }
+
+  .progress::-webkit-progress-bar {
+    border-radius: 999px;
+    background: var(--fill);
+  }
+
+  .progress::-webkit-progress-value {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), #7aa2ff);
+    transition: inline-size .15s linear;
+  }
+
+  .progress::-moz-progress-bar {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), #7aa2ff);
+  }
+
+  .status {
+    flex: 1 1 100%;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .status[data-tone="ok"] { color: var(--ok); }
+  .status[data-tone="error"] { color: var(--danger); }
+
+  /* ---------- 历史记录 ---------- */
+  .history-card { margin-top: 18px; }
+
+  .history-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .history-head h2 {
+    margin: 0;
+    font-size: 15px;
+    letter-spacing: -.01em;
+  }
+
+  .count {
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .history-head .btn { margin-left: auto; }
+
+  .records {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .record {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fbfcff;
+    transition: border-color .2s;
+  }
+
+  .record:hover { border-color: #cfd7ea; }
+
+  .thumb {
+    flex: none;
+    width: 96px;
+    height: 54px;
+    border-radius: 8px;
+    background: #070a16;
+    object-fit: cover;
+  }
+
+  .record-info {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .record-stamp {
+    margin: 0;
+    font: 500 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+  }
+
+  .record-meta {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .record-actions {
+    display: flex;
+    flex: none;
+    gap: 8px;
+  }
+
+  .empty {
+    padding: 26px 18px;
+    border: 1px dashed #d9dfec;
+    border-radius: 12px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .tip {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.85;
+  }
+
+  .tip + .tip { margin-top: 8px; }
+
+  .tip b { color: var(--text); }
+
+  @media (max-width: 560px) {
+    body { padding: 40px 14px 64px; }
+
+    .card { padding: 14px; }
+
+    .btn { padding: 0 12px; font-size: 13px; }
+
+    .record { flex-wrap: wrap; }
+
+    .record-info { flex-basis: calc(100% - 108px); }
+
+    .record-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <header>
+    <h1>CacheStorage实现带有历史记录的本地视频导出功能</h1>
+    <p class="sub">
+      <code>canvas</code> 画的流光背景与定格时间戳，交给 <code>WebCodecs</code> 逐帧编码成 5 秒 MP4。
+      同样一段视频，两条保存通路：一条写进 <code>OPFS</code>，历史记录由页面自己列表管理；
+      一条写进 <code>CacheStorage</code>，再用一个自定义 URL 触发下载，交给 <code>Service Worker</code>
+      拦截后从缓存里取数据返回，浏览器把它当作普通文件记进下载历史。
+    </p>
+  </header>
+
+  <section class="card">
+    <div class="stage">
+      <canvas id="stage" width="960" height="540" aria-label="流光溢彩的演示画面，中央是本次会话固定的日期时间"></canvas>
+    </div>
+
+    <p class="stage-note" id="stage-note"></p>
+
+    <div class="toolbar">
+      <button class="btn primary" id="export-btn" type="button">导出 5 秒 MP4（页面内历史记录）</button>
+      <button class="btn primary" id="export-btn2" type="button">导出 5 秒 MP4（浏览器历史记录）</button>
+      <progress class="progress" id="progress" max="100" value="0" hidden></progress>
+      <p class="status" id="status">正在检查环境…</p>
+    </div>
+  </section>
+
+  <section class="card history-card">
+    <div class="history-head">
+      <h2>页面内历史（OPFS）</h2>
+      <span class="count" id="count">共 0 条</span>
+      <button class="btn ghost sm" id="clear-btn" type="button" disabled>清空</button>
+    </div>
+    <ul class="records" id="records"></ul>
+  </section>
+
+  <p class="tip">
+    编码链路：画面全部由 <code>canvas</code> 2D 绘制，导出时按 <code>i / 30</code> 秒重新画一遍，
+    用 <code>new VideoFrame(canvas)</code> 造帧、<code>VideoEncoder</code>（<code>avc1.42001f</code>）编码，
+    再用 <code>mp4-muxer</code> 封装成 MP4，两个按钮共用这一段，区别只在拿到 Blob 之后往哪儿存。
+  </p>
+  <p class="tip">
+    <b>按钮一 · OPFS</b>：<code>navigator.storage.getDirectory()</code> 拿到私有目录，用
+    <code>createWritable()</code> 把 Blob 写成真正的文件，文件名直接带时间戳和会话号；列表靠
+    <code>dir.entries()</code> 遍历，<code>getFile()</code> 返回的 <code>File</code> 自带体积与修改时间，
+    缩略图则由文件名还原出文案后用同一套绘制代码重画，不需要额外存元信息。
+  </p>
+  <p class="tip">
+    <b>按钮二 · CacheStorage + Service Worker</b>：Blob 以 <code>Response</code> 存进 cache，
+    再让浏览器去请求 <code>video-export-history/xxx.mp4</code> 这个磁盘上并不存在的地址；
+    同目录的 <code>video-export-history-sw.js</code> 在 <code>fetch</code> 里拦下它，把缓存里的视频原样吐回去，
+    于是下载走的是浏览器自己的下载流程，记录也留在浏览器的下载历史里。
+    <code>WebCodecs</code>、<code>OPFS</code>、<code>Service Worker</code> 都要求安全上下文（https 或 localhost）。
+  </p>
+</main>
+
+<script type="module">
+  /* =========================================================
+   * 0. 常量与本次会话的文案
+   * 画面上的文字在页面加载时定格，刷新才会变，
+   * 这样预览和导出的视频里是同一串时间和会话号
+   * =======================================================*/
+  const WIDTH = 960;
+  const HEIGHT = 540;
+  const FPS = 30;
+  const DURATION = 5;
+  const TOTAL_FRAMES = FPS * DURATION;
+  const BITRATE = 2400000;
+
+  /* 页面所在目录：两个方案的 URL 都基于它拼 */
+  const PAGE_DIR = new URL('./', location.href).href;
+
+  /* OPFS 目录名 */
+  const OPFS_DIR_NAME = 'video-export-history';
+
+  /* 交给 Service Worker 拦截的路径前缀，磁盘上并不存在这个目录 */
+  const SW_PATH_PREFIX = 'video-export-history/';
+  const SW_SCRIPT_URL = new URL('video-export-history-sw.js', PAGE_DIR).href;
+  const SW_CACHE_NAME = 'video-export-cache-v1';
+
+  const MONO = 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace';
+  const SANS = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+
+  const PALETTE = [
+    [58, 214, 255],
+    [122, 92, 255],
+    [255, 66, 160],
+    [255, 196, 92],
+  ];
+
+  const SESSION = (() => {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const stamp = [
+      now.getFullYear(), '-', pad(now.getMonth() + 1), '-', pad(now.getDate()), ' ',
+      pad(now.getHours()), ':', pad(now.getMinutes()), ':', pad(now.getSeconds()),
+    ].join('');
+
+    return {
+      stamp,
+      /* 秒级时间戳也可能会重复，再补一个随机会话号保证“每次刷新都是新的” */
+      seed: Math.random().toString(36).slice(2, 8).toUpperCase(),
+    };
+  })();
+
+  const supportsWebCodecs = typeof window.VideoEncoder === 'function' && typeof window.VideoFrame === 'function';
+
+  /* 文件名就是元信息：时间戳 + 会话号，纯 ASCII，两个方案共用 */
+  function fileBaseName(caption) {
+    return `${caption.stamp.replace(/[: ]/g, '-')}__${caption.seed}`;
+  }
+
+  /* 反向解析：从文件名还原文案，缩略图靠它重画，也就不必额外存封面 */
+  function captionFromBaseName(base) {
+    const [stampPart, seed = ''] = base.split('__');
+    const matched = stampPart.match(/^(\d{4}-\d{2}-\d{2})-(.+)$/);
+
+    if (!matched) return { stamp: stampPart, seed };
+
+    return {
+      stamp: `${matched[1]} ${matched[2].replace(/-/g, ':')}`,
+      seed,
+    };
+  }
+
+  /* =========================================================
+   * 1. 画面绘制：只依赖「时间 t」和文案，同一个 t 永远画出同一帧
+   * 预览用 performance.now() 驱动，导出用 i / FPS 驱动，
+   * 缩略图则用文件名还原出的老文案再画一遍
+   * =======================================================*/
+  function roundedRect(ctx, x, y, w, h, r) {
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, w, h, r);
+      return;
+    }
+
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function drawScene(ctx, t, caption = SESSION) {
+    const w = ctx.canvas.width;
+    const h = ctx.canvas.height;
+
+    /* 深色底 */
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#070a16';
+    ctx.fillRect(0, 0, w, h);
+
+    /* 几团大范围径向渐变叠在一起往外发光，位置和半径都随时间漂移 */
+    ctx.globalCompositeOperation = 'lighter';
+
+    PALETTE.forEach(([r, g, b], i) => {
+      const phase = t * (0.42 + i * 0.07) + i * 1.9;
+      const cx = w * (0.5 + 0.32 * Math.sin(phase * 1.1));
+      const cy = h * (0.5 + 0.28 * Math.cos(phase * 0.9 + i));
+      const radius = Math.max(w, h) * (0.36 + 0.08 * Math.sin(phase * 0.7 + i));
+
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      /* 叠加用的是 lighter，单团不能太亮，不然中心会糊成白色 */
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.4)`);
+      grad.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, 0.13)`);
+      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    /* 三道细长的流光，斜着不停往右飘 */
+    for (let i = 0; i < 3; i += 1) {
+      const progress = (t * 0.22 + i / 3) % 1;
+      const x = progress * (w * 1.4) - w * 0.2;
+
+      ctx.save();
+      ctx.translate(x, h / 2);
+      ctx.rotate(-0.34);
+
+      const streak = ctx.createLinearGradient(0, -h, 0, h);
+      streak.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      streak.addColorStop(0.5, `rgba(190, 225, 255, ${0.10 + i * 0.05})`);
+      streak.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+      ctx.fillStyle = streak;
+      ctx.fillRect(-w * 0.012, -h, w * 0.024, h * 2);
+      ctx.restore();
+    }
+
+    /* 一整条斜向扫过的高光 */
+    const sweep = -0.4 * w + ((t / DURATION) % 1) * 1.8 * w;
+    const beam = ctx.createLinearGradient(sweep - w * 0.25, 0, sweep + w * 0.25, h);
+    beam.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    beam.addColorStop(0.5, 'rgba(255, 255, 255, 0.14)');
+    beam.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = beam;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = 'source-over';
+
+    /* 四周压暗，把视线收到中间 */
+    const vignette = ctx.createRadialGradient(w / 2, h / 2, h * 0.25, w / 2, h / 2, h * 0.95);
+    vignette.addColorStop(0, 'rgba(3, 6, 16, 0)');
+    vignette.addColorStop(1, 'rgba(3, 6, 16, 0.72)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
+
+    drawCaption(ctx, t, caption);
+  }
+
+  function drawCaption(ctx, t, caption) {
+    const w = ctx.canvas.width;
+    const h = ctx.canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+
+    const panelW = Math.min(w * 0.72, 640);
+    const panelH = h * 0.3;
+
+    /* 半透明玻璃板：底色一直在动，文字需要一个稳定的衬底 */
+    ctx.beginPath();
+    roundedRect(ctx, cx - panelW / 2, cy - panelH / 2, panelW, panelH, Math.min(28, panelH * 0.17));
+    ctx.fillStyle = 'rgba(6, 10, 24, 0.48)';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, h * 0.0028);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.stroke();
+
+    /* 主文案：页面加载时定格的日期时间 */
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const mainSize = Math.round(h * 0.084);
+    ctx.font = `700 ${mainSize}px ${MONO}`;
+
+    const textWidth = ctx.measureText(caption.stamp).width;
+    const textGrad = ctx.createLinearGradient(cx - textWidth / 2, 0, cx + textWidth / 2, 0);
+    textGrad.addColorStop(0, '#ffffff');
+    textGrad.addColorStop(0.55, '#d8ecff');
+    textGrad.addColorStop(1, '#9fc0ff');
+
+    ctx.shadowColor = `rgba(96, 165, 250, ${0.45 + 0.15 * Math.sin(t * 2.4)})`;
+    ctx.shadowBlur = mainSize * 0.55;
+    ctx.fillStyle = textGrad;
+    ctx.fillText(caption.stamp, cx, cy - h * 0.045);
+
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+
+    /* 呼吸的强调条 */
+    const barW = Math.max(64, h * 0.13);
+    const barAlpha = 0.3 + 0.3 * (0.5 + 0.5 * Math.sin(t * 2.1));
+    ctx.beginPath();
+    roundedRect(ctx, cx - barW / 2, cy + h * 0.028, barW, Math.max(3, h * 0.006), 999);
+    ctx.fillStyle = `rgba(150, 196, 255, ${barAlpha})`;
+    ctx.fill();
+
+    /* 副文案：带随机会话号 */
+    const subSize = Math.round(h * 0.032);
+    ctx.font = `500 ${subSize}px ${SANS}`;
+    ctx.fillStyle = 'rgba(226, 236, 255, 0.72)';
+    ctx.fillText(`本地导出 · 会话 ${caption.seed}`, cx, cy + h * 0.075);
+  }
+
+  /* =========================================================
+   * 2. 预览：把 5 秒的动画循环播放
+   * =======================================================*/
+  const stage = document.getElementById('stage');
+  const stageCtx = stage.getContext('2d');
+  const startedAt = performance.now();
+
+  function tick(now) {
+    drawScene(stageCtx, ((now - startedAt) / 1000) % DURATION);
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+
+  /* =========================================================
+   * 3. 编码：canvas → VideoEncoder → mp4-muxer → Blob
+   * 两个按钮共用这一段，产出完全一致
+   * =======================================================*/
+  const MUXER_SOURCES = [
+    'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs',
+    'https://cdn.jsdelivr.net/npm/mp4-muxer@5/+esm',
+    'https://esm.sh/mp4-muxer@5.2.2',
+  ];
+
+  let muxerModule = null;
+
+  async function loadMuxer() {
+    if (muxerModule) return muxerModule;
+
+    let lastError = null;
+    for (const url of MUXER_SOURCES) {
+      try {
+        muxerModule = await import(url);
+        return muxerModule;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+
+    throw new Error(`MP4 封装库加载失败：${lastError ? lastError.message : '网络异常'}`);
+  }
+
+  /* H.264 有三种 profile，逐个问浏览器支不支持 */
+  async function pickConfig() {
+    const base = {
+      width: WIDTH,
+      height: HEIGHT,
+      bitrate: BITRATE,
+      framerate: FPS,
+      avc: { format: 'avc' }, /* 让 meta.decoderConfig.description 带上 SPS/PPS，MP4 封装必须要 */
+    };
+
+    for (const codec of ['avc1.42001f', 'avc1.4d001f', 'avc1.64001f']) {
+      const candidate = { ...base, codec };
+      try {
+        const support = await VideoEncoder.isConfigSupported(candidate);
+        if (support.supported) return support.config || candidate;
+      } catch (err) {
+        /* 不认识这个 codec 字符串时会抛错，继续试下一个 */
+      }
+    }
+
+    throw new Error('当前设备没有可用的 H.264 编码器');
+  }
+
+  async function encodeVideo(onProgress) {
+    const { Muxer, ArrayBufferTarget } = await loadMuxer();
+
+    /* 导出用独立的画布：不动页面上正在播放的那一块 */
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    const ctx = canvas.getContext('2d');
+
+    const muxer = new Muxer({
+      target: new ArrayBufferTarget(),
+      video: { codec: 'avc', width: WIDTH, height: HEIGHT, frameRate: FPS },
+      fastStart: 'in-memory',
+    });
+
+    let encodeError = null;
+    const encoder = new VideoEncoder({
+      output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+      error: (err) => { encodeError = err; },
+    });
+
+    encoder.configure(await pickConfig());
+
+    for (let i = 0; i < TOTAL_FRAMES; i += 1) {
+      drawScene(ctx, i / FPS);
+
+      const frame = new VideoFrame(canvas, {
+        timestamp: Math.round((i * 1e6) / FPS),
+        duration: Math.round(1e6 / FPS),
+      });
+
+      encoder.encode(frame, { keyFrame: i % FPS === 0 });
+      frame.close();
+
+      onProgress((i + 1) / TOTAL_FRAMES);
+
+      if (encodeError) throw encodeError;
+
+      /* 主动让出主线程，否则进度条会一直停在 0% 直到编码结束 */
+      if (i % 4 === 0 || encoder.encodeQueueSize > 8) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }
+
+    await encoder.flush();
+    encoder.close();
+    muxer.finalize();
+
+    return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+  }
+
+  /* =========================================================
+   * 4. 存储 A：OPFS —— 页面自己维护的历史记录
+   * 视频写成真实文件，文件名本身就是元信息
+   * =======================================================*/
+  const canUseOpfs = Boolean(navigator.storage && navigator.storage.getDirectory);
+
+  let opfsDirPromise = null;
+
+  function getOpfsDir() {
+    if (!opfsDirPromise) {
+      opfsDirPromise = (async () => {
+        const root = await navigator.storage.getDirectory();
+        return root.getDirectoryHandle(OPFS_DIR_NAME, { create: true });
+      })().catch((err) => {
+        /* 失败就别缓存这个 rejected promise，下次点击还能再试一次 */
+        opfsDirPromise = null;
+        throw err;
+      });
+    }
+
+    return opfsDirPromise;
+  }
+
+  async function saveToOpfs(blob, caption) {
+    const dir = await getOpfsDir();
+    const name = `${fileBaseName(caption)}.mp4`;
+
+    const handle = await dir.getFileHandle(name, { create: true });
+    const writable = await handle.createWritable();
+    await writable.write(blob);
+    /* 只有 close() 才算提交，中途出错不会留下半个文件 */
+    await writable.close();
+
+    return name;
+  }
+
+  async function listOpfsRecords() {
+    const dir = await getOpfsDir();
+    const records = [];
+
+    for await (const [name, handle] of dir.entries()) {
+      if (handle.kind !== 'file' || !name.endsWith('.mp4')) continue;
+
+      /* File 自带体积和修改时间，不用再单独存一份元信息 */
+      const file = await handle.getFile();
+      records.push({
+        name,
+        size: file.size,
+        created: file.lastModified,
+        caption: captionFromBaseName(name.replace(/\.mp4$/, '')),
+      });
+    }
+
+    return records.sort((a, b) => b.created - a.created);
+  }
+
+  async function readOpfsFile(name) {
+    const dir = await getOpfsDir();
+    const handle = await dir.getFileHandle(name);
+    return handle.getFile();
+  }
+
+  async function deleteOpfsRecord(name) {
+    const dir = await getOpfsDir();
+    await dir.removeEntry(name);
+    await refreshOpfsHistory();
+  }
+
+  async function clearOpfsHistory() {
+    const dir = await getOpfsDir();
+    const names = [];
+
+    for await (const [name, handle] of dir.entries()) {
+      if (handle.kind === 'file') names.push(name);
+    }
+
+    await Promise.all(names.map((name) => dir.removeEntry(name)));
+    await refreshOpfsHistory();
+  }
+
+  /* =========================================================
+   * 5. 存储 B：CacheStorage + Service Worker
+   * Blob 存进 cache，再让浏览器去请求一个「磁盘上并不存在」的 URL；
+   * 请求被 SW 的 fetch 拦下，从缓存里取回视频，浏览器照常记进下载历史
+   * =======================================================*/
+  const canUseSw = 'serviceWorker' in navigator && 'caches' in window;
+
+  let swReadyPromise = null;
+
+  function downloadUrlFor(name) {
+    return new URL(SW_PATH_PREFIX + name, PAGE_DIR).href;
+  }
+
+  function ensureServiceWorker() {
+    if (swReadyPromise) return swReadyPromise;
+
+    swReadyPromise = (async () => {
+      await navigator.serviceWorker.register(SW_SCRIPT_URL, { scope: PAGE_DIR });
+      await navigator.serviceWorker.ready;
+
+      /* SW 里做了 skipWaiting + clients.claim，当前页面会被接管；
+         没被接管前发出的请求不会进 fetch 事件，所以这里等一下 controllerchange */
+      if (!navigator.serviceWorker.controller) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(resolve, 3000);
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            clearTimeout(timer);
+            resolve();
+          }, { once: true });
+        });
+      }
+
+      return Boolean(navigator.serviceWorker.controller);
+    })();
+
+    return swReadyPromise;
+  }
+
+  async function saveToBrowserCache(blob, caption) {
+    const name = `${fileBaseName(caption)}.mp4`;
+    const url = downloadUrlFor(name);
+
+    const cache = await caches.open(SW_CACHE_NAME);
+    await cache.put(new Request(url), new Response(blob, {
+      headers: {
+        'Content-Type': 'video/mp4',
+        /* 把这个 URL 直接贴到地址栏，也能当成文件下载 */
+        'Content-Disposition': `attachment; filename="${name}"`,
+      },
+    }));
+
+    return { name, url };
+  }
+
+  /* 让浏览器去请求那个自定义 URL：页面已经被 SW 接管，请求会进 fetch 事件 */
+  function downloadByUrl(url, fileName) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+
+  /* 直接从内存里的 Blob 下载：OPFS 那条路和 SW 不可用时的兜底都走它 */
+  function saveBlobAsFile(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.append(a);
+    a.click();
+    a.remove();
+
+    /* 下载开始后再回收，留足缓冲时间 */
+    setTimeout(() => URL.revokeObjectURL(url), 20000);
+  }
+
+  /* =========================================================
+   * 6. 界面
+   * =======================================================*/
+  const exportBtn = document.getElementById('export-btn');
+  const exportBtn2 = document.getElementById('export-btn2');
+  const progressEl = document.getElementById('progress');
+  const statusEl = document.getElementById('status');
+  const countEl = document.getElementById('count');
+  const clearBtn = document.getElementById('clear-btn');
+  const recordsEl = document.getElementById('records');
+  const noteEl = document.getElementById('stage-note');
+
+  const LABELS = new Map([
+    [exportBtn, '导出 5 秒 MP4（页面内历史记录）'],
+    [exportBtn2, '导出 5 秒 MP4（浏览器历史记录）'],
+  ]);
+
+  let exporting = false;
+  let activeBtn = null;
+  let canExportOpfs = canUseOpfs && supportsWebCodecs;
+  let canExportSw = false;
+
+  let clearArmed = false;
+  let clearTimer = 0;
+
+  function syncButtons() {
+    exportBtn.disabled = !canExportOpfs;
+    exportBtn2.disabled = !canExportSw;
+  }
+
+  function setStatus(text, tone = 'muted') {
+    statusEl.textContent = text;
+    statusEl.dataset.tone = tone;
+  }
+
+  function formatSize(bytes) {
+    if (!bytes) return '0 KB';
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / 1048576).toFixed(1)} MB`;
+  }
+
+  function formatClock(time) {
+    const date = new Date(time);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function setProgress(ratio) {
+    const percent = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+    progressEl.value = percent;
+    if (activeBtn) activeBtn.textContent = `导出中 ${percent}%`;
+  }
+
+  /* 缩略图不落盘：用文件名里的文案 + 同一套绘制函数重画，按文件名缓存 dataURL */
+  const thumbCache = new Map();
+
+  function thumbFor(record) {
+    if (thumbCache.has(record.name)) return thumbCache.get(record.name);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 180;
+    drawScene(canvas.getContext('2d'), 0.8, record.caption);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+    thumbCache.set(record.name, dataUrl);
+
+    return dataUrl;
+  }
+
+  function renderRecords(records) {
+    recordsEl.textContent = '';
+
+    const total = records.reduce((sum, item) => sum + (item.size || 0), 0);
+    countEl.textContent = records.length
+      ? `共 ${records.length} 条 · ${formatSize(total)}`
+      : '共 0 条';
+    clearBtn.disabled = records.length === 0;
+
+    if (!records.length) {
+      const empty = document.createElement('li');
+      empty.className = 'empty';
+      empty.textContent = canUseOpfs
+        ? '还没有记录，点上面的第一个按钮导出一条试试。'
+        : '当前环境不支持 OPFS，页面内历史记录不可用。';
+      recordsEl.append(empty);
+      return;
+    }
+
+    records.forEach((record) => {
+      const item = document.createElement('li');
+      item.className = 'record';
+
+      const thumb = document.createElement('img');
+      thumb.className = 'thumb';
+      thumb.src = thumbFor(record);
+      thumb.alt = '';
+      thumb.loading = 'lazy';
+
+      const info = document.createElement('div');
+      info.className = 'record-info';
+
+      const stamp = document.createElement('p');
+      stamp.className = 'record-stamp';
+      stamp.textContent = record.caption.stamp;
+
+      const meta = document.createElement('p');
+      meta.className = 'record-meta';
+      meta.textContent = `${DURATION}s · ${formatSize(record.size)} · 保存于 ${formatClock(record.created)}`;
+
+      const actions = document.createElement('div');
+      actions.className = 'record-actions';
+
+      const again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'btn ghost sm';
+      again.dataset.act = 'download';
+      again.dataset.name = record.name;
+      again.textContent = '再次导出';
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn ghost sm danger';
+      remove.dataset.act = 'delete';
+      remove.dataset.name = record.name;
+      remove.textContent = '删除';
+
+      actions.append(again, remove);
+      info.append(stamp, meta);
+      item.append(thumb, info, actions);
+      recordsEl.append(item);
+    });
+  }
+
+  async function refreshOpfsHistory() {
+    if (!canUseOpfs) {
+      renderRecords([]);
+      return;
+    }
+
+    try {
+      renderRecords(await listOpfsRecords());
+    } catch (err) {
+      console.error(err);
+      setStatus(`读取 OPFS 历史失败：${err.message}`, 'error');
+    }
+  }
+
+  async function downloadOpfsRecord(name) {
+    const file = await readOpfsFile(name);
+    saveBlobAsFile(file, `流光溢彩-${name}`);
+    setStatus(`已从 OPFS 取出并导出：${name}`, 'ok');
+  }
+
+  async function handleExport(kind) {
+    if (exporting) return;
+
+    const btn = kind === 'opfs' ? exportBtn : exportBtn2;
+    if (btn.disabled) return;
+
+    exporting = true;
+    activeBtn = btn;
+    exportBtn.disabled = true;
+    exportBtn2.disabled = true;
+    btn.textContent = '准备中…';
+    progressEl.hidden = false;
+    setProgress(0);
+    setStatus('正在逐帧编码，请稍候…');
+
+    try {
+      const blob = await encodeVideo(setProgress);
+
+      if (kind === 'opfs') {
+        /* 页面内历史：写进 OPFS，顺便也下载一份 */
+        const name = await saveToOpfs(blob, SESSION);
+        await refreshOpfsHistory();
+        saveBlobAsFile(blob, `流光溢彩-${name}`);
+        setStatus(`已写入 OPFS 并开始下载（${formatSize(blob.size)}）；下方「页面内历史」可随时再次导出。`, 'ok');
+      } else {
+        /* 浏览器历史：写进 cache，再由自定义 URL 触发浏览器自己的下载流程 */
+        const { name, url } = await saveToBrowserCache(blob, SESSION);
+
+        if (navigator.serviceWorker.controller) {
+          downloadByUrl(url, `流光溢彩-${name}`);
+          setStatus(`已写入 CacheStorage，并由 Service Worker 拦截 ${SW_PATH_PREFIX}${name} 完成下载，可在浏览器的下载记录里找到。`, 'ok');
+        } else {
+          saveBlobAsFile(blob, `流光溢彩-${name}`);
+          setStatus('已写入 CacheStorage，但 Service Worker 未接管当前页面，改用 Blob 直接下载', 'error');
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      setStatus(`导出失败：${err && err.message ? err.message : err}`, 'error');
+    } finally {
+      exporting = false;
+      activeBtn = null;
+      LABELS.forEach((label, button) => { button.textContent = label; });
+      syncButtons();
+      progressEl.hidden = true;
+      progressEl.value = 0;
+    }
+  }
+
+  exportBtn.addEventListener('click', () => handleExport('opfs'));
+  exportBtn2.addEventListener('click', () => handleExport('cache'));
+
+  recordsEl.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+
+    try {
+      if (btn.dataset.act === 'download') await downloadOpfsRecord(btn.dataset.name);
+      if (btn.dataset.act === 'delete') await deleteOpfsRecord(btn.dataset.name);
+    } catch (err) {
+      console.error(err);
+      setStatus(`操作失败：${err && err.message ? err.message : err}`, 'error');
+    }
+  });
+
+  /* 清空要按两次，避免误触 */
+  clearBtn.addEventListener('click', async () => {
+    if (!clearArmed) {
+      clearArmed = true;
+      clearBtn.textContent = '再点一次确认';
+      clearTimer = setTimeout(() => {
+        clearArmed = false;
+        clearBtn.textContent = '清空';
+      }, 3000);
+      return;
+    }
+
+    clearTimeout(clearTimer);
+    clearArmed = false;
+    clearBtn.textContent = '清空';
+
+    try {
+      await clearOpfsHistory();
+      setStatus('已清空 OPFS 里的导出记录', 'ok');
+    } catch (err) {
+      console.error(err);
+      setStatus(`清空失败：${err.message}`, 'error');
+    }
+  });
+
+  /* =========================================================
+   * 7. 启动
+   * =======================================================*/
+  noteEl.textContent = `画面文案：${SESSION.stamp} · 会话 ${SESSION.seed}（刷新页面才会变，导出的视频与预览一致）`;
+
+  syncButtons();
+
+  if (!supportsWebCodecs) {
+    setStatus('当前浏览器不支持 WebCodecs 的 VideoEncoder，两个按钮都不可用（建议最新版 Chrome / Edge）', 'error');
+  } else if (!canUseOpfs) {
+    setStatus('当前环境不支持 OPFS，「页面内历史记录」不可用');
+  } else {
+    setStatus('按钮一写入 OPFS（页面内历史）；按钮二走 CacheStorage + Service Worker 下载。');
+  }
+
+  refreshOpfsHistory();
+
+  /* 后台把 Service Worker 准备好，接管成功后再放开按钮二 */
+  if (canUseSw && supportsWebCodecs) {
+    ensureServiceWorker()
+      .then((controlled) => {
+        canExportSw = controlled;
+        syncButtons();
+
+        if (controlled) {
+          setStatus('两条通路都就绪：按钮一写 OPFS，按钮二写 CacheStorage 并由 Service Worker 接管下载。');
+        } else {
+          setStatus('Service Worker 没有接管当前页面，按钮二暂不可用（刷新页面可再试一次）', 'error');
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+        setStatus(`Service Worker 注册失败：${err.message}`, 'error');
+      });
+  } else if (supportsWebCodecs) {
+    setStatus('当前环境不支持 Service Worker / CacheStorage，「浏览器历史记录」不可用', 'error');
+  }
+</script>
+
+</body>
+</html>
