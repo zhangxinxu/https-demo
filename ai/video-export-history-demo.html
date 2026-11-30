@@ -318,8 +318,8 @@
     <p class="sub">
       <code>canvas</code> 画的流光背景与定格时间戳，交给 <code>WebCodecs</code> 逐帧编码成 5 秒 MP4。
       同样一段视频，两条保存通路：一条写进 <code>OPFS</code>，历史记录由页面自己列表管理；
-      一条写进 <code>CacheStorage</code>，再用一个自定义 URL 触发下载，交给 <code>Service Worker</code>
-      拦截后从缓存里取数据返回，浏览器把它当作普通文件记进下载历史。
+      一条写进 <code>CacheStorage</code>，再用一个自定义 URL 经 <code>Service Worker</code>
+      从缓存里取回视频，交给浏览器下载，记录进浏览器的下载历史。
     </p>
   </header>
 
@@ -360,9 +360,11 @@
   </p>
   <p class="tip">
     <b>按钮二 · CacheStorage + Service Worker</b>：Blob 以 <code>Response</code> 存进 cache，
-    再让浏览器去请求 <code>video-export-history/xxx.mp4</code> 这个磁盘上并不存在的地址；
-    同目录的 <code>video-export-history-sw.js</code> 在 <code>fetch</code> 里拦下它，把缓存里的视频原样吐回去，
-    于是下载走的是浏览器自己的下载流程，记录也留在浏览器的下载历史里。
+    再用 <code>fetch</code> 请求 <code>video-export-history/xxx.mp4</code> 这个磁盘上并不存在的地址；
+    同目录的 <code>video-export-history-sw.js</code> 在 <code>fetch</code> 里拦下它，把缓存里的视频原样返回，
+    页面拿到这份数据后再交给浏览器下载，记录照样写进浏览器的下载历史。
+    不能把这个 URL 直接塞进 <code>a[download]</code>：浏览器处理下载请求时会绕开 Service Worker，
+    请求落到真实网络上只能拿到 404，下载下来的 mp4 也就几 K、打不开。
     <code>WebCodecs</code>、<code>OPFS</code>、<code>Service Worker</code> 都要求安全上下文（https 或 localhost）。
   </p>
 </main>
@@ -828,14 +830,19 @@
     return { name, url };
   }
 
-  /* 让浏览器去请求那个自定义 URL：页面已经被 SW 接管，请求会进 fetch 事件 */
-  function downloadByUrl(url, fileName) {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.append(a);
-    a.click();
-    a.remove();
+  /* 用 fetch 去要那个自定义 URL，把视频从 SW 手里取回来。
+     这里必须走 fetch，不能直接把 URL 塞进 a[download]：
+     浏览器处理下载请求时会绕开 Service Worker（不进 fetch 事件），
+     那样请求会打到真实网络上，拿到的是 404 页面 ——
+     表现就是下载下来的 mp4 只有几 K、打不开 */
+  async function fetchServedVideo(url) {
+    const res = await fetch(url, { cache: 'no-store' });
+
+    if (!res.ok) {
+      throw new Error(`Service Worker 没拦住这个请求（HTTP ${res.status}）`);
+    }
+
+    return res.blob();
   }
 
   /* 直接从内存里的 Blob 下载：OPFS 那条路和 SW 不可用时的兜底都走它 */
@@ -1032,15 +1039,17 @@
         saveBlobAsFile(blob, `流光溢彩-${name}`);
         setStatus(`已写入 OPFS 并开始下载（${formatSize(blob.size)}）；下方「页面内历史」可随时再次导出。`, 'ok');
       } else {
-        /* 浏览器历史：写进 cache，再由自定义 URL 触发浏览器自己的下载流程 */
+        /* 浏览器历史：写进 cache，再用自定义 URL 把视频从 SW 手里取回来 */
         const { name, url } = await saveToBrowserCache(blob, SESSION);
 
-        if (navigator.serviceWorker.controller) {
-          downloadByUrl(url, `流光溢彩-${name}`);
-          setStatus(`已写入 CacheStorage，并由 Service Worker 拦截 ${SW_PATH_PREFIX}${name} 完成下载，可在浏览器的下载记录里找到。`, 'ok');
-        } else {
+        try {
+          const served = await fetchServedVideo(url);
+          saveBlobAsFile(served, `流光溢彩-${name}`);
+          setStatus(`已写入 CacheStorage，并由 Service Worker 拦截 ${SW_PATH_PREFIX}${name} 返回视频（${formatSize(served.size)}），正在下载。`, 'ok');
+        } catch (err) {
+          console.error(err);
           saveBlobAsFile(blob, `流光溢彩-${name}`);
-          setStatus('已写入 CacheStorage，但 Service Worker 未接管当前页面，改用 Blob 直接下载', 'error');
+          setStatus(`${err.message}，改用内存里的 Blob 直接下载`, 'error');
         }
       }
     } catch (err) {
