@@ -361,11 +361,7 @@
   <p class="tip">
     <b>按钮二 · CacheStorage + Service Worker</b>：Blob 以 <code>Response</code> 存进 cache，
     再用 <code>fetch</code> 请求 <code>video-export-history/xxx.mp4</code> 这个磁盘上并不存在的地址；
-    同目录的 <code>video-export-history-sw.js</code> 在 <code>fetch</code> 里拦下它，把缓存里的视频原样返回，
-    页面拿到这份数据后再交给浏览器下载，记录照样写进浏览器的下载历史。
-    不能把这个 URL 直接塞进 <code>a[download]</code>：浏览器处理下载请求时会绕开 Service Worker，
-    请求落到真实网络上只能拿到 404，下载下来的 mp4 也就几 K、打不开。
-    <code>WebCodecs</code>、<code>OPFS</code>、<code>Service Worker</code> 都要求安全上下文（https 或 localhost）。
+    同目录的 <code>video-export-history-sw.js</code> 在 <code>fetch</code> 里拦下它，把缓存里的视频原样返回，页面拿到这份数据后再交给浏览器下载，记录照样写进浏览器的下载历史。
   </p>
 </main>
 
