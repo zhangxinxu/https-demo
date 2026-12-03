@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>深色模式实现演示页面</title>
+<style>
+  /* ===== 设计变量：全部用 light-dark() 声明，取值由 color-scheme 决定 ===== */
+  :root {
+    color-scheme: light;
+
+    /* 深色一侧完全是手工调过的色值：蓝灰冷调、层层递进的面板色、降低饱和度的品牌色 */
+    --bg: light-dark(#f4f6f9, #0e1622);
+    --surface: light-dark(#ffffff, #16202e);
+    --surface-2: light-dark(#f7f9fc, #1d2938);
+    --text: light-dark(#1b2130, #e8eef7);
+    --text-2: light-dark(#5d6575, #a7b5c7);
+    --text-3: light-dark(#8d94a3, #7e8da1);
+    --line: light-dark(#e3e7ee, #293746);
+    --brand: light-dark(#2f6bff, #8ab4ff);
+    --brand-soft: light-dark(#eaf0ff, #1c2c42);
+    --code-bg: light-dark(#f3f5f9, #0b131d);
+    --ring: light-dark(rgba(47, 107, 255, .14), rgba(138, 180, 255, .18));
+    --shadow: 0 1px 2px light-dark(rgba(20, 36, 70, .06), rgba(0, 0, 0, .55)),
+              0 16px 36px -24px light-dark(rgba(20, 36, 70, .45), rgba(0, 0, 0, .85));
+  }
+
+  /* ===== 方案三：切换 color-scheme，light-dark() 自动取暗色 ===== */
+  :root[data-theme="dark-scheme"] {
+    color-scheme: dark;
+  }
+
+  /* ===== 方案二：整页 filter 反相（hue-rotate 用于抵消反相带来的偏色） ===== */
+  :root[data-theme="filter"] {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  /* 反相会把图片一起变成负片，需要再反相一次才能“抵消”回来 */
+  :root[data-theme="filter"] img {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    /* 背景写在根元素上，方案二的 filter 才能把画布底色一起反相 */
+    background: var(--bg);
+  }
+
+  html, body { margin: 0; }
+
+  body {
+    color: var(--text);
+    font: 14px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 48px 20px 96px;
+  }
+
+  /* ---------- 头部 ---------- */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 12px;
+    letter-spacing: .04em;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(22px, 3.6vw, 30px);
+    letter-spacing: -.02em;
+  }
+
+  .lead {
+    max-width: 640px;
+    margin: 0;
+    color: var(--text-2);
+  }
+
+  /* ---------- 方案切换 ---------- */
+  .switcher {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 28px 0 30px;
+  }
+
+  .option {
+    display: flex;
+    gap: 10px;
+    padding: 14px 15px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .option input {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin: 3px 0 0;
+    accent-color: var(--brand);
+    cursor: pointer;
+  }
+
+  .option-body {
+    display: block;
+    min-width: 0;
+  }
+
+  .option-no {
+    display: block;
+    color: var(--text-3);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .08em;
+  }
+
+  .option-title {
+    display: block;
+    margin: 1px 0 3px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .option-desc {
+    display: block;
+    color: var(--text-3);
+    font-size: 12px;
+    font-style: normal;
+    line-height: 1.5;
+  }
+
+  .option:hover { border-color: var(--brand); }
+
+  .option:has(input:checked) {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+
+  .option:has(input:checked) .option-no,
+  .option:has(input:checked) .option-desc { color: var(--brand); }
+
+  /* ---------- 图文卡片 ---------- */
+  .card {
+    display: flex;
+    align-items: flex-start;
+    gap: 22px;
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+
+  .shot {
+    flex: none;
+    width: 256px;
+  }
+
+  .shot img {
+    display: block;
+    width: 256px;
+    max-width: 100%;
+    height: auto;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+  }
+
+  .shot figcaption {
+    margin-top: 8px;
+    color: var(--text-3);
+    font-size: 12px;
+  }
+
+  .card-body { min-width: 0; }
+
+  .card-body h2 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    letter-spacing: -.01em;
+  }
+
+  .card-body p {
+    margin: 0 0 12px;
+    color: var(--text-2);
+  }
+
+  .card-body p:last-child { margin-bottom: 0; }
+
+  /* ---------- 说明区块 ---------- */
+  .block {
+    margin-top: 18px;
+    padding: 20px 22px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+
+  .block > h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    letter-spacing: -.01em;
+  }
+
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .state b { color: var(--brand); font-weight: 600; }
+
+  .block p {
+    margin: 0 0 10px;
+    color: var(--text-2);
+  }
+
+  .block p:last-child { margin-bottom: 0; }
+
+  code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+
+  pre {
+    margin: 14px 0 0;
+    padding: 15px 16px;
+    border-radius: 12px;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    tab-size: 2;
+  }
+
+  pre code {
+    padding: 0;
+    background: none;
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.8;
+    white-space: pre;
+  }
+
+  /* ---------- 按钮 ---------- */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  .btn {
+    appearance: none;
+    padding: 9px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+
+  .btn:hover { border-color: var(--brand); color: var(--brand); }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    border-color: transparent;
+    background: var(--brand);
+    color: light-dark(#ffffff, #0d1622);
+    font-weight: 600;
+  }
+
+  .btn-primary:hover {
+    border-color: transparent;
+    color: light-dark(#ffffff, #0d1622);
+    filter: brightness(1.06);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+
+
+  @media (max-width: 720px) {
+    .switcher { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .card { flex-direction: column; }
+    .shot, .shot img { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="eyebrow">CSS 深色模式</p>
+    <h1>深色模式实现演示页面</h1>
+    <p class="lead">
+      三种做法都能让<strong>整个页面</strong>（包括画布底色、卡片、文字、按钮、滚动条）一起进入深色，
+      而不是只给某个局部套一层深色皮肤。切换下面的单选项，观察页面整体的变化。
+    </p>
+  </header>
+
+  <section class="switcher" role="radiogroup" aria-label="深色模式实现方案">
+    <label class="option">
+      <input type="radio" name="theme-mode" value="light" checked>
+      <span class="option-body">
+        <span class="option-no">01</span>
+        <span class="option-title">默认浅色模式</span>
+        <span class="option-desc">color-scheme 保持 light，不做任何深色处理</span>
+      </span>
+    </label>
+
+    <label class="option">
+      <input type="radio" name="theme-mode" value="filter">
+      <span class="option-body">
+        <span class="option-no">02</span>
+        <span class="option-title">filter滤镜简单粗暴实现深色模式</span>
+        <span class="option-desc">整页 invert(1) + hue-rotate(180deg)</span>
+      </span>
+    </label>
+
+    <label class="option">
+      <input type="radio" name="theme-mode" value="dark-scheme">
+      <span class="option-body">
+        <span class="option-no">03</span>
+        <span class="option-title">color-scheme属性 + light-dark()函数</span>
+        <span class="option-desc">深色色值可定制，只改一处 color-scheme</span>
+      </span>
+    </label>
+  </section>
+
+  <article class="card">
+    <figure class="shot">
+      <img src="./assets/ps1.jpg" width="256" alt="示例插图，用于观察深色模式下图片的表现">
+      <figcaption>示例图片，宽度固定 256px</figcaption>
+    </figure>
+    <div class="card-body">
+      <h2>深色模式的三种实现路径</h2>
+      <p>
+        <strong>filter 方案</strong>不关心页面里写了什么颜色，直接把渲染结果整体反相，
+        再转 180° 色相把偏色扳回来——一行 CSS 就能让全站变深。
+        代价是深色色值是机械推导出来的：浅色里的纯黑变成纯白、纯白变成近黑，中间调普遍发灰发闷，
+        色相也回不到原样，并且图片、图标会被一起反相，需要单独再反相一次“抵消”。
+      </p>
+      <p>
+        <strong>color-scheme + light-dark()</strong> 是更正统的做法：所有颜色都写成
+        <code>light-dark(浅色, 深色)</code>，浏览器根据 <code>color-scheme</code> 的取值自动挑一个。
+        深色一侧的色值是手工挑的——冷调蓝灰底、层层递进的面板色、降低饱和度的品牌色，
+        既保证对比度又不会像反相那样死白死黑；改一处 <code>color-scheme</code>，
+        全页颜色连同滚动条、表单控件等 UA 部件一起变深。
+      </p>
+    </div>
+  </article>
+
+  <section class="block">
+    <h2>当前方案做了什么</h2>
+    <p class="state">当前：<b id="state-text">默认浅色模式</b></p>
+    <p id="hint-text">
+      没有对页面做任何深色处理，浏览器按默认的浅色界面绘制。
+    </p>
+    <pre><code id="code-text"></code></pre>
+  </section>
+
+  <div class="actions">
+    <button class="btn btn-primary" type="button" id="toggle-btn">切换深色</button>
+    <button class="btn" type="button" id="cycle-btn">轮换三种方案</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var radios = Array.prototype.slice.call(document.querySelectorAll('input[name="theme-mode"]'));
+  var stateText = document.getElementById('state-text');
+  var hintText = document.getElementById('hint-text');
+  var codeText = document.getElementById('code-text');
+  var toggleBtn = document.getElementById('toggle-btn');
+  var cycleBtn = document.getElementById('cycle-btn');
+
+  var ORDER = ['light', 'filter', 'dark-scheme'];
+
+  var META = {
+    light: {
+      name: '默认浅色模式',
+      hint: '没有对页面做任何深色处理，浏览器按默认的浅色界面绘制。color-scheme 保持 light，滚动条、表单控件也是浅色。',
+      code: [
+        '/* 不做任何处理，浏览器绘制默认浅色界面 */',
+        ':root {',
+        '  color-scheme: light;',
+        '}'
+      ].join('\n')
+    },
+    filter: {
+      name: 'filter滤镜简单粗暴实现深色模式',
+      hint: '把根元素 html 的渲染结果整体反相，再把色相旋转 180° 抵消反相造成的偏色。整页一起变深，包括画布底色和滚动区域；图片会被变成负片，因此对图片再反相一次还原。此时的深色色值是反相算出来的，压不住发灰发闷的中间调。',
+      code: [
+        'html {',
+        '  /* 整页反相 + 色相回正，一行搞定深色 */',
+        '  filter: invert(1) hue-rotate(180deg);',
+        '  /* 背景要写在根元素上，才能被一起反相 */',
+        '  background: #fff;',
+        '}',
+        '',
+        '/* 图片被反相成负片，再反相一次抵消 */',
+        'html img {',
+        '  filter: invert(1) hue-rotate(180deg);',
+        '}'
+      ].join('\n')
+    },
+    'dark-scheme': {
+      name: 'color-scheme属性 + light-dark()函数',
+      hint: '所有颜色都用 light-dark(浅色, 深色) 声明，深色一侧的色值是手工定制的：冷调蓝灰底、逐层变亮的面板色、降低饱和度的品牌色，对比度和层次都由你决定。切换时只改 color-scheme，全页颜色连同滚动条、表单控件等 UA 部件一起变深。',
+      code: [
+        ':root {',
+        '  color-scheme: light;                 /* 本页支持的配色方案 */',
+        '',
+        '  /* 深色色值自己挑：冷调蓝灰底 + 逐层面板色 */',
+        '  --bg: light-dark(#f4f6f9, #0e1622);',
+        '  --surface: light-dark(#ffffff, #16202e);',
+        '  --surface-2: light-dark(#f7f9fc, #1d2938);',
+        '  --line: light-dark(#e3e7ee, #293746);',
+        '  --text: light-dark(#1b2130, #e8eef7);',
+        '  --text-2: light-dark(#5d6575, #a7b5c7);',
+        '  /* 品牌色降低饱和度、提高明度，暗底上不刺眼 */',
+        '  --brand: light-dark(#2f6bff, #8ab4ff);',
+        '}',
+        '',
+        '/* 只改这一处，light-dark() 全部转向暗色 */',
+        ':root[data-theme="dark-scheme"] {',
+        '  color-scheme: dark;',
+        '}'
+      ].join('\n')
+    }
+  };
+
+  function apply(value) {
+    if (!META[value]) value = 'light';
+
+    root.dataset.theme = value;
+
+    radios.forEach(function (radio) {
+      radio.checked = radio.value === value;
+    });
+
+    stateText.textContent = META[value].name;
+    hintText.textContent = META[value].hint;
+    codeText.textContent = META[value].code;
+    toggleBtn.textContent = value === 'light' ? '切换深色' : '回到浅色';
+  }
+
+  radios.forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      apply(radio.value);
+    });
+  });
+
+  toggleBtn.addEventListener('click', function () {
+    apply(root.dataset.theme === 'light' ? 'filter' : 'light');
+  });
+
+  cycleBtn.addEventListener('click', function () {
+    var index = ORDER.indexOf(root.dataset.theme);
+    apply(ORDER[(index + 1) % ORDER.length]);
+  });
+
+  apply(root.dataset.theme || 'light');
+})();
+</script>
+</body>
+</html>
