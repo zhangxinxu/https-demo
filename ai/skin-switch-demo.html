@@ -62,38 +62,29 @@ warm {
 <script>
 (function () {
   var skins = [];
+  var saved = localStorage.getItem('skin-link');
 
   document.querySelectorAll('style.skin-src').forEach(function (src, index) {
     var id = src.dataset.skin;
-    var name = src.dataset.name;
-    var dot = src.dataset.dot;
     var text = src.textContent;
     var css = text.slice(text.indexOf('{') + 1, text.lastIndexOf('}')).trim();
     var link = document.createElement('link');
 
-    // 第一套用 preferred（默认生效），其余用 alternate（默认不生效）
-    link.rel = index ? 'alternate stylesheet' : 'stylesheet';
-    link.title = name;
+    // 上次用的那套用 preferred（浏览器默认就应用，刷新不闪），其余用 alternate（默认不生效）。
+    // 创建时不要碰 disabled：表还没就绪就写它，之后启用时样式表会被丢弃重建。
+    link.rel = (saved ? id === saved : index === 0) ? 'stylesheet' : 'alternate stylesheet';
+    link.title = src.dataset.name;
     link.href = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
 
     document.head.appendChild(link);
     src.remove();
 
-    skins.push({ id: id, name: name, dot: dot, css: css, link: link });
+    skins.push({ id: id, name: src.dataset.name, dot: src.dataset.dot, css: css, link: link });
   });
 
-  // 恢复上次皮肤。必须先设 true 再设 false，直接设 false 是空操作
   var current = skins.filter(function (skin) {
-    return skin.id === localStorage.getItem('skin-link');
+    return skin.id === saved;
   })[0] || skins[0];
-
-  skins.forEach(function (skin) {
-    skin.link.disabled = true;
-
-    if (skin === current) {
-      skin.link.disabled = false;
-    }
-  });
 
   window.SKIN_LINK_DEMO = { skins: skins, current: current };
 })();
@@ -506,10 +497,10 @@ document.documentElement.dataset.skinVar = localStorage.getItem('skin-var') || '
     <p class="tip">
       三套皮肤的 CSS 写在 head 的三个 <code>&lt;style class="skin-src"&gt;</code> 里，
       外面套的 <code>light { }</code> 等外壳匹配不到任何元素，不参与渲染。
-      head 的 JS 把它们转成 <code>blob:</code> 地址、动态创建对应的 <code>&lt;link&gt;</code>，
-      然后把素材 <code>&lt;style&gt;</code> 删掉：第一份是 preferred（默认生效），另外两份是 alternate（默认不生效）。
-      切换就是先把 <code>disabled</code> 全设 <code>true</code>、再把选中的设 <code>false</code>，
-      外面套一层 <code>startViewTransition()</code> 做交叉淡入。选择会记在 localStorage 里。
+      head 的 JS 把它们转成 <code>blob:</code> 地址、动态创建对应的 <code>&lt;link&gt;</code>，然后把素材 <code>&lt;style&gt;</code> 删掉。
+      上次用的那套生成成 preferred（默认生效、刷新不闪），其余是 alternate（默认不生效）；
+      创建时不动 <code>disabled</code>，切换时再先把 <code>disabled</code> 全设 <code>true</code>、把选中的设 <code>false</code>，
+      外面套一层 <code>startViewTransition()</code> 做交叉淡入。
     </p>
 
     <div class="skin-bar" id="skinBar1"></div>
@@ -548,8 +539,8 @@ document.documentElement.dataset.skinVar = localStorage.getItem('skin-var') || '
     </details>
 
     <p class="hint">
-      顺序是关键：<code>disabled</code> 必须先设 <code>true</code> 再设 <code>false</code>，
-      直接设 <code>false</code> 是空操作（alternate 表本来就没启用）。
+      两个坑：创建 link 时不要写 <code>disabled</code>（表没就绪就写，之后启用会让样式表被丢弃重建，第一次点击就是白板）；
+      切换时顺序不能反，必须先设 <code>true</code> 再设 <code>false</code>，直接设 <code>false</code> 是空操作。
       新增一套皮肤 = 复制一个 <code>&lt;style class="skin-src"&gt;</code>，其余全自动。
     </p>
   </section>
