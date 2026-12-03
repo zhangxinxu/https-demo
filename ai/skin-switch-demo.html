@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>link换肤和CSS变量换肤演示页面</title>
+
+<!-- 演示一：三套皮肤的素材。外壳 light{} / dark{} / warm{} 匹配不到任何元素，
+     所以规则不参与渲染，只给下面的 JS 取用 -->
+<style class="skin-src" data-skin="light" data-name="默认蓝" data-dot="#2f6bff">
+light {
+  /* 皮肤：默认蓝 */
+  .sk1 { background: #f6f8fc; color: #1b2333; }
+  .sk1 .mock { background: #fff; border-color: #dfe6f2; box-shadow: 0 8px 24px rgba(31, 58, 120, .08); }
+  .sk1 .avatar { background: #2f6bff; color: #fff; }
+  .sk1 .who b { color: #1b2333; }
+  .sk1 .who span { color: #6a7688; }
+  .sk1 .follow { background: #2f6bff; color: #fff; }
+  .sk1 .desc { color: #46536b; }
+  .sk1 .tag { background: #e8efff; color: #2f6bff; }
+  .sk1 .stat b { color: #1b2333; }
+  .sk1 .stat span { color: #6a7688; }
+  .sk1 .bar { background: #eef2fa; }
+  .sk1 .bar i { background: #2f6bff; }
+}
+</style>
+
+<style class="skin-src" data-skin="dark" data-name="午夜黑" data-dot="#6f9bff">
+dark {
+  /* 皮肤：午夜黑 */
+  .sk1 { background: #171a1f; color: #f2f5fa; }
+  .sk1 .mock { background: #21252c; border-color: #333a45; box-shadow: 0 8px 26px rgba(0, 0, 0, .5); }
+  .sk1 .avatar { background: #6f9bff; color: #10141a; }
+  .sk1 .who b { color: #f2f5fa; }
+  .sk1 .who span { color: #98a3b3; }
+  .sk1 .follow { background: #6f9bff; color: #10141a; }
+  .sk1 .desc { color: #c3cbd8; }
+  .sk1 .tag { background: #263148; color: #9db8ff; }
+  .sk1 .stat b { color: #f2f5fa; }
+  .sk1 .stat span { color: #98a3b3; }
+  .sk1 .bar { background: #2a2f38; }
+  .sk1 .bar i { background: #6f9bff; }
+}
+</style>
+
+<style class="skin-src" data-skin="warm" data-name="暖阳橙" data-dot="#e2733d">
+warm {
+  /* 皮肤：暖阳橙 */
+  .sk1 { background: #fdf6ee; color: #3a2a1c; }
+  .sk1 .mock { background: #fffdfa; border-color: #f0dcc8; box-shadow: 0 8px 24px rgba(180, 110, 60, .14); }
+  .sk1 .avatar { background: #e2733d; color: #fff; }
+  .sk1 .who b { color: #3a2a1c; }
+  .sk1 .who span { color: #8b7462; }
+  .sk1 .follow { background: #e2733d; color: #fff; }
+  .sk1 .desc { color: #6b5544; }
+  .sk1 .tag { background: #fde6d8; color: #c85f2c; }
+  .sk1 .stat b { color: #3a2a1c; }
+  .sk1 .stat span { color: #8b7462; }
+  .sk1 .bar { background: #f5e3d2; }
+  .sk1 .bar i { background: #e2733d; }
+}
+</style>
+
+<!-- 演示一：皮肤素材，JS 会转成 link 后把这些 style 删掉 -->
+<script>
+/* 演示一：素材 -> 动态创建 link -> 应用上次皮肤 */
+(function () {
+  var skins = [];
+
+  document.querySelectorAll('style.skin-src').forEach(function (src, index) {
+    var id = src.dataset.skin;
+    var name = src.dataset.name;
+    var dot = src.dataset.dot;
+    var text = src.textContent;
+    var css = text.slice(text.indexOf('{') + 1, text.lastIndexOf('}')).trim();
+    var link = document.createElement('link');
+
+    // 第一套用 preferred（默认生效），其余用 alternate（默认不生效）
+    link.rel = index ? 'alternate stylesheet' : 'stylesheet';
+    link.title = name;
+    link.href = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+
+    document.head.appendChild(link);
+    src.remove();
+
+    skins.push({ id: id, name: name, dot: dot, css: css, link: link });
+  });
+
+  // 恢复上次皮肤。必须先设 true 再设 false，直接设 false 是空操作
+  var current = skins.filter(function (skin) {
+    return skin.id === localStorage.getItem('skin-link');
+  })[0] || skins[0];
+
+  skins.forEach(function (skin) {
+    skin.link.disabled = true;
+
+    if (skin === current) {
+      skin.link.disabled = false;
+    }
+  });
+
+  window.SKIN_LINK_DEMO = { skins: skins, current: current };
+})();
+
+/* 演示二：把上次的主题挂到 html 上，首帧就是对的，不会闪 */
+document.documentElement.dataset.skinVar = localStorage.getItem('skin-var') || 'light';
+</script>
+
+<style>
+  /* 页面外壳 */
+  :root {
+    --brand: #1677ff;
+    --brand-soft: #e8f1ff;
+    --text: #1f2329;
+    --text-2: #646a73;
+    --text-3: #8f959e;
+    --line: #e5e6eb;
+    --bg: #f7f8fa;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; }
+
+  body {
+    padding: 48px 20px 96px;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(21px, 3.4vw, 28px);
+    letter-spacing: -.02em;
+  }
+
+  .lead {
+    margin: 0;
+    color: var(--text-2);
+    line-height: 1.8;
+  }
+
+  code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+
+  .block {
+    margin-top: 26px;
+    padding: 22px 24px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px -18px rgba(0, 0, 0, .3);
+  }
+
+  .block > h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+    letter-spacing: -.01em;
+  }
+
+  .idx {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .tip {
+    margin: 10px 0 18px;
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.85;
+  }
+
+  .hint {
+    margin: 14px 0 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.8;
+  }
+
+  /* 皮肤切换按钮（两 part 共用外观，逻辑各不相同） */
+  .skin-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .skin-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 13px 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color .2s, color .2s, background-color .2s, box-shadow .2s;
+  }
+
+  .skin-btn:hover {
+    border-color: #c9d3e0;
+    color: var(--text);
+  }
+
+  .skin-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .skin-btn.is-active {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    color: #0958d9;
+    box-shadow: 0 0 0 3px rgba(22, 119, 255, .1);
+  }
+
+  .dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--dot, #999);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14);
+  }
+
+  .url-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+    color: var(--text-3);
+    font-size: 12px;
+  }
+
+  #skinUrl1 {
+    word-break: break-all;
+    font-size: 11.5px;
+  }
+
+  /* 样式表源码预览 */
+  .src {
+    margin-top: 14px;
+  }
+
+  .src > summary {
+    color: var(--text-2);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .src > pre {
+    max-height: 240px;
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    overflow: auto;
+    border-radius: 10px;
+    background: #0f1115;
+    color: #c8d3e3;
+    font: 12px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  /* 卡片骨架：只有布局，没有颜色 */
+  .sk1,
+  .sk2 {
+    padding: 22px;
+    border-radius: 14px;
+  }
+
+  /* 只快照这张卡片，页面其余部分不变 */
+  .sk1 {
+    view-transition-name: skin-part1;
+  }
+
+  .mock {
+    padding: 20px 22px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+  }
+
+  .mock-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .who {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .who b {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .who span {
+    font-size: 12.5px;
+  }
+
+  .follow {
+    flex: none;
+    padding: 6px 15px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .desc {
+    margin: 16px 0 14px;
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag {
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+  }
+
+  .stats {
+    display: flex;
+    gap: 26px;
+    margin-top: 18px;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .stat b {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat span {
+    font-size: 11.5px;
+  }
+
+  .bar {
+    height: 6px;
+    margin-top: 16px;
+    overflow: hidden;
+    border-radius: 999px;
+  }
+
+  .bar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  /* 演示二：皮肤差异只是这组变量的值 */
+  .sk2 {
+    --bg: #f6f8fc;
+    --panel: #fff;
+    --text-1: #1b2333;
+    --text-2: #46536b;
+    --text-3: #6a7688;
+    --accent: #2f6bff;
+    --on-accent: #fff;
+    --tag-bg: #e8efff;
+    --tag-text: #2f6bff;
+    --panel-line: #dfe6f2;
+    --bar-bg: #eef2fa;
+    --shadow: 0 8px 24px rgba(31, 58, 120, .08);
+    background: var(--bg);
+    color: var(--text-1);
+  }
+
+  :root[data-skin-var="dark"] .sk2 {
+    --bg: #171a1f;
+    --panel: #21252c;
+    --text-1: #f2f5fa;
+    --text-2: #c3cbd8;
+    --text-3: #98a3b3;
+    --accent: #6f9bff;
+    --on-accent: #10141a;
+    --tag-bg: #263148;
+    --tag-text: #9db8ff;
+    --panel-line: #333a45;
+    --bar-bg: #2a2f38;
+    --shadow: 0 8px 26px rgba(0, 0, 0, .5);
+  }
+
+  :root[data-skin-var="warm"] .sk2 {
+    --bg: #fdf6ee;
+    --panel: #fffdfa;
+    --text-1: #3a2a1c;
+    --text-2: #6b5544;
+    --text-3: #8b7462;
+    --accent: #e2733d;
+    --on-accent: #fff;
+    --tag-bg: #fde6d8;
+    --tag-text: #c85f2c;
+    --panel-line: #f0dcc8;
+    --bar-bg: #f5e3d2;
+    --shadow: 0 8px 24px rgba(180, 110, 60, .14);
+  }
+
+  .sk2 .mock {
+    background: var(--panel);
+    border-color: var(--panel-line);
+    box-shadow: var(--shadow);
+  }
+
+  .sk2 .avatar {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .sk2 .who b,
+  .sk2 .stat b {
+    color: var(--text-1);
+  }
+
+  .sk2 .who span,
+  .sk2 .stat span {
+    color: var(--text-3);
+  }
+
+  .sk2 .follow {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .sk2 .desc {
+    color: var(--text-2);
+  }
+
+  .sk2 .tag {
+    background: var(--tag-bg);
+    color: var(--tag-text);
+  }
+
+  .sk2 .bar {
+    background: var(--bar-bg);
+  }
+
+  .sk2 .bar i {
+    background: var(--accent);
+  }
+
+  /* 变量方案的附带好处：换的只是同一批元素上的变量值，颜色可平滑过渡 */
+  .sk2,
+  .sk2 .mock,
+  .sk2 .avatar,
+  .sk2 .who b,
+  .sk2 .who span,
+  .sk2 .follow,
+  .sk2 .desc,
+  .sk2 .tag,
+  .sk2 .stat b,
+  .sk2 .stat span,
+  .sk2 .bar,
+  .sk2 .bar i {
+    transition: background-color .35s ease, color .35s ease,
+                border-color .35s ease, box-shadow .35s ease;
+  }
+
+  @media (max-width: 560px) {
+    body { padding: 32px 14px 72px; }
+    .block { padding: 18px 16px; }
+    .sk1, .sk2 { padding: 14px; }
+    .mock { padding: 16px; }
+    .stats { gap: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>link换肤和CSS变量换肤演示页面</h1>
+  <p class="lead">
+    同一份 DOM，两种换肤思路。两部分的卡片结构完全一样，但样式代码彼此独立，
+    把任意一半删掉都不影响另一半。
+  </p>
+
+  <!-- 演示一 -->
+  <section class="block">
+    <h2><span class="idx">1</span>link rel="alternate" 换肤</h2>
+    <p class="tip">
+      三套皮肤的 CSS 写在 head 的三个 <code>&lt;style class="skin-src"&gt;</code> 里，
+      外面套的 <code>light { }</code> 等外壳匹配不到任何元素，不参与渲染。
+      head 的 JS 把它们转成 <code>blob:</code> 地址、动态创建对应的 <code>&lt;link&gt;</code>，
+      然后把素材 <code>&lt;style&gt;</code> 删掉：第一份是 preferred（默认生效），另外两份是 alternate（默认不生效）。
+      切换就是先把 <code>disabled</code> 全设 <code>true</code>、再把选中的设 <code>false</code>，
+      外面套一层 <code>startViewTransition()</code> 做交叉淡入。选择会记在 localStorage 里。
+    </p>
+
+    <div class="skin-bar" id="skinBar1"></div>
+    <div class="url-line">
+      <span>当前 href：</span><code id="skinUrl1"></code>
+    </div>
+
+    <div class="sk1">
+      <div class="mock">
+        <div class="mock-top">
+          <div class="avatar">换</div>
+          <div class="who">
+            <b>张鑫旭</b>
+            <span>前端开发 · 专注 CSS</span>
+          </div>
+          <span class="follow">关注</span>
+        </div>
+        <p class="desc">
+          这一整块的颜色，来自「单独的一份样式表」。换肤做的事就是把这份表整体换掉，
+          因此颜色是瞬间切换的，没有过渡动画。
+        </p>
+        <div class="tags">
+          <span class="tag">CSS</span>
+          <span class="tag">换肤</span>
+          <span class="tag">blob</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>1.2k</b><span>点赞</span></div>
+          <div class="stat"><b>386</b><span>评论</span></div>
+          <div class="stat"><b>72%</b><span>完成度</span></div>
+        </div>
+        <div class="bar"><i style="width:72%"></i></div>
+      </div>
+    </div>
+
+    <details class="src">
+      <summary>查看当前皮肤那份样式表的全文</summary>
+      <pre id="skinSrc1"></pre>
+    </details>
+
+    <p class="hint">
+      顺序是关键：<code>disabled</code> 必须先设 <code>true</code> 再设 <code>false</code>，
+      直接设 <code>false</code> 是空操作（alternate 表本来就没启用）。
+      新增一套皮肤 = 复制一个 <code>&lt;style class="skin-src"&gt;</code>，其余全自动。
+    </p>
+  </section>
+
+  <!-- 演示二 -->
+  <section class="block">
+    <h2><span class="idx">2</span>CSS 变量换肤</h2>
+    <p class="tip">
+      只有一份样式，结构规则写一遍，皮肤差异全部收敛成一组自定义属性的值。
+      切换只改 <code>&lt;html&gt;</code> 上的 <code>data-skin-var</code>，元素一个都没换，
+      所以还能顺手加颜色过渡。选择同样记在 localStorage，
+      且挂在 html 上，进页面时脚本第一时间就能还原，刷新不会闪。
+    </p>
+
+    <div class="skin-bar" id="skinBar2">
+      <button type="button" class="skin-btn" data-skin="light"><i class="dot" style="--dot:#2f6bff"></i>默认蓝</button>
+      <button type="button" class="skin-btn" data-skin="dark"><i class="dot" style="--dot:#6f9bff"></i>午夜黑</button>
+      <button type="button" class="skin-btn" data-skin="warm"><i class="dot" style="--dot:#e2733d"></i>暖阳橙</button>
+    </div>
+
+    <div class="sk2">
+      <div class="mock">
+        <div class="mock-top">
+          <div class="avatar">换</div>
+          <div class="who">
+            <b>张鑫旭</b>
+            <span>前端开发 · 专注 CSS</span>
+          </div>
+          <span class="follow">关注</span>
+        </div>
+        <p class="desc">
+          这一整块的颜色，来自同一份样式表里的一组 CSS 变量。换肤做的事只是改变量的值，
+          元素和样式规则都没动，因此颜色可以平滑过渡。
+        </p>
+        <div class="tags">
+          <span class="tag">CSS</span>
+          <span class="tag">换肤</span>
+          <span class="tag">变量</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>1.2k</b><span>点赞</span></div>
+          <div class="stat"><b>386</b><span>评论</span></div>
+          <div class="stat"><b>72%</b><span>完成度</span></div>
+        </div>
+        <div class="bar"><i style="width:72%"></i></div>
+      </div>
+    </div>
+
+    <p class="hint">
+      皮肤越多、组件越多，变量方案越省事：加一套皮肤只要再补一组变量值，不用复制粘贴整套规则；
+      而 link 换肤天然支持"换一份皮肤 = 换一个文件"，适合皮肤差异大到无法用变量表达（甚至布局都不同）的场景。
+    </p>
+  </section>
+</div>
+
+<script>
+/* 演示一：点击换肤 */
+(function () {
+  var data = window.SKIN_LINK_DEMO;
+  var skins = data.skins;
+  var bar = document.getElementById('skinBar1');
+  var urlEl = document.getElementById('skinUrl1');
+  var srcEl = document.getElementById('skinSrc1');
+
+  function paintUi(skin) {
+    urlEl.textContent = skin.link.href;
+    srcEl.textContent = skin.css;
+
+    [].forEach.call(bar.children, function (btn) {
+      var on = btn.dataset.skin === skin.id;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function applySkin(id) {
+    var picked = null;
+
+    skins.forEach(function (skin) {
+      skin.link.disabled = true; // 先全关
+
+      if (skin.id === id) {
+        skin.link.disabled = false; // 再开选中的
+        picked = skin;
+      }
+    });
+
+    if (!picked) {
+      return;
+    }
+
+    localStorage.setItem('skin-link', picked.id);
+    paintUi(picked);
+  }
+
+  function switchSkin(id) {
+    if (!document.startViewTransition) {
+      applySkin(id);
+      return;
+    }
+
+    document.startViewTransition(function () {
+      applySkin(id);
+    }).finished.catch(function () {});
+  }
+
+  skins.forEach(function (skin) {
+    var btn = document.createElement('button');
+
+    btn.type = 'button';
+    btn.className = 'skin-btn';
+    btn.dataset.skin = skin.id;
+    btn.innerHTML = '<i class="dot" style="--dot:' + skin.dot + '"></i>' + skin.name;
+    btn.addEventListener('click', function () {
+      switchSkin(skin.id);
+    });
+    bar.appendChild(btn);
+  });
+
+  paintUi(data.current);
+})();
+
+/* 演示二：点击换肤 */
+(function () {
+  var root = document.documentElement;
+  var btns = document.querySelectorAll('#skinBar2 .skin-btn');
+
+  function paintUi(id) {
+    [].forEach.call(btns, function (btn) {
+      var on = btn.dataset.skin === id;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  [].forEach.call(btns, function (btn) {
+    btn.addEventListener('click', function () {
+      root.dataset.skinVar = btn.dataset.skin;
+      localStorage.setItem('skin-var', btn.dataset.skin);
+      paintUi(btn.dataset.skin);
+    });
+  });
+
+  paintUi(root.dataset.skinVar);
+})();
+</script>
+</body>
+</html>
