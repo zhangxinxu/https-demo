@@ -4,9 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>link换肤和CSS变量换肤演示页面</title>
-
-<!-- 演示一：三套皮肤的素材。外壳 light{} / dark{} / warm{} 匹配不到任何元素，
-     所以规则不参与渲染，只给下面的 JS 取用 -->
 <style class="skin-src" data-skin="light" data-name="默认蓝" data-dot="#2f6bff">
 light {
   /* 皮肤：默认蓝 */
@@ -63,7 +60,6 @@ warm {
 
 <!-- 演示一：皮肤素材，JS 会转成 link 后把这些 style 删掉 -->
 <script>
-/* 演示一：素材 -> 动态创建 link -> 应用上次皮肤 */
 (function () {
   var skins = [];
 
@@ -248,21 +244,6 @@ document.documentElement.dataset.skinVar = localStorage.getItem('skin-var') || '
     border-radius: 50%;
     background: var(--dot, #999);
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14);
-  }
-
-  .url-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 14px;
-    color: var(--text-3);
-    font-size: 12px;
-  }
-
-  #skinUrl1 {
-    word-break: break-all;
-    font-size: 11.5px;
   }
 
   /* 样式表源码预览 */
@@ -532,9 +513,6 @@ document.documentElement.dataset.skinVar = localStorage.getItem('skin-var') || '
     </p>
 
     <div class="skin-bar" id="skinBar1"></div>
-    <div class="url-line">
-      <span>当前 href：</span><code id="skinUrl1"></code>
-    </div>
 
     <div class="sk1">
       <div class="mock">
@@ -633,11 +611,9 @@ document.documentElement.dataset.skinVar = localStorage.getItem('skin-var') || '
   var data = window.SKIN_LINK_DEMO;
   var skins = data.skins;
   var bar = document.getElementById('skinBar1');
-  var urlEl = document.getElementById('skinUrl1');
   var srcEl = document.getElementById('skinSrc1');
 
   function paintUi(skin) {
-    urlEl.textContent = skin.link.href;
     srcEl.textContent = skin.css;
 
     [].forEach.call(bar.children, function (btn) {
