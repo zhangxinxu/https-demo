@@ -434,12 +434,13 @@ function startViewTransition(callback) {
         /* 拍旧快照之前挂名字，剩下的项才会各自做位移 */
         setNames(el, true);
 
+        document.documentElement.classList.add('avoid');
         const transition = startViewTransition(function () {
           vtList.value.splice(i, 1);
           return nextTick();
         });
 
-        const clear = function () { setNames(el, false); };
+        const clear = function () { setNames(el, false); document.documentElement.classList.remove('avoid')};
         transition.finished.then(clear, clear);
       };
 

@@ -78,11 +78,11 @@ body {
   view-transition-name: slide;
 }
 
-::view-transition-old(slide) {
+html:not(.avoid) ::view-transition-old(slide) {
   animation: 0.4s both move-out;
 }
 
-::view-transition-new(slide) {
+html:not(.avoid) ::view-transition-new(slide) {
   animation: 0.4s both move-in;
 }
 
