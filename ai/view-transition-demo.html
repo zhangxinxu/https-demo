@@ -282,12 +282,12 @@
         </div>
         <p class="sub">同样的 splice，放进回调里执行</p>
 
-        <ul class="list">
+        <ul class="list" ref="vtListEl">
           <li
             class="item"
             v-for="(item, i) in vtList"
             :key="item.id"
-            :style="'view-transition-name: vt-item-' + item.id"
+            :data-id="item.id"
           >
             <span class="item-name">{{ item.name }}</span>
             <button class="del" type="button" @click="removeVt(i)">删除</button>
@@ -304,9 +304,8 @@
     </p>
 
     <p class="hint">
-      右列好看的关键不是过渡本身，而是每个 <code>li</code> 都挂了唯一的 <code>view-transition-name</code>（非必需）：
+      右列好看的关键不是过渡本身，而是这几条 <code>li</code> 有唯一的 <code>view-transition-name</code>（非必需）：
       有名字的元素会被单独截图，删除项只负责淡出，剩下的项各自从旧位置平滑移到新位置。
-      名字必须唯一，所以两个列表都在用就得加前缀区分（本页左列干脆不挂名字）。
     </p>
     <p class="hint">
       回调里改完数据要把 <code>nextTick()</code> 交给浏览器：Vue 的 DOM 更新是异步的，
@@ -412,6 +411,16 @@ function startViewTransition(callback) {
 
       const plainList = ref(makeList());
       const vtList = ref(makeList());
+      const vtListEl = ref(null);
+
+      /* 过渡名不常驻：真要删了才挂上，过渡一结束（或被打断）立刻摘掉 */
+      const setNames = function (el, on) {
+        if (!el) return;
+
+        Array.prototype.forEach.call(el.children, function (li) {
+          li.style.viewTransitionName = on ? 'vt-item-' + li.dataset.id : '';
+        });
+      };
 
       /* 左：直接改数据 */
       const removePlain = function (i) {
@@ -420,16 +429,24 @@ function startViewTransition(callback) {
 
       /* 右：把改数据这件事放进视图过渡的回调里 */
       const removeVt = function (i) {
-        startViewTransition(function () {
+        const el = vtListEl.value;
+
+        /* 拍旧快照之前挂名字，剩下的项才会各自做位移 */
+        setNames(el, true);
+
+        const transition = startViewTransition(function () {
           vtList.value.splice(i, 1);
           return nextTick();
         });
+
+        const clear = function () { setNames(el, false); };
+        transition.finished.then(clear, clear);
       };
 
       const resetPlain = function () { plainList.value = makeList(); };
       const resetVt = function () { vtList.value = makeList(); };
 
-      return { plainList, vtList, removePlain, removeVt, resetPlain, resetVt };
+      return { plainList, vtList, vtListEl, removePlain, removeVt, resetPlain, resetVt };
     }
   }).mount(rootEl);
 
