@@ -7,23 +7,12 @@
 <link rel="stylesheet" href="./assets/demo-shell.css">
 <style>
   :root {
-    --bg: #f4f6fb;
-    --card: #ffffff;
-    --text: #1c2333;
-    --muted: #5b6577;
-    --line: #e4e8f1;
     --fill: #eef1f7;
-    --accent: #4a6cf7;
     --accent-dark: #3554e6;
-    --accent-soft: #eef2ff;
     --ok: #0f9960;
     --danger: #e5484d;
     --radius: 16px;
   }
-
-  * { box-sizing: border-box; }
-
-  html, body { margin: 0; }
 
   body {
     min-height: 100vh;
@@ -31,9 +20,8 @@
     background:
       radial-gradient(1000px 520px at 50% -180px, #e6ecff 0%, transparent 70%),
       var(--bg);
-    color: var(--text);
-    font: 14px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    -webkit-font-smoothing: antialiased;
+    font-size: 14px;
+    line-height: 1.6;
   }
 
   .wrap {
@@ -313,7 +301,6 @@
 </head>
 <body>
 <a class="back-home" href="../index.html">返回首页</a>
-
 
 <main class="wrap">
   <header>

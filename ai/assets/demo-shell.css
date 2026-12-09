@@ -1,10 +1,61 @@
 /* =========================================================
  * 演示页面公共外壳
- * 1. 左上角「返回首页」入口，固定定位，不占正文布局
+ * 1. 公用重置与设计变量：各页面只需留自己的差异
  * 2. 页面级视图过渡：同源页面之间跳转自动走 View Transitions，
  *    不支持该特性的浏览器就是普通跳转，无副作用
+ * 3. 左上角「返回首页」入口
  * =======================================================*/
 
+/* ---------- 一、公用重置 ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 二、公用设计变量 ---------- */
+:root {
+  /* 品牌色 */
+  --brand: #1677ff;
+  --brand-hover: #4096ff;
+  --brand-soft: #e8f1ff;
+
+  /* 早期演示页的强调色（靛蓝）。想和品牌蓝统一，改成 var(--brand) 即可 */
+  --accent: #4a6cf7;
+  --accent-soft: #eef2ff;
+
+  /* 语义色 */
+  --success: #52c41a;
+  --warning: #faad14;
+  --danger: #ff4d4f;
+
+  /* 中性色 */
+  --text: #1f2329;
+  --text-2: #646a73;
+  --text-3: #8f959e;
+  --muted: #5b6577;
+  --line: #e5e6eb;
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --fill: #eef0f3;
+
+  /* 形状 */
+  --radius: 14px;
+}
+
+/* ---------- 三、页面级视图过渡 ---------- */
 @view-transition {
   navigation: auto;
 }
@@ -37,7 +88,7 @@
   animation: 0.4s ease-in both move-in;
 }
 
-
+/* ---------- 四、返回首页 ---------- */
 .back-home {
   position: fixed;
   top: 14px;

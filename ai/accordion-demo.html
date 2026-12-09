@@ -7,20 +7,9 @@
 <link rel="stylesheet" href="./assets/demo-shell.css">
 <style>
   :root {
-    --bg: #f4f6fb;
-    --card: #ffffff;
-    --text: #1c2333;
-    --muted: #5b6577;
-    --line: #e4e8f1;
-    --accent: #4a6cf7;
-    --accent-soft: #eef2ff;
-    --radius: 14px;
+    /* 缓动曲线，本页多处复用 */
     --ease: cubic-bezier(.4, 0, .2, 1);
   }
-
-  * { box-sizing: border-box; }
-
-  html, body { margin: 0; }
 
   body {
     min-height: 100vh;
@@ -28,9 +17,6 @@
     background:
       radial-gradient(1000px 520px at 50% -180px, #e6ecff 0%, transparent 70%),
       var(--bg);
-    color: var(--text);
-    font-family: system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
   }
 
   .wrap {

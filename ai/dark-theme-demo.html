@@ -41,19 +41,14 @@
     filter: invert(1) hue-rotate(180deg);
   }
 
-  * { box-sizing: border-box; }
-
   html {
     /* 背景写在根元素上，方案二的 filter 才能把画布底色一起反相 */
     background: var(--bg);
   }
 
-  html, body { margin: 0; }
-
   body {
-    color: var(--text);
-    font: 14px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    -webkit-font-smoothing: antialiased;
+    font-size: 14px;
+    line-height: 1.7;
   }
 
   .page {
@@ -319,8 +314,6 @@
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
-
-
 
   @media (max-width: 720px) {
     .switcher { grid-template-columns: 1fr; }
