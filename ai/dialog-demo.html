@@ -461,7 +461,18 @@
       return null;
     }
 
-    return document.startViewTransition(callback);
+    const root = document.documentElement;
+
+    /* 本页的过渡都是页面内过渡：先加 avoid 挡掉外壳的整页 slide */
+    root.classList.add('avoid');
+
+    const transition = document.startViewTransition(callback);
+    const restore = function () { root.classList.remove('avoid'); };
+
+    /* 正常结束或被打断都要摘掉 */
+    transition.finished.then(restore, restore);
+
+    return transition;
   }
 
   /* =========================================================

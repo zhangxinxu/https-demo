@@ -629,9 +629,19 @@ document.documentElement.dataset.skinVar = localStorage.getItem('skin-var') || '
       return;
     }
 
-    document.startViewTransition(function () {
+    var root = document.documentElement;
+
+    /* 换肤是页面内过渡：先给根元素加 avoid，别让外壳的整页 slide 掺进来 */
+    root.classList.add('avoid');
+
+    var transition = document.startViewTransition(function () {
       applySkin(id);
-    }).finished.catch(function () {});
+    });
+
+    var restore = function () { root.classList.remove('avoid'); };
+
+    /* 正常结束或被打断都要摘掉 */
+    transition.finished.then(restore, restore);
   }
 
   skins.forEach(function (skin) {
