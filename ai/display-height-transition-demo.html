@@ -396,8 +396,10 @@
    * =======================================================*/
   @supports not (height: calc-size(auto, size)) {
     :root {
-      --expand-max: 800px;      /* 一级节点：四本书全部展开的合计高度 */
-      --expand-max-item: 240px; /* 二级节点：只装一段简介 */
+      /* 一级节点的上限跟着屏宽走：≥860px 取 400px，360px 时涨到 800px，中间线性过渡。
+         1088px - 80vw 正好过这两个点：860 → 400，360 → 800 */
+      --expand-max: clamp(400px, calc(1088px - 80vw), 800px);
+      --expand-max-item: calc(0.25 * var(--expand-max)); /* 二级节点：只装一段简介 */
     }
 
     .v-calc .node-body,
@@ -405,7 +407,7 @@
       height: auto;   /* 不能归零：归零后收起阶段没有任何东西可动 */
       max-height: 0;
       overflow: hidden;
-      transition: max-height .34s var(--ease);
+      transition: max-height .3s var(--ease);
     }
 
     .v-calc .node:has(> .node-toggle:checked) > .node-body,
@@ -801,8 +803,9 @@
 /* 兜底：不支持时上面那条被整条丢弃，改用 max-height 动画 */
 @supports not (height: calc-size(auto, size)) {
   :root {
-    --expand-max: 800px;      /* 一级节点：全部展开后的合计高度 */
-    --expand-max-item: 240px; /* 二级节点：一段简介 */
+    /* 上限跟屏宽走：≥860px 取 400px，360px 时涨到 800px，中间线性过渡 */
+    --expand-max: clamp(400px, calc(1088px - 80vw), 800px);
+    --expand-max-item: calc(0.3 * var(--expand-max)); /* 二级节点按比例收窄 */
   }
 
   .node-body {
