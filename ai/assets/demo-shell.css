@@ -9,15 +9,34 @@
   navigation: auto;
 }
 
-/* 整页交叉淡化：旧页快一点退场，新页稍慢进场 */
+@keyframes move-out {
+  from {
+    transform: translateX(0%);
+  }
+
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes move-in {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0%);
+  }
+}
+
 ::view-transition-old(root) {
-  animation-duration: .2s;
+  animation: 0.4s ease-in both move-out;
 }
 
 ::view-transition-new(root) {
-  animation-duration: .32s;
-  animation-timing-function: ease-out;
+  animation: 0.4s ease-in both move-in;
 }
+
 
 .back-home {
   position: fixed;

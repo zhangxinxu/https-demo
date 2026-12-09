@@ -393,10 +393,37 @@
   .entry-title { min-width: 0; }
 
   /* ---------- 页面级视图过渡（跨文档） ---------- */
-  @view-transition { navigation: auto; }
+@view-transition {
+  navigation: auto;
+}
 
-  ::view-transition-old(root) { animation-duration: .2s; }
-  ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: ease-out; }
+@keyframes move-out {
+  from {
+    transform: translateX(0%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes move-in {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(0%);
+  }
+}
+
+::view-transition-old(root) {
+  animation: 0.4s ease-in both move-out;
+}
+
+::view-transition-new(root) {
+  animation: 0.4s ease-in both move-in;
+}
 
   /* 走视图过渡进来时跳过入场动画：否则新快照拍到的是 opacity: 0 的空白首屏 */
   .vt-entry .brand,
@@ -670,6 +697,34 @@
   window.addEventListener('pagereveal', function (event) {
     if (event.viewTransition) document.documentElement.classList.add('vt-entry');
   });
+</script>
+
+<script>
+  /* 从子页面返回首页时落回原来的滚动位置，不用再点一次目录按钮。
+     这段在解析到页面末尾时执行，早于首帧，所以视图过渡拍到的新快照
+     已经在原来的位置上 */
+  (function () {
+    var KEY = 'home-scroll-y';
+    var html = document.documentElement;
+
+    /* 离开：点目录卡片时记下当前位置 */
+    Array.prototype.forEach.call(document.querySelectorAll('.entry'), function (link) {
+      link.addEventListener('click', function () {
+        try { sessionStorage.setItem(KEY, String(window.scrollY)); } catch (e) {}
+      });
+    });
+
+    /* 回来：直接落位，这里要压掉 html 上的 scroll-behavior: smooth */
+    var y = 0;
+    try { y = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) {}
+
+    if (y > 0) {
+      html.style.scrollBehavior = 'auto';
+      window.scrollTo(0, y);
+      html.style.scrollBehavior = '';
+      try { sessionStorage.removeItem(KEY); } catch (e) {}
+    }
+  })();
 </script>
 
 </body>
