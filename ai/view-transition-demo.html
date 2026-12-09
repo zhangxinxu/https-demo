@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视图过渡动画演示页面</title>
+<style>
+  :root {
+    --brand: #1677ff;
+    --brand-hover: #4096ff;
+    --brand-soft: #e8f1ff;
+    --danger: #ff4d4f;
+    --text: #1f2329;
+    --text-2: #646a73;
+    --text-3: #8f959e;
+    --line: #e5e6eb;
+    --bg: #f7f8fa;
+    --fill: #eef0f3;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; }
+
+  body {
+    padding: 48px 20px 96px;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(21px, 3.4vw, 28px);
+    letter-spacing: -.02em;
+  }
+
+  .lead {
+    margin: 0;
+    color: var(--text-2);
+    line-height: 1.8;
+  }
+
+  code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+
+  .block {
+    margin-top: 26px;
+    padding: 22px 24px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px -18px rgba(0, 0, 0, .3);
+  }
+
+  .block > h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    letter-spacing: -.01em;
+  }
+
+  .block > p {
+    margin: 0 0 18px;
+    color: var(--text-2);
+    font-size: 13.5px;
+  }
+
+  .block > .hint {
+    margin: 14px 0 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    & + .hint { margin-top: 8px; }
+  }
+
+  .block h4 {
+    margin: 18px 0 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  /* ===== 对比区 ===== */
+  .compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 4px;
+  }
+
+  .panel {
+    padding: 16px 16px 14px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: #fff;
+  }
+
+  .panel.is-vt {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-soft);
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .panel-head h3 {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .badge {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text-2);
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .badge-vt {
+    background: var(--brand-soft);
+    color: #0958d9;
+  }
+
+  .sub {
+    margin: 0 0 12px;
+    color: var(--text-3);
+    font-size: 12.5px;
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: 44px;
+    padding: 0 8px 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .item-name {
+    font-size: 13.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .del {
+    flex: none;
+    appearance: none;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background-color .15s;
+  }
+
+  .del:hover {
+    border-color: #ffbaba;
+    background: #fff5f5;
+    color: var(--danger);
+  }
+
+  .empty {
+    margin: 0;
+    padding: 14px 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    text-align: center;
+  }
+
+  .reset {
+    appearance: none;
+    margin-top: 12px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--brand);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .reset:hover { color: var(--brand-hover); }
+
+  /* ===== 代码块 ===== */
+  pre {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #f7f8fa;
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    tab-size: 2;
+  }
+
+  pre code {
+    padding: 0;
+    background: none;
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.8;
+    white-space: pre;
+  }
+
+  .tip {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fff7e6;
+    color: #ad6800;
+    font-size: 12.5px;
+  }
+
+  /* 挂载完成前先藏起来，避免看到 {{ }} 模板语法 */
+  #app:not(.is-ready) { display: none; }
+
+  /* ===== 视图过渡：只调一下时长和节奏，其余走默认 ===== */
+  ::view-transition-group(*) {
+    animation-duration: .32s;
+    animation-timing-function: cubic-bezier(.22, .75, .28, 1);
+  }
+
+  @media (max-width: 680px) {
+    .compare { grid-template-columns: 1fr; }
+    body { padding: 32px 16px 64px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>视图过渡动画演示页面</h1>
+    <p class="lead">
+      同一份 Vue 列表数据，左边直接 <code>splice</code>，右边把删除动作塞进
+      <code>document.startViewTransition()</code> 的回调里，对比一下差别。
+    </p>
+  </header>
+
+  <section class="block">
+    <h2>案例一：Vue 列表删除对比</h2>
+    <p>两个列表数据完全一样，点「删除」看看两边分别是什么表现。</p>
+
+    <div class="compare" id="app">
+      <section class="panel">
+        <div class="panel-head">
+          <h3>直接删除</h3>
+          <span class="badge">无过渡</span>
+        </div>
+        <p class="sub">list.splice(i, 1)，DOM 立刻跳变</p>
+
+        <ul class="list">
+          <li class="item" v-for="(item, i) in plainList" :key="item.id">
+            <span class="item-name">{{ item.name }}</span>
+            <button class="del" type="button" @click="removePlain(i)">删除</button>
+          </li>
+        </ul>
+        <p class="empty" v-if="!plainList.length">列表已清空</p>
+
+        <button class="reset" type="button" @click="resetPlain">重置列表</button>
+      </section>
+
+      <section class="panel is-vt">
+        <div class="panel-head">
+          <h3>包一层视图过渡</h3>
+          <span class="badge badge-vt">startViewTransition</span>
+        </div>
+        <p class="sub">同样的 splice，放进回调里执行</p>
+
+        <ul class="list">
+          <li
+            class="item"
+            v-for="(item, i) in vtList"
+            :key="item.id"
+            :style="'view-transition-name: vt-item-' + item.id"
+          >
+            <span class="item-name">{{ item.name }}</span>
+            <button class="del" type="button" @click="removeVt(i)">删除</button>
+          </li>
+        </ul>
+        <p class="empty" v-if="!vtList.length">列表已清空</p>
+
+        <button class="reset" type="button" @click="resetVt">重置列表</button>
+      </section>
+    </div>
+
+    <p class="tip" id="cdn-tip" hidden>
+      没有拿到 Vue 3（CDN 未加载成功），上面的列表无法初始化。
+    </p>
+
+    <p class="hint">
+      右列好看的关键不是过渡本身，而是每个 <code>li</code> 都挂了唯一的 <code>view-transition-name</code>（非必需）：
+      有名字的元素会被单独截图，删除项只负责淡出，剩下的项各自从旧位置平滑移到新位置。
+      名字必须唯一，所以两个列表都在用就得加前缀区分（本页左列干脆不挂名字）。
+    </p>
+    <p class="hint">
+      回调里改完数据要把 <code>nextTick()</code> 交给浏览器：Vue 的 DOM 更新是异步的，
+      等它更新完再拍新快照，动画才是「删除后」的样子。
+    </p>
+  </section>
+
+  <section class="block">
+    <h2>实现代码</h2>
+
+    <h4>1. 最初的列表（没有过渡）</h4>
+    <pre><code>&lt;template&gt;
+  &lt;ul&gt;
+    &lt;li v-for="(item, i) in list" :key="item.id"&gt;
+      {{ item.name }}
+      &lt;button @click="list.splice(i, 1)"&gt;删除&lt;/button&gt;
+    &lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/template&gt;</code></pre>
+
+    <h4>2. 渐进增强的 startViewTransition 封装</h4>
+    <pre><code>/* 支持原生就用原生；不支持就退化成 setTimeout，调用方只写一份逻辑 */
+function startViewTransition(callback) {
+  if (document.startViewTransition) {
+    return document.startViewTransition(callback);
+  }
+
+  const updateCallbackDone = new Promise(function (resolve) {
+    setTimeout(resolve, 0);
+  }).then(callback);
+
+  /* 保持返回值和原生一致，外部拿 ready / finished 也不会报错 */
+  return {
+    ready: Promise.resolve(),
+    updateCallbackDone: updateCallbackDone,
+    finished: updateCallbackDone,
+    skipTransition: function () {}
+  };
+}</code></pre>
+
+    <h4>3. 删除动作换上封装</h4>
+    <pre><code>const remove = (i) =&gt; {
+  startViewTransition(() =&gt; {
+    list.value.splice(i, 1);
+    /* 等 Vue 把 DOM 更新完，再让浏览器拍新快照 */
+    return nextTick();
+  });
+};</code></pre>
+
+    <h4>4. 给每项一个唯一的过渡名（非必需）</h4>
+    <pre><code>&lt;li
+  v-for="(item, i) in list"
+  :key="item.id"
+  :style="`view-transition-name: vt-item-${item.id}`"
+&gt;</code></pre>
+
+    <p class="hint">
+      不支持视图过渡的浏览器会走 <code>setTimeout</code> 那条分支：数据照删、功能全在，只是没有动画。
+      同一个页面里不要出现重复的 <code>view-transition-name</code>，否则过渡会直接失效。
+    </p>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script>
+(function () {
+  if (!window.Vue) {
+    document.getElementById('cdn-tip').hidden = false;
+    return;
+  }
+
+  const { createApp, ref, nextTick } = Vue;
+
+  /* 渐进增强：支持原生视图过渡就用，不支持退化为 setTimeout */
+  function startViewTransition(callback) {
+    if (document.startViewTransition) {
+      return document.startViewTransition(callback);
+    }
+
+    const updateCallbackDone = new Promise(function (resolve) {
+      setTimeout(resolve, 0);
+    }).then(callback);
+
+    return {
+      ready: Promise.resolve(),
+      updateCallbackDone: updateCallbackDone,
+      finished: updateCallbackDone,
+      skipTransition: function () {}
+    };
+  }
+
+  const rootEl = document.getElementById('app');
+
+  createApp({
+    setup() {
+      const makeList = function () {
+        return [
+          { id: 1, name: '第1项' },
+          { id: 2, name: '第2项' },
+          { id: 3, name: '第3项' }
+        ];
+      };
+
+      const plainList = ref(makeList());
+      const vtList = ref(makeList());
+
+      /* 左：直接改数据 */
+      const removePlain = function (i) {
+        plainList.value.splice(i, 1);
+      };
+
+      /* 右：把改数据这件事放进视图过渡的回调里 */
+      const removeVt = function (i) {
+        startViewTransition(function () {
+          vtList.value.splice(i, 1);
+          return nextTick();
+        });
+      };
+
+      const resetPlain = function () { plainList.value = makeList(); };
+      const resetVt = function () { vtList.value = makeList(); };
+
+      return { plainList, vtList, removePlain, removeVt, resetPlain, resetVt };
+    }
+  }).mount(rootEl);
+
+  /* 挂载完了再放出来 */
+  rootEl.classList.add('is-ready');
+})();
+</script>
+</body>
+</html>
