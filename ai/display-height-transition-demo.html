@@ -802,26 +802,7 @@
 
 /* 兜底：不支持时上面那条被整条丢弃，改用 max-height 动画 */
 @supports not (height: calc-size(auto, size)) {
-  :root {
-    /* 上限跟屏宽走：≥860px 取 400px，360px 时涨到 800px，中间线性过渡 */
-    --expand-max: clamp(400px, calc(1088px - 80vw), 800px);
-    --expand-max-item: calc(0.3 * var(--expand-max)); /* 二级节点按比例收窄 */
-  }
-
-  .node-body {
-    height: auto;    /* 不能归零，否则收起阶段没有东西可动 */
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height .34s;
-  }
-
-  .node:has(> .node-toggle:checked) > .node-body {
-    max-height: var(--expand-max);   /* 上限只能猜，宁大勿小 */
-  }
-
-  .tree-sub .node:has(> .node-toggle:checked) > .node-body {
-    max-height: var(--expand-max-item);
-  }
+  /* 略 */
 }</code></pre>
       </details>
 
@@ -928,17 +909,9 @@
   height: auto;   /* 支持时：auto 也是可插值的关键字了 */
 }
 
-/* 兜底：关键字不能插值时，height: auto 只会跳变，交给 max-height */
-@supports not (height: calc-size(auto, size)) {
-  .node-body {
-    height: auto;     /* 全程保持 auto，否则收起阶段没有东西可动 */
-    max-height: 0;
-    transition: max-height .34s;
-  }
-
-  .node:has(> .node-toggle:checked) > .node-body {
-    max-height: var(--expand-max);   /* 上限只能猜，宁大勿小 */
-  }
+/* 兜底：max-height动画 */
+@supports not (interpolate-size: allow-keywords) {
+  /* 略 */
 }</code></pre>
       </details>
 
