@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>过去不支持transition动画属性的现代实现演示页面</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  :root {
+    /* 本页多处复用的缓动曲线 */
+    --ease: cubic-bezier(.4, 0, .2, 1);
+  }
+
+  body {
+    box-sizing: border-box;
+    padding: 56px 20px 96px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  header { margin-bottom: 30px; }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(20px, 3.2vw, 27px);
+    letter-spacing: -.02em;
+  }
+
+  .lead {
+    margin: 0;
+    color: var(--text-2);
+    line-height: 1.8;
+  }
+
+  code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+
+  .block {
+    margin-top: 26px;
+    padding: 22px 24px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, .04),
+      0 8px 24px -18px rgba(0, 0, 0, .3);
+  }
+
+  .block > h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+    font-size: 16px;
+    letter-spacing: -.01em;
+  }
+
+  .idx {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--brand);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+
+  .badge-ghost {
+    background: var(--fill);
+    color: var(--text-2);
+    font-weight: 500;
+  }
+
+  .block > p {
+    margin: 0 0 16px;
+    color: var(--text-2);
+    font-size: 13.5px;
+  }
+
+  .hint {
+    margin: 12px 0 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  /* ===== 案例一：触发按钮 ===== */
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    background: #fafbfd;
+  }
+
+  .btn {
+    appearance: none;
+    padding: 8px 16px;
+    border: 1px solid var(--brand);
+    border-radius: 8px;
+    background: var(--brand);
+    color: #fff;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color .18s, border-color .18s, box-shadow .18s;
+  }
+
+  .btn:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .stage .hint { margin: 0; }
+
+  /* ===== 右上角提示框：display 显隐 + 淡入划入 ===== */
+  .tip-pop {
+    position: fixed;
+    /* 钉在页面右上方，往左滑入到 0 位置 */
+    inset: 86px 20px auto auto;
+    margin: 0;
+    width: min(320px, calc(100vw - 40px));
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--text);
+    box-shadow: 0 18px 44px -24px rgba(16, 24, 40, .55);
+
+    /* 收起态：透明 + 右移 */
+    opacity: 0;
+    translate: 48px 0;
+
+    /* display / overlay 是离散属性，加 allow-discrete 才肯参与过渡 */
+    transition:
+      opacity .3s var(--ease),
+      translate .3s var(--ease),
+      display .3s allow-discrete,
+      overlay .3s allow-discrete;
+  }
+
+  .tip-pop:popover-open {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* 元素第一次出现时没有“变化前”的样式，靠 @starting-style 补给浏览器 */
+  @starting-style {
+    .tip-pop:popover-open {
+      opacity: 0;
+      translate: 48px 0;
+    }
+  }
+
+  .tip-pop h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-size: 13.5px;
+  }
+
+  .tip-pop h3 .dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 3px rgba(82, 196, 26, .18);
+  }
+
+  .tip-pop p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .tip-pop .tip-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+  }
+
+  .tip-close {
+    appearance: none;
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .tip-close:hover { border-color: #c9ced6; color: var(--text); }
+
+  /* ===== 案例二：树形展开 ===== */
+  .variant {
+    margin-top: 18px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+  }
+
+  .variant:first-of-type { margin-top: 0; }
+
+  .variant-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 4px;
+  }
+
+  .variant-head h3 {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .variant-head .badge { font-size: 11px; }
+
+  .variant > .desc {
+    margin: 0 0 12px;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  /* --- 树的公共外观 --- */
+  .tree {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .node {
+    position: relative;
+    margin-top: 4px;
+  }
+
+  .node-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13.5px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color .16s;
+  }
+
+  .node-head:hover { background: #f6f8fc; }
+
+  /* 三角箭头 */
+  .caret {
+    flex: none;
+    width: 0;
+    height: 0;
+    border-left: 5px solid var(--text-3);
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    transition: rotate .22s var(--ease);
+  }
+
+  .node:has(> .node-toggle:checked) > .node-head .caret {
+    rotate: 90deg;
+  }
+
+  .node-title { line-height: 1.5; }
+
+  .node-meta {
+    margin-left: auto;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text-3);
+    font-size: 11px;
+    line-height: 18px;
+  }
+
+  .node-desc {
+    margin: 0;
+    padding: 2px 12px 8px 23px;
+    color: var(--text-2);
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  .tree-sub {
+    margin-left: 9px;
+    padding-left: 12px;
+    border-left: 1px dashed var(--line);
+  }
+
+  /* 原生 checkbox 隐藏但保留可聚焦 */
+  .node-toggle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .node-toggle:focus-visible + .node-head {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+  }
+
+  /* --- 方案一：grid 的 0fr → 1fr --- */
+  .v-fr .node-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .34s var(--ease);
+  }
+
+  .v-fr .node-body > * {
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  /* 被裁剪的那一层不能有垂直 padding：行高收到 0 时 padding 还会留一圈厚度 */
+  .v-fr .node-desc {
+    padding-block: 0;
+  }
+
+  .v-fr .node:has(> .node-toggle:checked) > .node-body {
+    grid-template-rows: 1fr;
+  }
+
+  /* --- 方案二：calc-size() --- */
+  .v-calc .node-body {
+    height: 0;
+    overflow: hidden;
+    transition: height .34s var(--ease);
+  }
+
+  .v-calc .node:has(> .node-toggle:checked) > .node-body {
+    height: calc-size(auto, size); /* 把 auto 包成可插值的值 */
+  }
+
+  /* --- 方案三：interpolate-size --- */
+  .v-interp {
+    /* 继承属性，写一处，后代 height: auto 就都能过渡 */
+    interpolate-size: allow-keywords;
+  }
+
+  .v-interp .node-body {
+    height: 0;
+    overflow: hidden;
+    transition: height .34s var(--ease);
+  }
+
+  .v-interp .node:has(> .node-toggle:checked) > .node-body {
+    height: auto; /* 关键字可插值，这条自己就能过渡 */
+  }
+
+  /* =========================================================
+   * 兜底：max-height 动画
+   * 上面两条现代声明在不支持的浏览器里会被整条丢弃，统一由这里接管。
+   * max-height 的上限只能“猜”，代价是内容越短，动画后半段越空转；
+   * 但上限给小了会截断内容，所以统一收进变量，宁大勿小。
+   * =======================================================*/
+  @supports not (height: calc-size(auto, size)) {
+    :root {
+      --expand-max: 800px;      /* 一级节点：四本书全部展开的合计高度 */
+      --expand-max-item: 240px; /* 二级节点：只装一段简介 */
+    }
+
+    .v-calc .node-body,
+    .v-interp .node-body {
+      height: auto;   /* 不能归零：归零后收起阶段没有任何东西可动 */
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .34s var(--ease);
+    }
+
+    .v-calc .node:has(> .node-toggle:checked) > .node-body,
+    .v-interp .node:has(> .node-toggle:checked) > .node-body {
+      max-height: var(--expand-max);
+    }
+
+    /* 二级节点只装一段简介，上限收紧，展开节奏才不至于“一步到位” */
+    .v-calc .tree-sub .node:has(> .node-toggle:checked) > .node-body,
+    .v-interp .tree-sub .node:has(> .node-toggle:checked) > .node-body {
+      max-height: var(--expand-max-item);
+    }
+  }
+
+  /* ===== 代码示例：默认收起，点击展开 ===== */
+  .code-box {
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f7f8fa;
+    overflow: hidden;
+    /* 展开动画用的就是本页方案三：height 0 → auto 直接可插值 */
+    interpolate-size: allow-keywords;
+  }
+
+  .code-box > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 14px;
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 500;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    transition: color .16s;
+  }
+
+  .code-box > summary::-webkit-details-marker { display: none; }
+
+  /* 三角标记跟树节点保持一致 */
+  .code-box > summary::before {
+    content: "";
+    flex: none;
+    width: 0;
+    height: 0;
+    border-left: 5px solid currentColor;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    transition: rotate .22s var(--ease);
+  }
+
+  .code-box > summary:hover { color: var(--text); }
+
+  .code-box[open] > summary::before { rotate: 90deg; }
+
+  /* ::details-content 是一层真实盒子，展开态交回 auto */
+  .code-box::details-content {
+    height: 0;
+    overflow: hidden;
+    transition:
+      height .34s var(--ease),
+      content-visibility .34s allow-discrete;
+  }
+
+  .code-box[open]::details-content {
+    height: auto;
+  }
+
+  .code-box pre {
+    margin: 0;
+    padding: 13px 15px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* ===== 代码块 ===== */
+  pre {
+    margin: 14px 0 0;
+    padding: 13px 15px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f7f8fa;
+    overflow-x: auto;
+    tab-size: 2;
+  }
+
+  pre code {
+    padding: 0;
+    background: none;
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.8;
+    white-space: pre;
+  }
+
+  .note {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fff7e6;
+    color: #ad6800;
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  @media (max-width: 640px) {
+    body { padding: 40px 14px 72px; }
+    .block { padding: 18px 16px; }
+    .tip-pop { inset: 74px 14px auto auto; }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+
+<div class="page">
+  <header>
+    <h1>过去不支持transition动画属性的现代实现演示页面</h1>
+    <p class="lead">
+      <code>display: none</code> 的显隐、<code>height: auto</code> 的高度，这两类状态以前被排除在
+      <code>transition</code> 之外——离散值没法补间，关键字不是长度。
+      现在它们都有原生方案：前者靠 <code>@starting-style</code> 配
+      <code>transition-behavior: allow-discrete</code>，后者有 grid 的 <code>fr</code>、
+      <code>calc-size()</code>、<code>interpolate-size</code> 三套写法。
+      本页 <b>0 行 JS</b>，全部由 HTML 属性和 CSS 声明完成。
+    </p>
+  </header>
+
+  <!-- ================= 案例一 ================= -->
+  <section class="block">
+    <h2><span class="idx">1</span>display 显隐动画<span class="badge">allow-discrete</span></h2>
+    <p>
+      点击下面的按钮，页面右上方会淡入一块 popover 提示框，同时从右侧往左滑入到位；
+      再点一次、按 Esc、点页面空白处，它会淡出并向右滑走。开关逻辑一次性交给
+      <code>popovertarget</code> 和 popover API，动画交给 CSS。
+    </p>
+
+    <div class="stage">
+      <button class="btn" type="button" popovertarget="tip-pop">显示提示</button>
+      <span class="hint">点空白处 / Esc 也能关闭，关闭方向同样有动画</span>
+    </div>
+
+    <details class="code-box">
+      <summary>查看实现代码</summary>
+      <pre><code>/* 触发器只要一个属性，不需要任何 JS */
+&lt;button popovertarget="tip-pop"&gt;显示提示&lt;/button&gt;
+&lt;div id="tip-pop" popover&gt;…&lt;/div&gt;
+
+/* 收起态：透明 + 右移 */
+.tip-pop {
+  position: fixed;
+  inset: 86px 20px auto auto;
+  opacity: 0;
+  translate: 48px 0;
+
+  /* display 和 overlay 是离散属性，必须允许离散过渡 */
+  transition:
+    opacity .3s,
+    translate .3s,
+    display .3s allow-discrete,
+    overlay .3s allow-discrete;
+}
+
+.tip-pop:popover-open {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* 元素刚出现时没有“变化前”的样式，用 @starting-style 补上 */
+@starting-style {
+  .tip-pop:popover-open {
+    opacity: 0;
+    translate: 48px 0;
+  }
+}</code></pre>
+    </details>
+
+    <div class="note">
+      <code>display</code> 的过渡负责撑住“还没淡出完就先消失”的那个瞬间，
+      <code>overlay</code> 的过渡负责让元素在退出动画播完之前一直留在 top layer 里——
+      少了后面这条，关闭方向的动画会被立刻掐断。
+    </div>
+  </section>
+
+  <!-- ================= 案例二 ================= -->
+  <section class="block">
+    <h2><span class="idx">2</span>height: auto 动画（树形展开）</h2>
+    <p>
+      下面三棵树内容完全一样，点标题展开、再点收起，对比三套写法的观感和代价。
+      四本书的简介有长有短，每次展开的目标高度都不一样，正好把「不依赖固定高度」这件事放大。
+      展开态不做任何高度测量，也不写死任何像素值。
+    </p>
+
+    <!-- 2-1 -->
+    <div class="variant v-fr">
+      <div class="variant-head">
+        <h3>方案一 · grid 的 <code>0fr → 1fr</code></h3>
+        <span class="badge badge-ghost">兼容性最好</span>
+      </div>
+      <p class="desc">
+        把展开容器变成 grid，只有一行，行高从 <code>0fr</code> 过渡到 <code>1fr</code>；
+        内容那一层要 <code>overflow: hidden</code> 才会被真的裁掉，而且不能带垂直
+        <code>padding</code>——行高收到 0 时，padding 自己还会留一圈厚度。
+      </p>
+
+      <ul class="tree">
+        <li class="node">
+          <input class="node-toggle" type="checkbox" id="fr-root" checked>
+          <label class="node-head" for="fr-root">
+            <span class="caret"></span>
+            <span class="node-title">张鑫旭的前端著作</span>
+            <span class="node-meta">4 本</span>
+          </label>
+          <div class="node-body">
+            <ul class="tree tree-sub">
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="fr-b1">
+                <label class="node-head" for="fr-b1">
+                  <span class="caret"></span>
+                  <span class="node-title">《CSS 世界》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">
+                    从“流”和“盒”讲起的一本。line-height 到底按什么算、vertical-align
+                    以谁为参照、BFC 为什么会出现、层叠上下文怎么比较，这些平时只能靠
+                    “多试几次”解决的坑，书里都拆开揉碎讲了一遍；读完再回头看那些诡异的
+                    对齐和遮挡，大多能自己解释清楚。
+                  </p>
+                </div>
+              </li>
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="fr-b2">
+                <label class="node-head" for="fr-b2">
+                  <span class="caret"></span>
+                  <span class="node-title">《CSS 选择器世界》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">专讲选择器：属性选择器、伪类与伪元素、优先级与匹配性能。</p>
+                </div>
+              </li>
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="fr-b3">
+                <label class="node-head" for="fr-b3">
+                  <span class="caret"></span>
+                  <span class="node-title">《CSS 新世界》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">
+                    围绕近年新增能力展开：Grid 布局、clip-path 剪裁、滤镜与混合模式、
+                    滚动行为、逻辑属性、@property、颜色函数等等，每个特性都配可运行的
+                    实例和兼容性说明。
+                  </p>
+                </div>
+              </li>
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="fr-b4">
+                <label class="node-head" for="fr-b4">
+                  <span class="caret"></span>
+                  <span class="node-title">《HTML 并不简单》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">
+                    把 HTML 里那些被当成“理所当然”的部分重新拆了一遍：语义标签的真实含义、
+                    表单元素的原生行为、ARIA 与可访问性的边界、标签嵌套的硬约束，以及
+                    浏览器在背后自动补节点、自动搬元素的各种规则。
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+
+      <details class="code-box">
+        <summary>查看方案一实现代码</summary>
+        <pre><code>.node-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .34s;
+}
+
+.node-body > * {
+  overflow: hidden;   /* 行高收到 0 时把内容裁掉 */
+  min-height: 0;
+}
+
+/* 被裁剪的这层不能带垂直 padding，否则行高为 0 时还留一圈厚度 */
+.node-body > .node-desc {
+  padding-block: 0;
+}
+
+.node:has(> .node-toggle:checked) > .node-body {
+  grid-template-rows: 1fr;   /* 1fr 在自动高度容器里会收敛到内容高度 */
+}</code></pre>
+      </details>
+    </div>
+
+    <!-- 2-2 -->
+    <div class="variant v-calc">
+      <div class="variant-head">
+        <h3>方案二 · <code>calc-size()</code></h3>
+        <span class="badge">Chrome 129+</span>
+      </div>
+      <p class="desc">
+        把 <code>auto</code> 包进 <code>calc-size()</code>，它就从“关键字”变成一个可以和其他长度补间的值。
+        开关只作用于这一条声明，不污染其他属性；还能顺手对最终尺寸做计算，比如 <code>size + 2rem</code>。
+      </p>
+
+      <ul class="tree">
+        <li class="node">
+          <input class="node-toggle" type="checkbox" id="cs-root" checked>
+          <label class="node-head" for="cs-root">
+            <span class="caret"></span>
+            <span class="node-title">张鑫旭的前端著作</span>
+            <span class="node-meta">4 本</span>
+          </label>
+          <div class="node-body">
+            <ul class="tree tree-sub">
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="cs-b1">
+                <label class="node-head" for="cs-b1">
+                  <span class="caret"></span>
+                  <span class="node-title">《CSS 世界》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">
+                    从“流”和“盒”讲起的一本。line-height 到底按什么算、vertical-align
+                    以谁为参照、BFC 为什么会出现、层叠上下文怎么比较，这些平时只能靠
+                    “多试几次”解决的坑，书里都拆开揉碎讲了一遍；读完再回头看那些诡异的
+                    对齐和遮挡，大多能自己解释清楚。
+                  </p>
+                </div>
+              </li>
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="cs-b2">
+                <label class="node-head" for="cs-b2">
+                  <span class="caret"></span>
+                  <span class="node-title">《CSS 选择器世界》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">专讲选择器：属性选择器、伪类与伪元素、优先级与匹配性能。</p>
+                </div>
+              </li>
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="cs-b3">
+                <label class="node-head" for="cs-b3">
+                  <span class="caret"></span>
+                  <span class="node-title">《CSS 新世界》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">
+                    围绕近年新增能力展开：Grid 布局、clip-path 剪裁、滤镜与混合模式、
+                    滚动行为、逻辑属性、@property、颜色函数等等，每个特性都配可运行的
+                    实例和兼容性说明。
+                  </p>
+                </div>
+              </li>
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="cs-b4">
+                <label class="node-head" for="cs-b4">
+                  <span class="caret"></span>
+                  <span class="node-title">《HTML 并不简单》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">
+                    把 HTML 里那些被当成“理所当然”的部分重新拆了一遍：语义标签的真实含义、
+                    表单元素的原生行为、ARIA 与可访问性的边界、标签嵌套的硬约束，以及
+                    浏览器在背后自动补节点、自动搬元素的各种规则。
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+
+      <details class="code-box">
+        <summary>查看方案二实现代码</summary>
+        <pre><code>.node-body {
+  height: 0;
+  overflow: hidden;
+  transition: height .34s;
+}
+
+.node:has(> .node-toggle:checked) > .node-body {
+  height: calc-size(auto, size);   /* 支持时：可插值的高度 */
+}
+
+/* 兜底：不支持时上面那条被整条丢弃，改用 max-height 动画 */
+@supports not (height: calc-size(auto, size)) {
+  :root {
+    --expand-max: 800px;      /* 一级节点：全部展开后的合计高度 */
+    --expand-max-item: 240px; /* 二级节点：一段简介 */
+  }
+
+  .node-body {
+    height: auto;    /* 不能归零，否则收起阶段没有东西可动 */
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .34s;
+  }
+
+  .node:has(> .node-toggle:checked) > .node-body {
+    max-height: var(--expand-max);   /* 上限只能猜，宁大勿小 */
+  }
+
+  .tree-sub .node:has(> .node-toggle:checked) > .node-body {
+    max-height: var(--expand-max-item);
+  }
+}</code></pre>
+      </details>
+
+      <p class="note">
+        <code>calc-size()</code> 的值自带插值能力，不需要再打开 <code>interpolate-size</code>，
+        适合“最终尺寸还要算一下”的场景。不支持时整条声明被丢弃，<code>height</code> 退回
+        <code>auto</code>，可见高度改由 <code>max-height</code> 的过渡给出，
+        上限要给到内容最大高度之上，否则会被截断。
+      </p>
+    </div>
+
+    <!-- 2-3 -->
+    <div class="variant v-interp">
+      <div class="variant-head">
+        <h3>方案三 · <code>interpolate-size: allow-keywords</code></h3>
+        <span class="badge">Chrome 129+</span>
+      </div>
+      <p class="desc">
+        一个开关打开“关键字插值”，此后 <code>height: auto</code> 本身就能参与过渡，写法最干净。
+        它是继承属性，通常只在 <code>:root</code> 上声明一次。
+      </p>
+
+      <ul class="tree">
+        <li class="node">
+          <input class="node-toggle" type="checkbox" id="is-root" checked>
+          <label class="node-head" for="is-root">
+            <span class="caret"></span>
+            <span class="node-title">张鑫旭的前端著作</span>
+            <span class="node-meta">4 本</span>
+          </label>
+          <div class="node-body">
+            <ul class="tree tree-sub">
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="is-b1">
+                <label class="node-head" for="is-b1">
+                  <span class="caret"></span>
+                  <span class="node-title">《CSS 世界》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">
+                    从“流”和“盒”讲起的一本。line-height 到底按什么算、vertical-align
+                    以谁为参照、BFC 为什么会出现、层叠上下文怎么比较，这些平时只能靠
+                    “多试几次”解决的坑，书里都拆开揉碎讲了一遍；读完再回头看那些诡异的
+                    对齐和遮挡，大多能自己解释清楚。
+                  </p>
+                </div>
+              </li>
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="is-b2">
+                <label class="node-head" for="is-b2">
+                  <span class="caret"></span>
+                  <span class="node-title">《CSS 选择器世界》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">专讲选择器：属性选择器、伪类与伪元素、优先级与匹配性能。</p>
+                </div>
+              </li>
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="is-b3">
+                <label class="node-head" for="is-b3">
+                  <span class="caret"></span>
+                  <span class="node-title">《CSS 新世界》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">
+                    围绕近年新增能力展开：Grid 布局、clip-path 剪裁、滤镜与混合模式、
+                    滚动行为、逻辑属性、@property、颜色函数等等，每个特性都配可运行的
+                    实例和兼容性说明。
+                  </p>
+                </div>
+              </li>
+              <li class="node">
+                <input class="node-toggle" type="checkbox" id="is-b4">
+                <label class="node-head" for="is-b4">
+                  <span class="caret"></span>
+                  <span class="node-title">《HTML 并不简单》</span>
+                </label>
+                <div class="node-body">
+                  <p class="node-desc">
+                    把 HTML 里那些被当成“理所当然”的部分重新拆了一遍：语义标签的真实含义、
+                    表单元素的原生行为、ARIA 与可访问性的边界、标签嵌套的硬约束，以及
+                    浏览器在背后自动补节点、自动搬元素的各种规则。
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+
+      <details class="code-box">
+        <summary>查看方案三实现代码</summary>
+        <pre><code>:root {
+  interpolate-size: allow-keywords;   /* 一次声明，全站生效 */
+}
+
+.node-body {
+  height: 0;
+  overflow: hidden;
+  transition: height .34s;
+}
+
+.node:has(> .node-toggle:checked) > .node-body {
+  height: auto;   /* 支持时：auto 也是可插值的关键字了 */
+}
+
+/* 兜底：关键字不能插值时，height: auto 只会跳变，交给 max-height */
+@supports not (height: calc-size(auto, size)) {
+  .node-body {
+    height: auto;     /* 全程保持 auto，否则收起阶段没有东西可动 */
+    max-height: 0;
+    transition: max-height .34s;
+  }
+
+  .node:has(> .node-toggle:checked) > .node-body {
+    max-height: var(--expand-max);   /* 上限只能猜，宁大勿小 */
+  }
+}</code></pre>
+      </details>
+
+      <p class="note">
+        因为它是继承属性，写在哪一层，那一层及其后代的所有尺寸属性都会跟着变；
+        <code>width</code> 从 <code>0</code> 到 <code>max-content</code> 一类过渡也能顺带用上。
+      </p>
+    </div>
+  </section>
+</div>
+
+<!-- 右上角提示框：popover 类型，开关与动画均无 JS -->
+<div class="tip-pop" id="tip-pop" popover>
+  <h3><span class="dot"></span>保存成功</h3>
+  <p>这条提示的淡入划入由 <code>@starting-style</code> 提供起点，淡出划出由 <code>display / overlay</code> 的离散过渡撑住。</p>
+  <div class="tip-foot">
+    <button class="tip-close" type="button" popovertarget="tip-pop" popovertargetaction="hide">关闭</button>
+  </div>
+</div>
+
+</body>
+</html>
