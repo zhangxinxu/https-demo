@@ -22,7 +22,7 @@
 
   body {
     margin: 0;
-    overflow: hidden;
+    overflow-x: hidden;
     background: var(--bg);
     color: var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
@@ -124,6 +124,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 22px clamp(18px, 4vw, 40px);
+    /* 滚动到目录时不让顶栏文字和卡片标题叠在一起 */
+    background: linear-gradient(to bottom, rgba(5, 7, 11, .82), rgba(5, 7, 11, 0));
   }
 
   .brand {
@@ -170,18 +172,17 @@
 
   .gh svg { display: block; flex: none; }
 
-  /* ---------- 主内容 ---------- */
+  /* ---------- 首屏 ---------- */
   .stage {
-    position: fixed;
-    inset: 0;
+    position: relative;
     z-index: 2;
     display: grid;
     place-content: center;
     justify-items: center;
     gap: 20px;
-    padding: 0 24px 6vh;
+    min-height: 100vh;
+    padding: 96px 24px 8vh;
     text-align: center;
-    pointer-events: none;
     will-change: transform;
   }
 
@@ -239,32 +240,190 @@
 
   .subtitle i { font-style: normal; color: #a9bdd4; }
 
-  .hint {
-    margin-top: 10px;
-    font-size: 11px;
-    letter-spacing: .24em;
-    text-transform: uppercase;
-    color: #55647a;
+  /* 首屏底部：滚到演示目录 */
+  .scroll-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 10px 18px;
+    border: 1px solid rgba(34, 211, 238, .34);
+    border-radius: 999px;
+    background: rgba(34, 211, 238, .08);
+    color: #a5f3fc;
+    font-size: 13px;
+    letter-spacing: .02em;
+    text-decoration: none;
+    transition: color .25s, border-color .25s, background .25s, box-shadow .25s;
     opacity: 0;
     animation: rise 1.1s .8s ease forwards;
   }
+
+  .scroll-cta:hover,
+  .scroll-cta:focus-visible {
+    color: #fff;
+    border-color: rgba(34, 211, 238, .72);
+    background: rgba(34, 211, 238, .16);
+    box-shadow: 0 0 32px -10px rgba(34, 211, 238, .9);
+    outline: none;
+  }
+
+  .scroll-cta svg {
+    display: block;
+    transition: translate .25s;
+  }
+
+  .scroll-cta:hover svg { translate: 0 2px; }
 
   @keyframes rise {
     from { opacity: 0; transform: translateY(14px); }
     to   { opacity: 1; transform: translateY(0); }
   }
 
+  /* ---------- 演示目录 ---------- */
+  .archive {
+    position: relative;
+    z-index: 3;
+    padding: 80px 20px 120px;
+    background: linear-gradient(180deg, rgba(5, 7, 11, 0) 0, rgba(5, 7, 11, .92) 120px, var(--bg) 260px);
+  }
+
+  .archive-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .archive-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 10px;
+    font-size: 11px;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    color: #7d8ea6;
+  }
+
+  .archive-eyebrow .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px 2px rgba(34, 211, 238, .7);
+  }
+
+  .archive-title {
+    margin: 0 0 8px;
+    font-size: clamp(22px, 3vw, 30px);
+    letter-spacing: .02em;
+    color: #eaf1fa;
+  }
+
+  .archive-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .chapter { margin-top: 40px; }
+
+  .chapter-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    color: #cfe0f0;
+  }
+
+  .chapter-no {
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .22em;
+  }
+
+  .entries {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 100%;
+    padding: 13px 15px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .03);
+    color: #c2d3e6;
+    font-size: 13.5px;
+    line-height: 1.5;
+    text-decoration: none;
+    transition: color .22s, border-color .22s, background .22s, box-shadow .22s;
+  }
+
+  .entry:hover,
+  .entry:focus-visible {
+    border-color: rgba(34, 211, 238, .45);
+    background: rgba(34, 211, 238, .08);
+    color: #fff;
+    box-shadow: 0 0 26px -12px rgba(34, 211, 238, .9);
+    outline: none;
+  }
+
+  .entry-no {
+    flex: none;
+    min-width: 28px;
+    color: #5f7fa0;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .06em;
+  }
+
+  .entry:hover .entry-no { color: var(--cyan); }
+
+  .entry-title { min-width: 0; }
+
+  /* ---------- 页面级视图过渡（跨文档） ---------- */
+  @view-transition { navigation: auto; }
+
+  ::view-transition-old(root) { animation-duration: .2s; }
+  ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: ease-out; }
+
+  /* 走视图过渡进来时跳过入场动画：否则新快照拍到的是 opacity: 0 的空白首屏 */
+  .vt-entry .brand,
+  .vt-entry .gh,
+  .vt-entry .eyebrow,
+  .vt-entry .title,
+  .vt-entry .subtitle,
+  .vt-entry .scroll-cta { animation: none; opacity: 1; }
+
   /* ---------- 响应式 ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+
   @media (max-width: 560px) {
     .gh { padding: 8px; }
     .gh span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .stage { padding-bottom: 14vh; gap: 16px; }
+    .stage { padding: 88px 18px 10vh; gap: 16px; }
     .topbar { padding: 16px; }
+    .archive { padding: 60px 16px 80px; }
+    .archive-title { font-size: 22px; }
+    .entries { grid-template-columns: 1fr; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; }
-    .brand, .gh, .eyebrow, .title, .subtitle, .hint { opacity: 1; }
+    .brand, .gh, .eyebrow, .title, .subtitle, .scroll-cta { opacity: 1; }
   }
 </style>
 </head>
@@ -359,8 +518,124 @@
     为了方便某些新特性、新 API、新方法让大家学习，<br>
     于是把相关演示页面托管在这里。
   </p>
-  <p class="hint">Coming Soon</p>
+  <a class="scroll-cta" href="#archive">
+    浏览演示目录
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 2.6v10.8M3.6 9.2 8 13.6l4.4-4.4"/>
+    </svg>
+  </a>
 </main>
+
+<section class="archive" id="archive">
+  <div class="archive-inner">
+    <p class="archive-eyebrow"><span class="dot"></span>DEMO INDEX</p>
+    <h2 class="archive-title">演示页面目录</h2>
+    <p class="archive-note">按章节归类，顺序与专栏目录一致，共 13 个演示。</p>
+
+    <section class="chapter">
+      <h3 class="chapter-title"><span class="chapter-no">第一章</span>会写与会选</h3>
+      <ul class="entries">
+        <li>
+          <a class="entry" href="./ai/accordion-demo.html">
+            <span class="entry-no">1.2</span>
+            <span class="entry-title">手风琴 Accordion 高度动画</span>
+          </a>
+        </li>
+        <li>
+          <a class="entry" href="./ai/mention-input-demo.html">
+            <span class="entry-no">1.3</span>
+            <span class="entry-title">使用 IMG 元素作为标签节点</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="chapter">
+      <h3 class="chapter-title"><span class="chapter-no">第二章</span>组件策略</h3>
+      <ul class="entries">
+        <li>
+          <a class="entry" href="./ai/anchor-demo.html">
+            <span class="entry-no">2.1</span>
+            <span class="entry-title">纯 CSS 实现锚点组件</span>
+          </a>
+        </li>
+        <li>
+          <a class="entry" href="./ai/css-dropdown-demo.html">
+            <span class="entry-no">2.2</span>
+            <span class="entry-title">纯 HTML 和 CSS 驱动的任意下拉组件</span>
+          </a>
+        </li>
+        <li>
+          <a class="entry" href="./ai/css-carousel-demo.html">
+            <span class="entry-no">2.3</span>
+            <span class="entry-title">纯 CSS 实现的跑马灯轮播组件</span>
+          </a>
+        </li>
+        <li>
+          <a class="entry" href="./ai/popover-components-demo.html">
+            <span class="entry-no">2.4</span>
+            <span class="entry-title">适用于任意元素的悬停 popover 组件</span>
+          </a>
+        </li>
+        <li>
+          <a class="entry" href="./ai/dialog-demo.html">
+            <span class="entry-no">2.5</span>
+            <span class="entry-title">dialog 元素构建对话框、模态框组件</span>
+          </a>
+        </li>
+        <li>
+          <a class="entry" href="./ai/form-custom-demo.html">
+            <span class="entry-no">2.6</span>
+            <span class="entry-title">表单控件元素的自定义</span>
+          </a>
+        </li>
+        <li>
+          <a class="entry" href="./ai/progress-meter-demo.html">
+            <span class="entry-no">2.7</span>
+            <span class="entry-title">进度、计量元素样式自定义</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="chapter">
+      <h3 class="chapter-title"><span class="chapter-no">第三章</span>最佳实践</h3>
+      <ul class="entries">
+        <li>
+          <a class="entry" href="./ai/skin-switch-demo.html">
+            <span class="entry-no">3.5</span>
+            <span class="entry-title">link 换肤和 CSS 变量换肤</span>
+          </a>
+        </li>
+        <li>
+          <a class="entry" href="./ai/dark-theme-demo.html">
+            <span class="entry-no">3.6</span>
+            <span class="entry-title">深色模式的三种实现方案</span>
+          </a>
+        </li>
+        <li>
+          <a class="entry" href="./ai/video-export-history-demo.html">
+            <span class="entry-no">3.9</span>
+            <span class="entry-title">包含历史记录的本地视频导出</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="chapter">
+      <h3 class="chapter-title"><span class="chapter-no">第四章</span>交互细节</h3>
+      <ul class="entries">
+        <li>
+          <a class="entry" href="./ai/view-transition-demo.html">
+            <span class="entry-no">4.1</span>
+            <span class="entry-title">View Transitions：Vue 列表删除对比</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </div>
+</section>
 
 <div class="noise"></div>
 
@@ -386,6 +661,15 @@
       requestAnimationFrame(frame);
     })();
   })();
+</script>
+
+<script>
+  /* 从演示页返回时带的是跨文档视图过渡：
+     pagereveal 在拍摄新快照前触发，这时跳掉首屏入场动画，
+     否则新快照拍到的是 opacity: 0 的空白页，过渡会闪一下 */
+  window.addEventListener('pagereveal', function (event) {
+    if (event.viewTransition) document.documentElement.classList.add('vt-entry');
+  });
 </script>
 
 </body>

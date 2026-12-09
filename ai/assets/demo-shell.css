@@ -1,0 +1,74 @@
+/* =========================================================
+ * 演示页面公共外壳
+ * 1. 左上角「返回首页」入口，固定定位，不占正文布局
+ * 2. 页面级视图过渡：同源页面之间跳转自动走 View Transitions，
+ *    不支持该特性的浏览器就是普通跳转，无副作用
+ * =======================================================*/
+
+@view-transition {
+  navigation: auto;
+}
+
+/* 整页交叉淡化：旧页快一点退场，新页稍慢进场 */
+::view-transition-old(root) {
+  animation-duration: .2s;
+}
+
+::view-transition-new(root) {
+  animation-duration: .32s;
+  animation-timing-function: ease-out;
+}
+
+.back-home {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 99;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px 6px 10px;
+  border: 1px solid light-dark(#e5e6eb, #2c313a);
+  border-radius: 999px;
+  background: light-dark(rgba(255, 255, 255, .88), rgba(20, 25, 33, .88));
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: light-dark(#4e5969, #b7c3d4);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, .06),
+    0 8px 22px -16px rgba(16, 24, 40, .6);
+  transition: color .2s, border-color .2s, box-shadow .2s;
+}
+
+/* 左箭头用 mask 画，颜色跟着 currentColor 走 */
+.back-home::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.6 3 4.6 8l5 5' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.6 3 4.6 8l5 5' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.back-home:hover,
+.back-home:focus-visible {
+  color: light-dark(#1677ff, #7aa2ff);
+  border-color: light-dark(#1677ff, #7aa2ff);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, .06),
+    0 10px 24px -14px light-dark(rgba(22, 119, 255, .65), rgba(122, 162, 255, .55));
+  outline: none;
+}
+
+/* 窄屏上字可以留着，按钮本身不占太多横向空间 */
+@media (max-width: 480px) {
+  .back-home {
+    padding: 6px 11px 6px 9px;
+    font-size: 12px;
+  }
+}
