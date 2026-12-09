@@ -14,6 +14,7 @@
   }
 
   body {
+    box-sizing: border-box;
     padding: 48px 20px 96px;
     font-size: 14px;
     line-height: 1.6;
@@ -117,6 +118,7 @@
    * 一、常规元素：按钮、输入框
    * =======================================================*/
   .ui-button {
+    box-sizing: border-box;
     height: 32px;
     padding: 0 16px;
     border: 1px solid var(--brand);
@@ -141,6 +143,7 @@
   }
 
   .ui-input {
+    box-sizing: border-box;
     width: 220px;
     height: 32px;
     padding: 0 12px;
@@ -177,6 +180,7 @@
   }
 
   .ui-file::file-selector-button {
+    box-sizing: border-box;
     height: 32px;
     margin-inline-end: 10px;
     padding: 0 16px;
@@ -213,6 +217,7 @@
    * =======================================================*/
   .ui-checkbox,
   .ui-radio {
+    box-sizing: border-box;
     position: relative;
     flex: none;
     width: 16px;
@@ -240,6 +245,7 @@
 
   /* 对勾：两条边框转 45°，未选中时缩成 0 藏起来 */
   .ui-checkbox::after {
+    box-sizing: border-box;
     content: '';
     position: absolute;
     inset: 0;
@@ -622,6 +628,7 @@
    * 不支持的，就只改 select 本身，点开还是系统默认的下拉
    * =======================================================*/
   .ui-select {
+    box-sizing: border-box;
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath fill='%238f959e' d='M145.659 68.949a12.874 12.874 0 0 0-18.473 0L99.479 97.233 71.772 68.949a12.874 12.874 0 0 0-18.473 0c-5.099 5.208-5.099 13.648 0 18.857l46.18 47.14 46.181-47.14c5.099-5.208 5.099-13.649-.001-18.857z'/%3E%3C/svg%3E");
 
     width: 200px;
@@ -648,6 +655,7 @@
 
   @supports (appearance: base-select) {
     .ui-select {
+      box-sizing: border-box;
       appearance: base-select;
       padding: 0 0 0 10px;
       line-height: 30px;
@@ -698,6 +706,7 @@
 
     /* 选项：和 select 自身的文字对齐，悬停、选中各一套底色 */
     .ui-select option {
+      box-sizing: border-box;
       padding: 0 12px;
       line-height: 30px;
       border-radius: 4px;
@@ -730,6 +739,7 @@
    * 输入框外观自己写，面板配色覆盖 flatpickr 自带的类名
    * =======================================================*/
   .ui-date {
+    box-sizing: border-box;
     --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%238f959e' d='M5 1a1 1 0 0 1 1 1v1h4V2a1 1 0 1 1 2 0v1h.5A2.5 2.5 0 0 1 15 5.5v8A2.5 2.5 0 0 1 12.5 16h-9A2.5 2.5 0 0 1 1 13.5v-8A2.5 2.5 0 0 1 3.5 3H4V2a1 1 0 0 1 1-1Zm8.5 6h-11v6.5a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V7Z'/%3E%3C/svg%3E");
     --icon-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='none' stroke='%238f959e' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M8 4.6V8l2.6 1.6'/%3E%3C/g%3E%3C/svg%3E");
 
@@ -885,6 +895,7 @@
    * appearance: none 之后只剩一块颜色，用 padding 留白、background-color 做外圈
    * =======================================================*/
   .ui-color {
+    box-sizing: border-box;
     /* 总尺寸 32×32，去掉 6px 内边距，里面那块颜色正好 20×20 */
     width: 32px;
     height: 32px;

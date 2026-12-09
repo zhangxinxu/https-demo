@@ -14,6 +14,7 @@
   }
 
   body {
+    box-sizing: border-box;
     padding: 48px 20px 96px;
     font-size: 14px;
     line-height: 1.6;
@@ -141,6 +142,7 @@
   }
 
   .btn {
+    box-sizing: border-box;
     height: 32px;
     padding: 0 15px;
     border: 1px solid #d9d9d9;
@@ -168,6 +170,7 @@
 
   /* 卡片式（对齐 AntD Popover） */
   .pop-card {
+    box-sizing: border-box;
     width: max-content;
     max-width: 300px;
     padding: 12px 16px;
@@ -195,6 +198,7 @@
 
   /* 文字提示式（对齐 AntD Tooltip） */
   .pop-tip {
+    box-sizing: border-box;
     width: max-content;
     max-width: 300px;
     padding: 6px 8px;
@@ -302,6 +306,7 @@
   }
 
   .pl {
+    box-sizing: border-box;
     height: 40px;
     padding: 0 10px;
     border: 1px solid #d9d9d9;
@@ -342,6 +347,7 @@
   }
 
   .bubble {
+    box-sizing: border-box;
     /* 一组可复用的形状参数：圆角 + 三角高 + 三角半宽 */
     --bub-r: 10px;
     --bub-tip-t: 8px;
@@ -540,7 +546,7 @@
     .block { padding: 18px 16px; }
     .row { flex-direction: column; align-items: flex-start; }
     .placements { gap: 8px; }
-    .pl { height: 36px; padding: 0 6px; font-size: 12.5px; }
+    .pl { box-sizing: border-box; height: 36px; padding: 0 6px; font-size: 12.5px; }
   }
 </style>
 </head>
