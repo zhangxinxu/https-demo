@@ -50,104 +50,56 @@
   }
 
   /* =========================================================
-   * 二、滚动方向感应的导航
+   * 二、滚动方向感应的返回顶部
    * 位置驱动的动画感知不了方向，这段用十几行 JS 记录方向，
-   * 真正的位移仍然交给 CSS
+   * 真正的显隐仍然交给 CSS：opacity + translate
    * =======================================================*/
-  .stage {
-    position: relative;
-    height: 180vh;
+  .to-top {
+    position: fixed;
+    right: 24px;
+    bottom: 28px;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
     box-sizing: border-box;
-    padding: 0 16px 24px;
-    border-radius: 14px;
-    background:
-      linear-gradient(180deg, #f3f6ff 0%, #eef2fb 22%, #f7f8fb 100%);
-    /* 这里不能加 overflow: hidden/clip，否则里面的 sticky 会改相对它粘住，吸顶直接失效 */
-  }
-
-  .dock {
-    position: sticky;
-    top: 12px;
-    z-index: 5;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 18px;
-    padding: 9px 14px;
     border: 1px solid var(--line);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, .88);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .92);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     box-shadow:
       0 1px 2px rgba(16, 24, 40, .06),
-      0 10px 24px -18px rgba(16, 24, 40, .55);
-    transition:
-      translate .3s var(--ease),
-      box-shadow .3s var(--ease);
-  }
-
-  /* 往下滚：整条上滑收起；往上滚：滑回原位 */
-  .dock.is-hidden {
-    translate: 0 -150%;
-    box-shadow: none;
-  }
-
-  .dock-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  .dock-brand::before {
-    content: "";
-    width: 18px;
-    height: 18px;
-    border-radius: 6px;
-    background: linear-gradient(150deg, #7c9bff, #3d5cf5);
-  }
-
-  .dock-links {
-    display: flex;
-    gap: 4px;
-    margin-left: auto;
-  }
-
-  .dock-links span {
-    padding: 4px 9px;
-    border-radius: 7px;
-    color: var(--text-2);
-    font-size: 12.5px;
-    cursor: default;
-    transition: background-color .2s, color .2s;
-  }
-
-  .dock-links span:hover {
-    background: var(--brand-soft);
+      0 10px 24px -16px rgba(16, 24, 40, .45);
     color: var(--brand);
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    /* 默认收起：淡出，同时往下偏一点 */
+    opacity: 0;
+    translate: 0 16px;
+    pointer-events: none;
+    transition:
+      opacity .3s var(--ease),
+      translate .3s var(--ease),
+      background-color .2s,
+      border-color .2s,
+      color .2s;
   }
 
-  .stage-body {
-    padding: 4px 6px;
+  /* 往下滚：淡入，同时从下方的偏移回到原位 */
+  .to-top.is-shown {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
   }
 
-  .stage-body p {
-    margin: 0 0 16px;
-    padding: 16px 18px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, .72);
-    color: var(--text-2);
-    font-size: 13px;
-    line-height: 1.8;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
-  }
-
-  .stage-body strong {
-    color: var(--text);
+  .to-top:hover {
+    background: var(--brand);
+    border-color: transparent;
+    color: #fff;
   }
 
   /* =========================================================
@@ -466,16 +418,9 @@
     max-height: 40em;
   }
 
-  @media (max-width: 560px) {
-    .dock-links span:nth-child(3) {
-      display: none;
-    }
-  }
-
   @media (max-width: 480px) {
     body { padding: 32px 14px 72px; }
     .block { padding: 18px 16px; }
-    .stage { height: 160vh; }
   }
 
   /* ---------- 不支持滚动时间轴时的降级 ---------- */
@@ -522,7 +467,7 @@
       animation-name: jelly-fade;
     }
 
-    .dock {
+    .to-top {
       transition: none;
     }
   }
@@ -574,47 +519,36 @@
     </p>
   </section>
 
-  <!-- ========== 二、方向感应导航 ========== -->
+  <!-- ========== 二、方向感应返回顶部 ========== -->
   <section class="block">
-    <h2>二、滚动方向感应的导航</h2>
+    <h2>二、滚动方向感应的返回顶部</h2>
     <p>
-      下面这块演示区高度 180vh，里面那条导航吸顶后：往下滚它就上滑收起，往上滚它立刻滑回来。
-      试试滚动到中间，再往回滚一点。
+      右下角那颗按钮就是本节的主角：往下滚它淡入，同时从下方的偏移回到位；往上滚它淡出，同时往下偏走。
+      继续往下滚，按钮一直在；稍微往回滚一点，它立刻让开。
+    </p>
+    <p>
+      位置驱动的动画没法区分方向 —— 同一个位置，向下滚和向上滚的进度完全一样。
+      所以方向这一小段只能用一个滚动监听记下来：拿当前 <code>scrollY</code> 和上一次比较，正数就显示、负数就隐藏。
+      真正动起来的仍旧是 CSS：<code>opacity</code> 加 <code>translate</code>，JS 只负责切换一个类名；点击按钮则由 <code>scrollTo</code> 平滑送回页首。
     </p>
 
-    <div class="stage">
-      <nav class="dock" id="dock">
-        <span class="dock-brand">滚动导航</span>
-        <div class="dock-links">
-          <span>概览</span>
-          <span>文档</span>
-          <span>示例</span>
-        </div>
-      </nav>
-
-      <div class="stage-body">
-        <p><strong>往下滚：</strong>导航向上滑出视口，把屏幕让给正文。</p>
-        <p><strong>往上滚：</strong>哪怕只回滚一点点，导航也会马上滑回来，随时可以点。</p>
-        <p>位置驱动的动画没法区分方向 —— 同一个位置，向下滚和向上滚的进度完全一样。</p>
-        <p>所以方向这一小段只能用一个滚动监听记下来：拿当前 <code>scrollY</code> 和上一次比较，正数就收起、负数就展开。</p>
-        <p>真正动起来的仍旧是 CSS：<code>translate</code> 加 <code>transition</code>，JS 只负责切换一个类名。</p>
-        <p>继续往下滚，看到导航收起后，再往上推一点点试试。</p>
-        <p>这样做的好处是不会和吸顶冲突：导航在容器的粘性区间内一直停在顶部，只是整体位移了 150%。</p>
-        <p>离开这个区块，导航会随着容器一起滚走，不会去干扰页面其他地方。</p>
-        <p>如果只想要"往回滚就出现"，也可以把位移收得更克制，比如 <code>translate: 0 -100%</code>。</p>
-        <p>再滚一会儿，你会看到导航在这个区块快结束时被容器带走 —— 粘性定位只在父级范围内有效。</p>
-      </div>
-    </div>
-
-    <pre class="snippet">.dock {
-  position: sticky;
-  top: 12px;
-  transition: translate .3s var(--ease);
+    <pre class="snippet">.to-top {
+  position: fixed;    /* 固定在右下角 */
+  right: 24px;
+  bottom: 28px;
+  opacity: 0;         /* 默认藏起来：淡出 + 往下偏 */
+  translate: 0 16px;
+  pointer-events: none;
+  transition: opacity .3s var(--ease), translate .3s var(--ease);
 }
-.dock.is-hidden { translate: 0 -150%; }
+.to-top.is-shown {    /* 往下滚：淡入 + 回到原位 */
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
 
 /* JS 只做一件事：比对上一次的 scrollY */
-dock.classList.toggle('is-hidden', delta > 0 && scrollY > 40);</pre>
+toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
   </section>
 
   <!-- ========== 三、果冻列表 ========== -->
@@ -890,12 +824,15 @@ dock.classList.toggle('is-hidden', delta > 0 && scrollY > 40);</pre>
   </section>
 </main>
 
-<script>
-  /* ---------- 二、记录滚动方向 ---------- */
-  (function () {
-    var dock = document.getElementById('dock');
+<!-- 滚动方向感应的返回顶部：往下滚淡入上移，往上滚淡出下移 -->
+<button class="to-top" id="to-top" type="button" aria-label="返回顶部">↑</button>
 
-    if (!dock) return;
+<script>
+  /* ---------- 二、记录滚动方向，控制返回顶部 ---------- */
+  (function () {
+    var toTop = document.getElementById('to-top');
+
+    if (!toTop) return;
 
     var lastY = window.scrollY;
     var ticking = false;
@@ -909,8 +846,8 @@ dock.classList.toggle('is-hidden', delta > 0 && scrollY > 40);</pre>
       /* 抖动过滤：位移太小就当作没动 */
       if (Math.abs(delta) < 3) return;
 
-      /* 页面顶部 40px 以内一律展开，避免在页首来回闪 */
-      dock.classList.toggle('is-hidden', delta > 0 && y > 40);
+      /* 往下滚出现，往上滚收起；页首 200px 以内一律不显示，避免刚进来就冒头 */
+      toTop.classList.toggle('is-shown', delta > 0 && y > 200);
 
       lastY = y;
     }
@@ -921,6 +858,11 @@ dock.classList.toggle('is-hidden', delta > 0 && scrollY > 40);</pre>
       ticking = true;
       requestAnimationFrame(update);
     }, { passive: true });
+
+    /* 回顶交给浏览器：平滑滚动的每一帧都是往上滚，按钮会自己收掉 */
+    toTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   })();
 
 </script>
