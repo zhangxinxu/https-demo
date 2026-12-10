@@ -14,35 +14,12 @@
       var(--bg);
   }
 
-  .wrap {
-    width: 100%;
+  /* 版心比公用 820px 窄一点 */
+  .page {
     max-width: 760px;
-    margin: 0 auto;
   }
 
   header { margin-bottom: 24px; }
-
-  h1 {
-    margin: 0 0 10px;
-    font-size: clamp(21px, 3.2vw, 28px);
-    letter-spacing: -.02em;
-  }
-
-  .sub {
-    margin: 0;
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.75;
-  }
-
-  code {
-    padding: 1px 5px;
-    border-radius: 5px;
-    background: var(--accent-soft);
-    color: #3b55c9;
-    font-size: 12.5px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
 
   /* ---------- 轮播 ---------- */
   .frame {
@@ -329,7 +306,13 @@
     letter-spacing: -.01em;
   }
 
-  .demo .sub { margin-bottom: 22px; }
+  /* 演示区块内的小段说明，自成一套排版 */
+  .demo .sub {
+    margin: 0 0 22px;
+    color: var(--text-3);
+    font-size: 13px;
+    line-height: 1.75;
+  }
 
   /* 同一页面第二个轮播，换一个 anchor 名字 */
   .frame--infinite { --anchor: --carousel-loop; }
@@ -354,10 +337,10 @@
 <body>
 <a class="back-home" href="../index.html">返回首页</a>
 
-<div class="wrap">
+<div class="page">
   <header>
     <h1>纯CSS实现的跑马灯轮播组件演示案例</h1>
-    <p class="sub">
+    <p class="lead">
       一个 <code>overflow-x: auto</code> 的滚动容器，配上 <code>scroll-snap</code> 就是轮播本体；
       左右按钮来自 <code>::scroll-button</code>，索引圆点来自 <code>::scroll-marker</code>，
       没有任何 JS 事件逻辑。

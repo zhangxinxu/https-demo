@@ -14,34 +14,12 @@
       var(--bg);
   }
 
-  .wrap {
+  /* 版心比公用 820px 窄一点 */
+  .page {
     max-width: 720px;
-    margin: 0 auto;
   }
 
   header { margin-bottom: 22px; }
-
-  h1 {
-    margin: 0 0 10px;
-    font-size: clamp(22px, 3.4vw, 30px);
-    letter-spacing: -.02em;
-  }
-
-  .sub {
-    margin: 0;
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.7;
-  }
-
-  code {
-    padding: 1px 5px;
-    border-radius: 5px;
-    background: var(--accent-soft);
-    color: #3b55c9;
-    font-size: 13px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
 
   /* ---------- 演示区 ---------- */
   .card {
@@ -165,10 +143,10 @@
 <body>
 <a class="back-home" href="../index.html">返回首页</a>
 
-<div class="wrap">
+<div class="page">
   <header>
     <h1>使用IMG元素作为标签节点演示案例</h1>
-    <p class="sub">
+    <p class="lead">
       输入框里的文件名标签，真正的 DOM 是 <code>&lt;img&gt;</code> 元素：
       <code>src</code> 就是文件名本身（SVG 图），类型图标画在右侧 padding 撑出的空白里。
     </p>

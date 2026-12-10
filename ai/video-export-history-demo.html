@@ -15,43 +15,23 @@
   }
 
   body {
-    box-sizing: border-box;
     min-height: 100vh;
     padding: 56px 20px 80px;
     background:
       radial-gradient(1000px 520px at 50% -180px, #e6ecff 0%, transparent 70%),
       var(--bg);
-    font-size: 14px;
-    line-height: 1.6;
   }
 
-  .wrap {
-    width: 100%;
+  /* 版心比公用 820px 窄一点 */
+  .page {
     max-width: 780px;
-    margin: 0 auto;
   }
 
   header { margin-bottom: 26px; }
 
+  /* 标题行高收紧一点 */
   h1 {
-    margin: 0 0 10px;
-    font-size: clamp(21px, 3.2vw, 28px);
     line-height: 1.35;
-    letter-spacing: -.02em;
-  }
-
-  .sub {
-    margin: 0;
-    color: var(--muted);
-    line-height: 1.75;
-  }
-
-  code {
-    padding: 1px 5px;
-    border-radius: 5px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    font: .92em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
 
   .card {
@@ -305,10 +285,10 @@
 <body>
 <a class="back-home" href="../index.html">返回首页</a>
 
-<main class="wrap">
+<main class="page">
   <header>
     <h1>包含历史记录的本地视频导出功能</h1>
-    <p class="sub">
+    <p class="lead">
       <code>canvas</code> 画的流光背景与定格时间戳，交给 <code>WebCodecs</code> 逐帧编码成 5 秒 MP4。
       同样一段视频，两条保存通路：一条写进 <code>OPFS</code>，历史记录由页面自己列表管理；
       一条写进 <code>CacheStorage</code>，再用一个自定义 URL 经 <code>Service Worker</code>
