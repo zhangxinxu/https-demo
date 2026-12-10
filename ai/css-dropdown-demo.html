@@ -396,7 +396,7 @@
 <body>
 <a class="back-home" href="../index.html">返回首页</a>
 
-<div class="page">
+<main class="page">
   <header>
     <h1>纯HTML和CSS驱动的任意下拉组件演示页面 </h1>
     <p class="lead">
@@ -514,7 +514,7 @@
     <li><b>按需 polyfill：</b>先检测 <code>"popover" in HTMLElement.prototype</code>、<code>"anchorName" in style</code>、<code>"interestForElement" in HTMLButtonElement.prototype</code>，缺哪个才动态加载哪个，支持的浏览器一个字节都不多下。</li>
     <li><b>四个 polyfill 各管一段：</b>popover、anchor positioning、invokers（commandfor）、interestfor，检测哪个缺就只加载哪个。invokers-polyfill 支持 <code>show</code>/<code>hide</code>/<code>toggle-popover</code> 与 <code>show-modal</code>，但不负责同步 <code>aria-expanded</code>，无障碍状态仍需自己维护。</li>
   </ol>
-</div>
+</main>
 
 <dialog class="code-dialog" id="code-dialog">
   <div class="code-head">

@@ -312,7 +312,7 @@
 <body>
 <a class="back-home" href="../index.html">返回首页</a>
 
-<div class="page">
+<main class="page">
   <header>
     <h1>纯CSS实现锚点组件演示案例</h1>
     <p class="lead">
@@ -425,7 +425,7 @@
     <li><b>Polyfill 只补状态：</b>不支持时监听容器的 <code>scroll</code>，用 <code>getBoundingClientRect</code> 找出「已经越过容器顶部」的最后一个区块，给对应链接加 <code>data-current</code>，与 <code>:target-current</code> 并列写进同一组选择器。</li>
     <li><b>想让 URL 干净（顶部开关）：</b>默认走浏览器原生锚点跳转，地址栏必然追加 <code>#xxx</code>；打开开关后才拦掉点击、手动 <code>scrollIntoView</code>。这几行 JS 只改「怎么滚过去」，高亮仍由 CSS 负责；<code>href</code> 里的 <code>#fragment</code> 千万别删，删了链接就不再是 scroll marker，高亮直接失效。</li>
   </ol>
-</div>
+</main>
 
 <script>
   /**

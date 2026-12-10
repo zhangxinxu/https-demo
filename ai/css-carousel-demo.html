@@ -337,7 +337,7 @@
 <body>
 <a class="back-home" href="../index.html">返回首页</a>
 
-<div class="page">
+<main class="page">
   <header>
     <h1>纯CSS实现的跑马灯轮播组件演示案例</h1>
     <p class="lead">
@@ -402,7 +402,7 @@
       <li><b>兜底同样照做：</b>不支持伪元素的浏览器由脚本建真实按钮和圆点，按钮不夹取范围（可以滚到克隆项上），圆点点击时下标 <code>+1</code> 跳过头部克隆，高亮用 <code>(索引 - 1) % 总量</code> 取模，停在克隆项上也不会错位；循环仍由同一段归位逻辑完成。</li>
     </ol>
   </section>
-</div>
+</main>
 
 <script type="module">
   const carousel = document.querySelector(".carousel");

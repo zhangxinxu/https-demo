@@ -281,7 +281,7 @@
 <body>
 <a class="back-home" href="../index.html">返回首页</a>
 
-  <div class="page">
+  <main class="page">
     <header>
       <h1>手风琴 Accordion 高度动画</h1>
       <p class="lead">同一个页面给出三种实现，外观与动画曲线保持一致：JS 驱动的 <code>grid-template-rows</code>，以及原生 <code>&lt;details name&gt;</code> 的两种高度动画写法。</p>
@@ -478,7 +478,7 @@
     <p class="tip">
       三种实现共用一套视觉样式，差别只在动画载体：案例一是 <code>div</code> + <code>grid-template-rows</code>，案例二是 <code>::details-content</code> + <code>block-size: auto</code>，案例三是 <code>::details-content</code> + <code>grid-template-rows</code>。状态分别由 <code>is-open</code> 类与 <code>[open]</code> 属性驱动。
     </p>
-  </div>
+  </main>
 
 <script>
   document.getElementById('accordion').addEventListener('click', function (e) {
