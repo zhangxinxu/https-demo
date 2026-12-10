@@ -189,10 +189,12 @@ code {
     0 8px 24px -18px rgba(0, 0, 0, .3);
 }
 
+/* 锚点定位：抵消 .block 的 padding-top，让定位边缘落在 .block 顶边 */
 .block > h2 {
   margin: 0 0 6px;
   font-size: 16px;
   letter-spacing: -.01em;
+  scroll-margin-top: 22px;
 }
 
 /*
