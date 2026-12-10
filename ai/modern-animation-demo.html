@@ -661,11 +661,6 @@
       <code>at 50% 50%</code> 那个写死的位置同样能注册成 <code>&lt;percentage&gt;</code> 来插值，
       于是扇形收敛的尖锥被挪到画面外侧游走，正中间只剩缓缓扫过的色带。
     </p>
-    <p class="hint">
-      渐变单独抽成 <code>.hero__bg</code> 一层，是为了能对它下 <code>blur(26px)</code>：色带糊成一片，硬边和汇聚焦点都看不出来了；
-      <code>inset: -22%</code> 把模糊后变虚的边缘推到 hero 之外，再被 <code>overflow: hidden</code> 裁掉。
-      上层的 <code>.hero__glow</code> 用同样带 <code>blur()</code> 的柔光叠 <code>soft-light</code>，中心那团过渡也因此变得自然。
-    </p>
   </section>
 
   <!-- ========== 二、animation-composition ========== -->
