@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS滚动动画演示页面</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  /* =========================================================
+   * 一、阅读进度条
+   * animation-timeline 把「滚动进度」换成时间轴，
+   * 动画不再自己跑，而是被滚动位置牵着走
+   * =======================================================*/
+  @keyframes read-progress {
+    to { scale: 1 1; }
+  }
+
+  .read-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 101;
+    height: 3px;
+    background: linear-gradient(90deg, #1677ff, #7c4dff 55%, #ff5f8f);
+    transform-origin: 0 50%;
+    scale: 0 1;
+    animation: read-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+
+  /* 页内示意条：同一条动画，放在版心里再看一遍 */
+  .bar-track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #1677ff, #7c4dff 55%, #ff5f8f);
+    transform-origin: 0 50%;
+    scale: 0 1;
+    animation: read-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+
+  /* =========================================================
+   * 二、滚动方向感应的导航
+   * 位置驱动的动画感知不了方向，这段用十几行 JS 记录方向，
+   * 真正的位移仍然交给 CSS
+   * =======================================================*/
+  .stage {
+    position: relative;
+    height: 180vh;
+    box-sizing: border-box;
+    padding: 0 16px 24px;
+    border-radius: 14px;
+    background:
+      linear-gradient(180deg, #f3f6ff 0%, #eef2fb 22%, #f7f8fb 100%);
+    /* 这里不能加 overflow: hidden/clip，否则里面的 sticky 会改相对它粘住，吸顶直接失效 */
+  }
+
+  .dock {
+    position: sticky;
+    top: 12px;
+    z-index: 5;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 9px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .88);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, .06),
+      0 10px 24px -18px rgba(16, 24, 40, .55);
+    transition:
+      translate .3s var(--ease),
+      box-shadow .3s var(--ease);
+  }
+
+  /* 往下滚：整条上滑收起；往上滚：滑回原位 */
+  .dock.is-hidden {
+    translate: 0 -150%;
+    box-shadow: none;
+  }
+
+  .dock-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .dock-brand::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    background: linear-gradient(150deg, #7c9bff, #3d5cf5);
+  }
+
+  .dock-links {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .dock-links span {
+    padding: 4px 9px;
+    border-radius: 7px;
+    color: var(--text-2);
+    font-size: 12.5px;
+    cursor: default;
+    transition: background-color .2s, color .2s;
+  }
+
+  .dock-links span:hover {
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+
+  .stage-body {
+    padding: 4px 6px;
+  }
+
+  .stage-body p {
+    margin: 0 0 16px;
+    padding: 16px 18px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .72);
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.8;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  }
+
+  .stage-body strong {
+    color: var(--text);
+  }
+
+  /* =========================================================
+   * 三、列表的弹性果冻入场
+   * view() 时间轴的进度取决于元素在视口里的位置，
+   * 于是每条都能在同一套关键帧下「压扁 → 过冲 → 回正」
+   * =======================================================*/
+  .jelly {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .jelly li {
+    padding: 15px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+    animation: jelly-settle linear both;
+    animation-timeline: view();
+    animation-range: entry 8% cover 42%;
+  }
+
+  .jelly li h3 {
+    margin: 0 0 4px;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+
+  .jelly li p {
+    margin: 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  @keyframes jelly-settle {
+    0% {
+      scale: .82 1.18;
+      opacity: .1;
+      filter: blur(4px);
+    }
+
+    46% {
+      scale: 1.06 .94;
+      opacity: 1;
+      filter: blur(0);
+    }
+
+    68% {
+      scale: .975 1.025;
+    }
+
+    85% {
+      scale: 1.015 .985;
+    }
+
+    100% {
+      scale: 1 1;
+    }
+  }
+
+  /* =========================================================
+   * 四、纵向滚动驱动横向滚动
+   * 外层 300vh 只是「计时器」，sticky 层定住画面，
+   * 真正的移动是 track 在 view 时间轴上的 translate
+   * =======================================================*/
+  .hscroll {
+    height: 300vh;
+    view-timeline-name: --hscroll;
+    view-timeline-axis: block;
+    /* 给 100cqw 一个参照物：容器宽度即可视区宽度 */
+    container-type: inline-size;
+  }
+
+  .hscroll-pin {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 100vh;
+    padding: 24px 0;
+    overflow: hidden;
+  }
+
+  .hscroll-track {
+    flex: none;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, .06),
+      0 24px 48px -32px rgba(16, 24, 40, .5);
+    animation: sweep linear both;
+    animation-timeline: --hscroll;
+    animation-range: 25% 75%;
+  }
+
+  /*
+   * 300vh 的外层 + 100vh 的视口：
+   * 25% 正是「外层顶部贴住视口顶」的时刻，75% 是「外层底部贴住视口底」的时刻，
+   * 两个时刻之间正好是 sticky 真正粘住的 200vh，横向位移也就刚好走完。
+   */
+  @keyframes sweep {
+    to { translate: calc(-100% + 100cqw) 0; }
+  }
+
+  .hscroll-note {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    translate: -50% 0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(26, 34, 56, .74);
+    color: #fff;
+    font-size: 12px;
+    letter-spacing: .02em;
+    pointer-events: none;
+  }
+
+  .hscroll-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(31, 35, 41, .07);
+  }
+
+  .hscroll-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--brand);
+    transform-origin: 0 50%;
+    scale: 0 1;
+    animation: read-progress linear both;
+    animation-timeline: --hscroll;
+    animation-range: 25% 75%;
+  }
+
+  /* 超宽表格：宽度由内容决定，永远比视口宽 */
+  .sheet {
+    width: max-content;
+    min-width: 1400px;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sheet th,
+  .sheet td {
+    padding: 13px 18px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .sheet th {
+    background: #f2f5fd;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .sheet td:first-child,
+  .sheet th:first-child {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .sheet tbody tr:nth-child(even) {
+    background: #fafbff;
+  }
+
+  .sheet tbody tr:hover {
+    background: #eef4ff;
+  }
+
+  .sheet tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .up { color: #2f8b46; }
+  .down { color: #c93a3a; }
+
+  /* =========================================================
+   * 五、自动感知溢出的折叠与提示（纯 CSS）
+   * 判据不是 JS 测量，而是 scroll timeline 的激活状态：
+   * 内容没溢出 → scroll range 为 0 → 时间轴 inactive，动画整条不生效，
+   * 遮罩与「更多」回落到基础态（隐藏）；一旦溢出，时间轴激活，
+   * 0% 处亮出遮罩，滚到底 100% 再把它收干净。
+   * =======================================================*/
+  @property --clamp-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  .clamp {
+    position: relative;
+    /* 把 --clamp 的作用域放大到整个子树，容器外的「更多」才引用得到 */
+    timeline-scope: --clamp;
+  }
+
+  /* 展开开关：视觉隐藏，但保留键盘可达 */
+  .clamp-switch {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .clamp-box {
+    /* 3 行：行高 1.8 × 13.5px × 3 = 5.4em */
+    max-height: 5.4em;
+    overflow-y: auto;
+    scrollbar-width: none;
+    font-size: 13.5px;
+    line-height: 1.8;
+    transition: max-height .4s var(--ease);
+
+    /* 容器自己的纵向滚动，就是这条动画的时间轴 */
+    scroll-timeline: --clamp block;
+
+    /* 基础态：--clamp-fade 为 0 ⇒ 渐变收在 100% 处，等于不遮 */
+    --clamp-fade: 0px;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
+
+    animation: clamp-fade linear both;
+    animation-timeline: --clamp;
+  }
+
+  .clamp-box::-webkit-scrollbar { display: none; }
+
+  /* 0%：底部留 26px 渐隐；100%：滚到底，渐变收没 */
+  @keyframes clamp-fade {
+    0%   { --clamp-fade: 26px; }
+    100% { --clamp-fade: 0px; }
+  }
+
+  .clamp-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* 每条正好占一行：line-height 1.8 × 13.5px = 24.3px，3 行 = 5.4em */
+  .clamp-list li {
+    position: relative;
+    margin: 0;
+    padding: 0 0 0 16px;
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.8;
+  }
+
+  .clamp-list li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: .72em;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #c3cbd9;
+  }
+
+  .clamp-more {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: inline-block;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--brand);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    cursor: pointer;
+    /* 基础态：没溢出就不显示 */
+    opacity: 0;
+    pointer-events: none;
+    animation: more-reveal linear both;
+    animation-timeline: --clamp;
+    transition: background-color .2s;
+  }
+
+  .clamp-more:hover {
+    background: var(--brand-hover);
+  }
+
+  /* 前 62% 一直亮着，滚到底才淡出 */
+  @keyframes more-reveal {
+    0%   { opacity: 1; pointer-events: auto; }
+    62%  { opacity: 1; pointer-events: auto; }
+    100% { opacity: 0; pointer-events: none; }
+  }
+
+  .clamp-switch:focus-visible ~ .clamp-more {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* 展开后内容不再溢出，时间轴自动失活，遮罩与「更多」一起消失 */
+  .clamp-switch:checked + .clamp-box {
+    max-height: 40em;
+  }
+
+  @media (max-width: 560px) {
+    .dock-links span:nth-child(3) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 32px 14px 72px; }
+    .block { padding: 18px 16px; }
+    .stage { height: 160vh; }
+  }
+
+  /* ---------- 不支持滚动时间轴时的降级 ---------- */
+  @supports not (animation-timeline: view()) {
+    .read-bar,
+    .bar-fill {
+      scale: 1 1;
+      opacity: .55;
+    }
+
+    .hscroll {
+      height: auto;
+    }
+
+    .hscroll-pin {
+      position: static;
+      height: auto;
+      overflow-x: auto;
+    }
+
+    .hscroll-track {
+      animation: none;
+    }
+
+    .hscroll-note,
+    .hscroll-progress {
+      display: none;
+    }
+
+    /* 老浏览器读不到时间轴，遮罩与「更多」直接常驻 */
+    .clamp-box {
+      --clamp-fade: 26px;
+    }
+
+    .clamp-more {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  /* 形变容易引起不适，关掉果冻的形变，只留淡入 */
+  @media (prefers-reduced-motion: reduce) {
+    .jelly li {
+      animation-name: jelly-fade;
+    }
+
+    .dock {
+      transition: none;
+    }
+  }
+
+  @keyframes jelly-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+<div class="read-bar" aria-hidden="true"></div>
+
+<main class="page">
+  <header>
+    <h1>CSS 滚动动画演示页面</h1>
+    <p class="lead">
+      滚动驱动动画（scroll-driven animations）把动画的时间轴换成滚动位置：动画不再自己往前跑，
+      你滚到哪儿，它就停在哪儿。下面五个案例都需要你动手滚一滚。
+    </p>
+  </header>
+
+  <!-- ========== 一、阅读进度条 ========== -->
+  <section class="block">
+    <h2>一、阅读进度条</h2>
+    <p>
+      页面最顶端那条 3px 渐变条全程没有 JS：<code>animation-timeline: scroll(root block)</code> 把整页滚动进度当成时间轴，
+      条形自己只用 <code>scale</code> 从 <code>0 1</code> 拉到 <code>1 1</code>。
+    </p>
+
+    <div class="bar-track" aria-hidden="true"><span class="bar-fill"></span></div>
+
+    <pre class="snippet">.read-bar {
+  position: fixed;
+  top: 0;
+  height: 3px;
+  transform-origin: 0 50%;
+  scale: 0 1;
+  animation: read-progress linear both;
+  animation-timeline: scroll(root block);   /* 时间轴 = 整页滚动 */
+}
+@keyframes read-progress { to { scale: 1 1; } }</pre>
+
+    <p class="hint">
+      上面这段和页面顶部那条是同一份代码，所以它会跟着你的滚动同步伸缩。
+      注意 <code>animation</code> 简写会把 <code>animation-timeline</code> 重置成 <code>auto</code>，
+      所以 <code>animation-timeline</code> 必须写在简写之后。
+    </p>
+  </section>
+
+  <!-- ========== 二、方向感应导航 ========== -->
+  <section class="block">
+    <h2>二、滚动方向感应的导航</h2>
+    <p>
+      下面这块演示区高度 180vh，里面那条导航吸顶后：往下滚它就上滑收起，往上滚它立刻滑回来。
+      试试滚动到中间，再往回滚一点。
+    </p>
+
+    <div class="stage">
+      <nav class="dock" id="dock">
+        <span class="dock-brand">滚动导航</span>
+        <div class="dock-links">
+          <span>概览</span>
+          <span>文档</span>
+          <span>示例</span>
+        </div>
+      </nav>
+
+      <div class="stage-body">
+        <p><strong>往下滚：</strong>导航向上滑出视口，把屏幕让给正文。</p>
+        <p><strong>往上滚：</strong>哪怕只回滚一点点，导航也会马上滑回来，随时可以点。</p>
+        <p>位置驱动的动画没法区分方向 —— 同一个位置，向下滚和向上滚的进度完全一样。</p>
+        <p>所以方向这一小段只能用一个滚动监听记下来：拿当前 <code>scrollY</code> 和上一次比较，正数就收起、负数就展开。</p>
+        <p>真正动起来的仍旧是 CSS：<code>translate</code> 加 <code>transition</code>，JS 只负责切换一个类名。</p>
+        <p>继续往下滚，看到导航收起后，再往上推一点点试试。</p>
+        <p>这样做的好处是不会和吸顶冲突：导航在容器的粘性区间内一直停在顶部，只是整体位移了 150%。</p>
+        <p>离开这个区块，导航会随着容器一起滚走，不会去干扰页面其他地方。</p>
+        <p>如果只想要"往回滚就出现"，也可以把位移收得更克制，比如 <code>translate: 0 -100%</code>。</p>
+        <p>再滚一会儿，你会看到导航在这个区块快结束时被容器带走 —— 粘性定位只在父级范围内有效。</p>
+      </div>
+    </div>
+
+    <pre class="snippet">.dock {
+  position: sticky;
+  top: 12px;
+  transition: translate .3s var(--ease);
+}
+.dock.is-hidden { translate: 0 -150%; }
+
+/* JS 只做一件事：比对上一次的 scrollY */
+dock.classList.toggle('is-hidden', delta > 0 && scrollY > 40);</pre>
+  </section>
+
+  <!-- ========== 三、果冻列表 ========== -->
+  <section class="block">
+    <h2>三、滚动列表的果冻入场</h2>
+    <p>
+      每条列表项都用 <code>view()</code> 时间轴：进度取决于它自己在视口里的位置，所以进入画面时会被压扁、
+      过冲、再回正，像戳了一下的果冻。滚动停住，形变也就停在当下那一帧。
+    </p>
+
+    <ul class="jelly">
+      <li>
+        <h3>先压扁，再回弹</h3>
+        <p>关键帧起步 <code>scale: .82 1.18</code>，横向收窄、纵向拉长，视觉重量先"坠"一下。</p>
+      </li>
+      <li>
+        <h3>46% 处过冲</h3>
+        <p>回正时直接越过 <code>1 1</code> 冲到 <code>1.06 .94</code>，这一下过冲就是"弹性"的来源。</p>
+      </li>
+      <li>
+        <h3>两次小幅收放</h3>
+        <p>之后是 <code>.975 1.025</code>、<code>1.015 .985</code> 两次递减的余振，最后稳定回 <code>1 1</code>。</p>
+      </li>
+      <li>
+        <h3>用 scale 而不是 width</h3>
+        <p><code>scale</code> 走合成层，不触发布局；形变过程中文字排版完全不动，只被整体拉伸。</p>
+      </li>
+      <li>
+        <h3>animation-range 决定节奏</h3>
+        <p><code>entry 8%</code> 到 <code>cover 42%</code>：元素刚露头就开始，滚到它占四成视口时结束。</p>
+      </li>
+      <li>
+        <h3>每条各自计时</h3>
+        <p>同一个 <code>view()</code> 写在全组上，但每条的时间轴是独立的，所以它们不会整批同步。</p>
+      </li>
+      <li>
+        <h3>停在哪儿就是哪儿</h3>
+        <p>滚动停在中间时形变不会自己补完 —— 这正是滚动驱动动画和普通动画最大的区别。</p>
+      </li>
+      <li>
+        <h3>减少动效时退化为淡入</h3>
+        <p><code>prefers-reduced-motion</code> 下换成只淡入的关键帧，形变整体关掉。</p>
+      </li>
+    </ul>
+
+    <pre class="snippet">.jelly li {
+  animation: jelly-settle linear both;
+  animation-timeline: view();          /* 时间轴 = 自己在视口里的位置 */
+  animation-range: entry 8% cover 42%;
+}
+@keyframes jelly-settle {
+  0%   { scale: .82 1.18; opacity: .1; filter: blur(4px); }
+  46%  { scale: 1.06 .94; opacity: 1; }
+  68%  { scale: .975 1.025; }
+  100% { scale: 1 1; }
+}</pre>
+  </section>
+
+  <!-- ========== 四、纵滚驱横滚 ========== -->
+  <section class="block">
+    <h2>四、纵向滚动驱动横向滚动</h2>
+    <p>
+      下面这段先把页面"定住"整整两屏，你继续往下滚，横向表格就会平滑左移，滑完才放你继续往下走。
+      平时这种超宽表格只能各滚各的，这里把纵向的滚动量换算成了横向的位移量。
+    </p>
+    <p class="hint">
+      结构是三层：外层 <code>300vh</code> 只当计时器；中间的 <code>sticky</code> 层把画面钉在视口里；
+      内层 <code>track</code> 在 <code>view()</code> 时间轴上做 <code>translate</code>。
+    </p>
+  </section>
+
+<div class="hscroll">
+  <div class="hscroll-pin">
+    <div class="hscroll-track">
+      <table class="sheet" aria-label="各产品线季度经营数据">
+        <thead>
+          <tr>
+            <th scope="col">产品线</th>
+            <th scope="col">Q1 收入</th>
+            <th scope="col">Q2 收入</th>
+            <th scope="col">Q3 收入</th>
+            <th scope="col">Q4 收入</th>
+            <th scope="col">同比</th>
+            <th scope="col">毛利率</th>
+            <th scope="col">订单量</th>
+            <th scope="col">客单价</th>
+            <th scope="col">退货率</th>
+            <th scope="col">转化率</th>
+            <th scope="col">负责人</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>企业协作套件</td>
+            <td>1,284 万</td>
+            <td>1,392 万</td>
+            <td>1,516 万</td>
+            <td>1,744 万</td>
+            <td class="up">+36.2%</td>
+            <td>61.4%</td>
+            <td>18,420</td>
+            <td>¥ 856</td>
+            <td>1.8%</td>
+            <td>4.7%</td>
+            <td>陈思远</td>
+          </tr>
+          <tr>
+            <td>数据中台</td>
+            <td>962 万</td>
+            <td>1,048 万</td>
+            <td>1,022 万</td>
+            <td>1,196 万</td>
+            <td class="up">+24.3%</td>
+            <td>58.1%</td>
+            <td>9,860</td>
+            <td>¥ 1,320</td>
+            <td>0.9%</td>
+            <td>3.2%</td>
+            <td>林嘉怡</td>
+          </tr>
+          <tr>
+            <td>边缘计算节点</td>
+            <td>744 万</td>
+            <td>702 万</td>
+            <td>836 万</td>
+            <td>928 万</td>
+            <td class="up">+24.7%</td>
+            <td>44.6%</td>
+            <td>6,412</td>
+            <td>¥ 2,180</td>
+            <td>2.4%</td>
+            <td>2.8%</td>
+            <td>周铭</td>
+          </tr>
+          <tr>
+            <td>智能客服</td>
+            <td>1,120 万</td>
+            <td>1,186 万</td>
+            <td>1,204 万</td>
+            <td>1,158 万</td>
+            <td class="up">+3.4%</td>
+            <td>67.8%</td>
+            <td>26,140</td>
+            <td>¥ 448</td>
+            <td>3.6%</td>
+            <td>6.1%</td>
+            <td>许安然</td>
+          </tr>
+          <tr>
+            <td>移动端 SDK</td>
+            <td>486 万</td>
+            <td>512 万</td>
+            <td>468 万</td>
+            <td>498 万</td>
+            <td class="down">−2.1%</td>
+            <td>72.2%</td>
+            <td>41,880</td>
+            <td>¥ 128</td>
+            <td>5.2%</td>
+            <td>8.4%</td>
+            <td>高远</td>
+          </tr>
+          <tr>
+            <td>安全审计服务</td>
+            <td>638 万</td>
+            <td>694 万</td>
+            <td>782 万</td>
+            <td>906 万</td>
+            <td class="up">+41.8%</td>
+            <td>55.9%</td>
+            <td>3,204</td>
+            <td>¥ 3,560</td>
+            <td>0.4%</td>
+            <td>1.9%</td>
+            <td>罗清</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="hscroll-note">继续向下滚动 · 内容正在横向移动</div>
+    <div class="hscroll-progress"><span></span></div>
+  </div>
+</div>
+
+  <section class="block">
+  <pre class="snippet">/* 外层只负责撑出滚动距离，并把 view 时间轴暴露出去 */
+.hscroll { height: 300vh; view-timeline-name: --hscroll; }
+
+/* 中间层把画面钉住 */
+.hscroll-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+
+/* 内层在时间轴上平移：-100% 是自身宽度，100cqw 是可视区宽度 */
+.hscroll-track {
+  animation: sweep linear both;
+  animation-timeline: --hscroll;
+  animation-range: 25% 75%;
+}
+@keyframes sweep { to { translate: calc(-100% + 100cqw) 0; } }</pre>
+
+    <p class="hint">
+      <code>25% 75%</code> 这两个数字是算出来的：外层 300vh、粘性层 100vh，总共滚 400vh。
+      顶部贴住视口顶发生在 <code>100/400 = 25%</code>，底部贴住视口底发生在 <code>300/400 = 75%</code>，
+      两数之间正好是粘住的 200vh。想让横向滑得更慢，把外层加高、range 收窄即可。
+    </p>
+    <p class="hint">
+      终点用 <code>calc(-100% + 100cqw)</code>：<code>-100%</code> 取自 track 自己（表格实测宽度），
+      <code>100cqw</code> 取自 <code>container-type: inline-size</code> 的容器宽度，两者相减正好让表格右边缘贴住可视区右边缘，
+      和表格多少列、屏幕多宽都无关。
+    </p>
+    <p class="hint">
+      不支持滚动时间轴的浏览器里，这一段会自动退化成普通的横向滚动容器：高度收回、<code>overflow-x: auto</code> 让表格自己滚，
+      功能不丢，只是不再"纵滚驱动横滚"。
+    </p>
+  </section>
+
+  <!-- ========== 五、溢出感知 ========== -->
+  <section class="block">
+    <h2>五、自动感知溢出的折叠提示</h2>
+    <div class="clamp">
+      <input class="clamp-switch" type="checkbox" id="cs1">
+      <div class="clamp-box">
+        下面最多显示 3 行，超出去时底部才出现渐隐遮罩、右下角才亮出「更多」；内容没超就什么都不显示。
+        判据不用 JS：容器一旦溢出，它自身的滚动时间轴才被激活，动画在 <code>0%</code> 处把遮罩打开；
+        滚到底（<code>100%</code>）遮罩又收回去。
+      </div>
+      <label class="clamp-more" for="cs1">更多</label>
+    </div>
+
+    <p class="hint"></p>
+
+    <div class="clamp">
+      <input class="clamp-switch" type="checkbox" id="clampSwitch">
+      <div class="clamp-box">
+        <ul class="clamp-list">
+          <li>容器高度卡在 3 行，并让它成为一个真正的滚动容器。</li>
+          <li><code>scroll-timeline</code> 把容器自己的纵向滚动登记成时间轴。</li>
+          <li>遮罩是 <code>mask-image</code> 里的一段渐变，长度由 <code>--clamp-fade</code> 控制。</li>
+          <li>没溢出时 scroll range 为 0，时间轴 inactive，动画根本不生效。</li>
+          <li>所以基础值必须是 <code>0px</code>，也就是"什么都没接管"的样子。</li>
+          <li>时间轴一激活，<code>0%</code> 就把渐变拉到 <code>26px</code>，底部出现渐隐。</li>
+          <li>窗口缩放、字号变化都不用管，溢出与否由浏览器自己算。</li>
+          <li>点「更多」是纯 CSS 展开，放开高度后时间轴自动失活。</li>
+        </ul>
+      </div>
+      <label class="clamp-more" for="clampSwitch">更多</label>
+    </div>
+
+    <pre class="snippet">.clamp-box {
+  max-height: 5.4em;            /* 3 行 */
+  overflow-y: auto;             /* 有没有溢出，全靠它撑出 scroll range */
+  scroll-timeline: --clamp block;
+  --clamp-fade: 0px;            /* 基础态：不遮 */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
+  animation: clamp-fade linear both;
+  animation-timeline: --clamp;  /* 时间轴 = 容器自身的滚动 */
+}
+@keyframes clamp-fade {
+  0%   { --clamp-fade: 26px; }  /* 后面还有内容 */
+  100% { --clamp-fade: 0px; }   /* 已经滚到底 */
+}</pre>
+
+    <p class="hint">
+      这就是"用滚动动画判断溢出"的取巧处：<code>inactive</code> 的时间轴既不报错也不播放，
+      它只是安静地不覆盖任何东西，于是基础样式自然接管。遮罩和「更多」各自的基础态都设成隐藏，
+      判断逻辑就压缩成了"能不能滚"这一个浏览器内部状态。
+    </p>
+    <p class="hint">
+      容器外的「更多」也能吃到这条时间轴，靠的是父级 <code>timeline-scope: --clamp</code> 把作用域放大到整个子树；
+      它和遮罩共用同一个 <code>0% → 100%</code> 进度，滚到底时一起淡出。
+      三行的高度是算出来的：行高 1.8 × 13.5px × 3 行，正好 <code>5.4em</code>。
+    </p>
+  </section>
+</main>
+
+<script>
+  /* ---------- 二、记录滚动方向 ---------- */
+  (function () {
+    var dock = document.getElementById('dock');
+
+    if (!dock) return;
+
+    var lastY = window.scrollY;
+    var ticking = false;
+
+    function update() {
+      ticking = false;
+
+      var y = window.scrollY;
+      var delta = y - lastY;
+
+      /* 抖动过滤：位移太小就当作没动 */
+      if (Math.abs(delta) < 3) return;
+
+      /* 页面顶部 40px 以内一律展开，避免在页首来回闪 */
+      dock.classList.toggle('is-hidden', delta > 0 && y > 40);
+
+      lastY = y;
+    }
+
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+
+      ticking = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+  })();
+
+</script>
+</body>
+</html>

@@ -13,68 +13,14 @@
     --line: #d5d6db;
   }
 
-  body {
-    box-sizing: border-box;
-    padding: 48px 20px 96px;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-
+  /* 版心比公用 820px 窄一点 */
   .page {
     max-width: 780px;
-    margin: 0 auto;
-  }
-
-  h1 {
-    margin: 0 0 10px;
-    font-size: clamp(21px, 3.4vw, 28px);
-    letter-spacing: -.02em;
-  }
-
-  .lead {
-    margin: 0;
-    color: var(--text-2);
-    line-height: 1.8;
-  }
-
-  code {
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: var(--brand-soft);
-    color: #0958d9;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12.5px;
-  }
-
-  .block {
-    margin-top: 26px;
-    padding: 22px 24px;
-    border-radius: 14px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px -18px rgba(0, 0, 0, .3);
   }
 
   /* 锚点定位：抵消 .block 的 padding-top，让定位边缘落在 .block 顶边 */
   .block > h2 {
-    margin: 0 0 6px;
     scroll-margin-top: 22px;
-    font-size: 16px;
-    letter-spacing: -.01em;
-  }
-
-  .block > p {
-    margin: 0 0 18px;
-    color: var(--text-2);
-    font-size: 13.5px;
-  }
-
-  .block > .hint {
-    margin: 14px 0 0;
-    color: var(--text-3);
-    font-size: 12.5px;
-    & + .hint {
-      margin-top: 8px;
-    }
   }
 
   .gray {

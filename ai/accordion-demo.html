@@ -6,13 +6,7 @@
 <title>手风琴 Accordion 高度动画演示 - 第一章</title>
 <link rel="stylesheet" href="./assets/demo-shell.css">
 <style>
-  :root {
-    /* 缓动曲线，本页多处复用 */
-    --ease: cubic-bezier(.4, 0, .2, 1);
-  }
-
   body {
-    box-sizing: border-box;
     min-height: 100vh;
     padding: 56px 20px 80px;
     background:
@@ -20,35 +14,12 @@
       var(--bg);
   }
 
-  .wrap {
-    width: 100%;
+  /* 版心比公用 820px 窄一点 */
+  .page {
     max-width: 720px;
-    margin: 0 auto;
   }
 
   header { margin-bottom: 28px; }
-
-  h1 {
-    margin: 0 0 10px;
-    font-size: clamp(22px, 3.4vw, 30px);
-    letter-spacing: -.02em;
-  }
-
-  .sub {
-    margin: 0;
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.7;
-  }
-
-  code {
-    padding: 1px 5px;
-    border-radius: 5px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-size: .92em;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
 
   /* 案例小标题 */
   .demo-title {
@@ -310,10 +281,10 @@
 <body>
 <a class="back-home" href="../index.html">返回首页</a>
 
-  <div class="wrap">
+  <div class="page">
     <header>
       <h1>手风琴 Accordion 高度动画</h1>
-      <p class="sub">同一个页面给出三种实现，外观与动画曲线保持一致：JS 驱动的 <code>grid-template-rows</code>，以及原生 <code>&lt;details name&gt;</code> 的两种高度动画写法。</p>
+      <p class="lead">同一个页面给出三种实现，外观与动画曲线保持一致：JS 驱动的 <code>grid-template-rows</code>，以及原生 <code>&lt;details name&gt;</code> 的两种高度动画写法。</p>
     </header>
 
     <h2 class="demo-title"><span class="badge">方式一</span>div + grid-template-rows（JS 控制状态）</h2>

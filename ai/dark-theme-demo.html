@@ -46,16 +46,14 @@
     background: var(--bg);
   }
 
+  /* 正文行高比公用值松一点 */
   body {
-    font-size: 14px;
     line-height: 1.7;
   }
 
+  /* 版心比公用 820px 宽得多 */
   .page {
-    box-sizing: border-box;
     max-width: 940px;
-    margin: 0 auto;
-    padding: 48px 20px 96px;
   }
 
   /* ---------- 头部 ---------- */
@@ -80,16 +78,8 @@
     background: currentColor;
   }
 
-  h1 {
-    margin: 0 0 12px;
-    font-size: clamp(22px, 3.6vw, 30px);
-    letter-spacing: -.02em;
-  }
-
   .lead {
     max-width: 640px;
-    margin: 0;
-    color: var(--text-2);
   }
 
   /* ---------- 方案切换 ---------- */

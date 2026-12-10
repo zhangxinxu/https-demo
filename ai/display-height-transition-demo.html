@@ -6,64 +6,24 @@
 <title>过去不支持transition动画属性的现代实现演示页面</title>
 <link rel="stylesheet" href="./assets/demo-shell.css">
 <style>
-  :root {
-    /* 本页多处复用的缓动曲线 */
-    --ease: cubic-bezier(.4, 0, .2, 1);
-  }
-
   body {
-    box-sizing: border-box;
+    /* 这一页内容更长，上留白比公用值多 8px */
     padding: 56px 20px 96px;
-    font-size: 14px;
-    line-height: 1.6;
   }
 
+  /* 版心比公用 820px 宽一点 */
   .page {
     max-width: 860px;
-    margin: 0 auto;
   }
 
   header { margin-bottom: 30px; }
 
-  h1 {
-    margin: 0 0 10px;
-    font-size: clamp(20px, 3.2vw, 27px);
-    letter-spacing: -.02em;
-  }
-
-  .lead {
-    margin: 0;
-    color: var(--text-2);
-    line-height: 1.8;
-  }
-
-  code {
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: var(--brand-soft);
-    color: #0958d9;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12.5px;
-  }
-
-  .block {
-    margin-top: 26px;
-    padding: 22px 24px;
-    border-radius: 14px;
-    background: #fff;
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, .04),
-      0 8px 24px -18px rgba(0, 0, 0, .3);
-  }
-
+  /* 章节标题前面挂序号，横向排 */
   .block > h2 {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    margin: 0 0 6px;
-    font-size: 16px;
-    letter-spacing: -.01em;
   }
 
   .idx {
