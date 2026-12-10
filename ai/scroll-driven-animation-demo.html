@@ -343,9 +343,10 @@
   /* =========================================================
    * 五、自动感知溢出的折叠与提示（纯 CSS）
    * 判据不是 JS 测量，而是 scroll timeline 的激活状态：
-   * 内容没溢出 → scroll range 为 0 → 时间轴 inactive，动画整条不生效，
-   * 遮罩与「更多」回落到基础态（隐藏）；一旦溢出，时间轴激活，
-   * 0% 处亮出遮罩，滚到底 100% 再把它收干净。
+   * 容器用 overflow: hidden 裁切，但 scroll range 并不会因此消失，
+   * 内容超出时它仍然 > 0 → 时间轴 active → 0% 那一帧点亮遮罩；
+   * 没超出则 range 为 0、时间轴 inactive，动画整条不生效，
+   * 遮罩与「更多」回落基础态（隐藏）。
    * =======================================================*/
   @property --clamp-fade {
     syntax: "<length>";
@@ -359,19 +360,56 @@
     timeline-scope: --clamp;
   }
 
-  /* 展开开关：视觉隐藏，但保留键盘可达 */
+  /* 两个演示之间留一口气，不用空的占位段落撑间距 */
+  .clamp + .clamp {
+    margin-top: 18px;
+  }
+
+  /* 开关本身就是按钮：appearance: none 之后，伪元素可以直接当文案用 */
   .clamp-switch {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 1px;
-    height: 1px;
+    right: 0;
+    bottom: 0;
+    appearance: none;
+    padding: 3px 11px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--brand);
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    cursor: pointer;
+    /* 基础态：没溢出就不显示 */
     opacity: 0;
+    pointer-events: none;
+    animation: more-reveal linear both;
+    animation-timeline: --clamp;
+    transition: background-color .2s;
+  }
+
+  .clamp-switch::before {
+    content: "更多";
+  }
+
+  .clamp-switch:checked::before {
+    content: "收起";
+  }
+
+  .clamp-switch:hover {
+    background: var(--brand-hover);
+  }
+
+  .clamp-switch:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   .clamp-box {
     /* 3 行：行高 1.8 × 13.5px × 3 = 5.4em */
     max-height: 5.4em;
+    /* 只裁不滚：overflow: hidden 依旧是滚动容器，scroll range 照样存在 */
     overflow: hidden;
     scrollbar-width: none;
     font-size: 13.5px;
@@ -392,7 +430,7 @@
 
   .clamp-box::-webkit-scrollbar { display: none; }
 
-  /* 0%：底部留 26px 渐隐；100%：滚到底，渐变收没 */
+  /* 溢出时进度停在 0%：底部留 26px 渐隐；100% 那帧 overflow: hidden 下到不了 */
   @keyframes clamp-fade {
     0%   { --clamp-fade: 26px; }
     100% { --clamp-fade: 0px; }
@@ -425,46 +463,23 @@
     background: #c3cbd9;
   }
 
-  .clamp-more {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    display: inline-block;
-    padding: 3px 11px;
-    border-radius: 999px;
-    background: var(--brand);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.6;
-    cursor: pointer;
-    /* 基础态：没溢出就不显示 */
-    opacity: 0;
-    pointer-events: none;
-    animation: more-reveal linear both;
-    animation-timeline: --clamp;
-    transition: background-color .2s;
-  }
-
-  .clamp-more:hover {
-    background: var(--brand-hover);
-  }
-
-  /* 前 62% 一直亮着，滚到底才淡出 */
+  /* 0% 就点亮，overflow: hidden 下一直停在这一帧；后面几帧只作兜底 */
   @keyframes more-reveal {
     0%   { opacity: 1; pointer-events: auto; }
     62%  { opacity: 1; pointer-events: auto; }
     100% { opacity: 0; pointer-events: none; }
   }
 
-  .clamp-switch:focus-visible ~ .clamp-more {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
+  /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选 */
+  .clamp:has(.clamp-switch:checked) .clamp-box {
+    max-height: 40em;
   }
 
-  /* 展开后内容不再溢出，时间轴自动失活，遮罩与「更多」一起消失 */
-  .clamp-switch:checked + .clamp-box {
-    max-height: 40em;
+  /* 展开后不再溢出、时间轴失活，得把这个状态重新点亮，否则按钮跟着遮罩一起消失 */
+  .clamp:has(.clamp-switch:checked) .clamp-switch {
+    animation: none;
+    opacity: 1;
+    pointer-events: auto;
   }
 
   @media (max-width: 480px) {
@@ -499,12 +514,12 @@
       display: none;
     }
 
-    /* 老浏览器读不到时间轴，遮罩与「更多」直接常驻 */
+    /* 老浏览器读不到时间轴，遮罩与开关直接常驻 */
     .clamp-box {
       --clamp-fade: 26px;
     }
 
-    .clamp-more {
+    .clamp-switch {
       opacity: 1;
       pointer-events: auto;
     }
@@ -855,56 +870,52 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
   <section class="block">
     <h2>五、自动感知溢出的折叠提示</h2>
     <div class="clamp">
-      <input class="clamp-switch" type="checkbox" id="cs1">
       <div class="clamp-box">
-        下面最多显示 3 行，超出去时底部才出现渐隐遮罩、右下角才亮出「更多」；内容没超就什么都不显示。
-        判据不用 JS：容器一旦溢出，它自身的滚动时间轴才被激活，动画在 <code>0%</code> 处把遮罩打开；
-        滚到底（<code>100%</code>）遮罩又收回去。
+        下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，
+        底部才出现渐隐遮罩、右下角才亮出「更多」，内容没超就什么都不显示。
+        判据不用 JS，全交给容器自身的时间轴。
       </div>
-      <label class="clamp-more" for="cs1">更多</label>
+      <input class="clamp-switch" type="checkbox" id="cs1" aria-label="展开或收起更多内容">
     </div>
 
-    <p class="hint"></p>
-
     <div class="clamp">
-      <input class="clamp-switch" type="checkbox" id="clampSwitch">
       <div class="clamp-box">
         <ul class="clamp-list">
-          <li>容器高度卡在 3 行，并让它成为一个真正的滚动容器。</li>
-          <li><code>scroll-timeline</code> 把容器自己的纵向滚动登记成时间轴。</li>
+          <li>容器高度卡在 3 行，<code>overflow: hidden</code> 把多出来的内容裁掉。</li>
+          <li>裁切不等于失去滚动能力：它仍然是滚动容器，scroll range 还在。</li>
+          <li><code>scroll-timeline</code> 就把这段用不上的滚动范围登记成时间轴。</li>
           <li>遮罩是 <code>mask-image</code> 里的一段渐变，长度由 <code>--clamp-fade</code> 控制。</li>
           <li>没溢出时 scroll range 为 0，时间轴 inactive，动画根本不生效。</li>
           <li>所以基础值必须是 <code>0px</code>，也就是"什么都没接管"的样子。</li>
-          <li>时间轴一激活，<code>0%</code> 就把渐变拉到 <code>26px</code>，底部出现渐隐。</li>
-          <li>窗口缩放、字号变化都不用管，溢出与否由浏览器自己算。</li>
-          <li>点「更多」是纯 CSS 展开，放开高度后时间轴自动失活。</li>
+          <li>时间轴一激活就停在 <code>0%</code>：渐变拉到 <code>26px</code>，底部出现渐隐。</li>
+          <li>点「更多」是纯 CSS 展开，放开高度后时间轴自动失活，按钮换成「收起」。</li>
         </ul>
       </div>
-      <label class="clamp-more" for="clampSwitch">更多</label>
+      <input class="clamp-switch" type="checkbox" id="clampSwitch" aria-label="展开或收起更多内容">
     </div>
 
     <pre class="snippet">.clamp-box {
   max-height: 5.4em;            /* 3 行 */
-  overflow-y: auto;             /* 有没有溢出，全靠它撑出 scroll range */
+  overflow: hidden;             /* 只裁不滚，但 scroll range 还在 */
   scroll-timeline: --clamp block;
   --clamp-fade: 0px;            /* 基础态：不遮 */
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
   animation: clamp-fade linear both;
-  animation-timeline: --clamp;  /* 时间轴 = 容器自身的滚动 */
+  animation-timeline: --clamp;  /* 时间轴 = 容器自身的滚动范围 */
 }
 @keyframes clamp-fade {
-  0%   { --clamp-fade: 26px; }  /* 后面还有内容 */
-  100% { --clamp-fade: 0px; }   /* 已经滚到底 */
+  0%   { --clamp-fade: 26px; }  /* 溢出时停在这一帧：底部渐隐 */
+  100% { --clamp-fade: 0px; }   /* 滚不动就到不了，权当兜底 */
 }</pre>
 
     <p class="hint">
       这就是"用滚动动画判断溢出"的取巧处：<code>inactive</code> 的时间轴既不报错也不播放，
-      它只是安静地不覆盖任何东西，于是基础样式自然接管。遮罩和「更多」各自的基础态都设成隐藏，
-      判断逻辑就压缩成了"能不能滚"这一个浏览器内部状态。
+      它只是安静地不覆盖任何东西，于是基础样式自然接管。遮罩和「更多」的基础态都设成隐藏，
+      判断逻辑就压缩成了"scroll range 是不是 0"这一个浏览器内部状态。
     </p>
     <p class="hint">
       容器外的「更多」也能吃到这条时间轴，靠的是父级 <code>timeline-scope: --clamp</code> 把作用域放大到整个子树；
-      它和遮罩共用同一个 <code>0% → 100%</code> 进度，滚到底时一起淡出。
+      它和遮罩共用同一段进度，溢出时一起亮起，展开后一起退场。
       三行的高度是算出来的：行高 1.8 × 13.5px × 3 行，正好 <code>5.4em</code>。
     </p>
   </section>
