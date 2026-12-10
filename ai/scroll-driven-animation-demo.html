@@ -493,6 +493,7 @@
   /* 展开后不再溢出、时间轴失活，得把这个状态重新点亮，否则按钮跟着遮罩一起消失 */
   .clamp:has(.clamp-switch:checked) .clamp-switch {
     animation: none;
+    display: block;
     opacity: 1;
     pointer-events: auto;
   }
