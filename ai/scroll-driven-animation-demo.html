@@ -358,6 +358,7 @@
     position: relative;
     /* 把 --clamp 的作用域放大到整个子树，容器外的「更多」才引用得到 */
     timeline-scope: --clamp;
+    width: fit-content;
   }
 
   /* 两个演示之间留一口气，不用空的占位段落撑间距 */
@@ -408,13 +409,14 @@
 
   .clamp-box {
     /* 3 行：行高 1.8 × 13.5px × 3 = 5.4em */
-    max-height: 5.4em;
+    height: 5.4em;
     /* 只裁不滚：overflow: hidden 依旧是滚动容器，scroll range 照样存在 */
     overflow: hidden;
     scrollbar-width: none;
     font-size: 13.5px;
     line-height: 1.8;
-    transition: max-height .4s var(--ease);
+    /* 过渡的是真实高度而不是带余量的上限，收起时第一帧就开始变矮 */
+    transition: height .4s var(--ease);
 
     /* 容器自己的纵向滚动，就是这条动画的时间轴 */
     scroll-timeline: --clamp block;
@@ -472,7 +474,21 @@
 
   /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选 */
   .clamp:has(.clamp-switch:checked) .clamp-box {
-    max-height: 40em;
+    /* calc-size(auto, size) 把内容的真实高度变成可插值的长度 */
+    height: calc-size(auto, size);
+  }
+
+  /* 不支持 calc-size() 时退回 max-height：展开照常，只是收起前段会空跑 */
+  @supports not (height: calc-size(auto, size)) {
+    .clamp-box {
+      height: auto;
+      max-height: 5.4em;
+      transition: max-height .4s var(--ease);
+    }
+
+    .clamp:has(.clamp-switch:checked) .clamp-box {
+      max-height: 40em;
+    }
   }
 
   /* 展开后不再溢出、时间轴失活，得把这个状态重新点亮，否则按钮跟着遮罩一起消失 */
@@ -895,13 +911,17 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
     </div>
 
     <pre class="snippet">.clamp-box {
-  max-height: 5.4em;            /* 3 行 */
+  height: 5.4em;                /* 3 行 */
   overflow: hidden;             /* 只裁不滚，但 scroll range 还在 */
+  transition: height .4s var(--ease);
   scroll-timeline: --clamp block;
   --clamp-fade: 0px;            /* 基础态：不遮 */
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
   animation: clamp-fade linear both;
   animation-timeline: --clamp;  /* 时间轴 = 容器自身的滚动范围 */
+}
+.clamp:has(.clamp-switch:checked) .clamp-box {
+  height: calc-size(auto, size);  /* 展开到真实高度，可插值 */
 }
 @keyframes clamp-fade {
   0%   { --clamp-fade: 26px; }  /* 溢出时停在这一帧：底部渐隐 */
