@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>传统animation动画的能力边界演示页面</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  body {
+    box-sizing: border-box;
+    padding: 48px 20px 96px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .page {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(21px, 3.4vw, 28px);
+    letter-spacing: -.02em;
+  }
+
+  .lead {
+    margin: 0;
+    color: var(--text-2);
+    line-height: 1.8;
+  }
+
+  code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+
+  .block {
+    margin-top: 26px;
+    padding: 22px 24px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px -18px rgba(0, 0, 0, .3);
+  }
+
+  .block > h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    letter-spacing: -.01em;
+  }
+
+  .block > p {
+    margin: 0 0 18px;
+    color: var(--text-2);
+    font-size: 13.5px;
+  }
+
+  .hint {
+    margin: 14px 0 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.85;
+  }
+
+  .snippet {
+    margin: 16px 0 0;
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: #f6f8fc;
+    color: #3d4a63;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-x: auto;
+  }
+
+  /* =========================================================
+   * 一、@property 加持下的流动渐变
+   * 自定义属性只有先被 @property 注册成具体类型，
+   * 浏览器才知道怎么在两个值之间插值，否则只能离散跳变
+   * =======================================================*/
+  @property --angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  @property --c1 {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: #ff5f8f;
+  }
+
+  @property --c2 {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: #ffb03a;
+  }
+
+  @property --c3 {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: #7f6bff;
+  }
+
+  @property --c4 {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: #22d3ee;
+  }
+
+  /* 两束光斑的圆心，也注册成可插值的百分比 */
+  @property --gx {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 18%;
+  }
+
+  @property --gy {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 22%;
+  }
+
+  @property --gx2 {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 82%;
+  }
+
+  @property --gy2 {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 72%;
+  }
+
+  .hero {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    min-height: 268px;
+    padding: 36px 20px;
+    border-radius: 16px;
+    overflow: hidden;
+    /* 让光斑的混合只在 hero 内部发生，不去混页面背景 */
+    isolation: isolate;
+    background: conic-gradient(
+      from var(--angle) at 50% 50%,
+      var(--c1), var(--c2), var(--c3), var(--c4), var(--c1)
+    );
+    box-shadow: 0 20px 44px -26px rgba(76, 34, 150, .8);
+    /* 角度与颜色分成两条动画：周期不一致，组合永远不重复 */
+    animation:
+      spin-gradient 18s cubic-bezier(.5, .05, .5, .95) infinite,
+      paint-gradient 26s ease-in-out infinite;
+  }
+
+  .hero__glow {
+    position: absolute;
+    inset: -12%;
+    background:
+      radial-gradient(42% 52% at var(--gx) var(--gy), rgba(255, 255, 255, .78), transparent 68%),
+      radial-gradient(50% 58% at var(--gx2) var(--gy2), rgba(255, 255, 255, .55), transparent 70%);
+    mix-blend-mode: soft-light;
+    animation: glide 9s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+
+  .hero__inner {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+
+  .hero__pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .22);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .14em;
+  }
+
+  .slogan {
+    margin: 16px 0 0;
+    color: #fff;
+    font-size: clamp(26px, 5.2vw, 44px);
+    font-weight: 800;
+    line-height: 1.22;
+    letter-spacing: .06em;
+    text-shadow:
+      0 2px 8px rgba(40, 10, 60, .35),
+      0 18px 46px rgba(30, 0, 50, .32);
+  }
+
+  /* 角度的四段关键帧故意不等距，转速才不是匀速 */
+  @keyframes spin-gradient {
+    0%   { --angle: 0deg; }
+    34%  { --angle: 198deg; }
+    63%  { --angle: 268deg; }
+    100% { --angle: 360deg; }
+  }
+
+  @keyframes paint-gradient {
+    0%   { --c1: #ff5f8f; --c2: #ffb03a; --c3: #7f6bff; --c4: #22d3ee; }
+    28%  { --c1: #ff8a3d; --c2: #f7e14a; --c3: #22d3ee; --c4: #ff5f8f; }
+    53%  { --c1: #22d3ee; --c2: #7f6bff; --c3: #ffb03a; --c4: #ff8a3d; }
+    78%  { --c1: #7f6bff; --c2: #ff5f8f; --c3: #22d3ee; --c4: #f7e14a; }
+    100% { --c1: #ff5f8f; --c2: #ffb03a; --c3: #7f6bff; --c4: #22d3ee; }
+  }
+
+  @keyframes glide {
+    0%   { --gx: 16%; --gy: 20%; --gx2: 84%; --gy2: 74%; }
+    35%  { --gx: 64%; --gy: 42%; --gx2: 38%; --gy2: 56%; }
+    70%  { --gx: 34%; --gy: 76%; --gx2: 68%; --gy2: 24%; }
+    100% { --gx: 84%; --gy: 28%; --gx2: 18%; --gy2: 64%; }
+  }
+
+  /* =========================================================
+   * 二、animation-composition 动画合成
+   * 静态 transform 与关键帧 transform 撞车时的两种结局
+   * =======================================================*/
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .panel {
+    box-sizing: border-box;
+    padding: 13px 13px 15px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+
+  .panel--bad {
+    border-color: #f2cccc;
+    background: #fffafa;
+  }
+
+  .panel--ok {
+    border-color: #c4e6cd;
+    background: #f8fdf9;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .tag {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+  }
+
+  .tag--bad {
+    background: #ffecec;
+    color: #c93a3a;
+  }
+
+  .tag--ok {
+    background: #e6f7ea;
+    color: #2f8b46;
+  }
+
+  .track {
+    position: relative;
+    height: 132px;
+    border-radius: 10px;
+    background-color: #f4f6fb;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(31, 35, 41, .05) 0 1px,
+      transparent 1px 22px
+    );
+    overflow: hidden;
+  }
+
+  /* 元素本该落脚的位置：虚线框 */
+  .socket {
+    position: absolute;
+    left: 96px;
+    bottom: 26px;
+    box-sizing: border-box;
+    width: 46px;
+    height: 46px;
+    border: 1.5px dashed #b9c4d8;
+    border-radius: 12px;
+  }
+
+  .chip {
+    position: absolute;
+    left: 0;
+    bottom: 26px;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: linear-gradient(150deg, #7c9bff, #3d5cf5);
+    box-shadow: 0 8px 16px -8px rgba(61, 92, 245, .9);
+    /* 静态定位：没有动画时，它就站在虚线框里 */
+    transform: translateX(96px);
+    animation: bob 1.9s ease-in-out infinite alternate;
+  }
+
+  /* 只加这一行，浮动就和位移叠在一起了 */
+  .chip--ok {
+    animation-composition: add;
+  }
+
+  @keyframes bob {
+    from { transform: translateY(-26px); }
+    to   { transform: translateY(0); }
+  }
+
+  .panel-note {
+    margin: 12px 0 0;
+    color: var(--text-3);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  /* =========================================================
+   * 三、linear() 驱动的物理运动
+   * 三个嵌套层：X 位移、Y 弹跳、自身旋转，各自一条动画
+   * =======================================================*/
+  .court {
+    /* 球径与总时长，几层动画共用 */
+    --ball: 54px;
+    --dur: 3.4s;
+
+    /*
+     * 竖直方向：一条「时间百分比 → 进度」的采样点序列。
+     * 0 = 最高点，1 = 地面；26% 首次落地，之后每次弹起的高度
+     * 只有上一次的 36%（恢复系数 0.6），周期同步缩短，最后贴地。
+     */
+    --bounce: linear(
+      0, 0.0625 6.5%, 0.25 13%, 0.5625 19.5%, 1 26%,
+      0.73 29.9%, 0.64 33.8%, 0.73 37.7%, 1 41.6%,
+      0.9028 43.94%, 0.8704 46.28%, 0.9028 48.62%, 1 50.96%,
+      0.965 52.364%, 0.95334 53.768%, 0.965 55.172%, 1 56.576%,
+      0.9874 57.4185%, 0.9832 58.261%, 0.9874 59.1035%, 1 59.946%,
+      0.99547 60.4515%, 0.99396 60.957%, 0.99547 61.4625%, 1 61.968%,
+      0.998365 62.2715%, 0.99782 62.575%, 0.998365 62.8785%, 1 63.181%,
+      1
+    );
+
+    /* 水平方向：空中匀速前进，落地后滚动摩擦把剩下的距离慢慢耗掉 */
+    --roll: linear(0, 0.386 31.5%, 0.773 63%, 0.851 70%, 0.92 78%, 0.968 86%, 0.992 93%, 1);
+
+    position: relative;
+    height: clamp(240px, 42vw, 320px);
+    border-radius: 14px;
+    overflow: hidden;
+    background:
+      radial-gradient(70% 90% at 50% 108%, #dee8fb 0%, rgba(222, 232, 251, 0) 70%),
+      linear-gradient(180deg, #f7faff 0%, #eff4fd 100%);
+  }
+
+  /* 地面线 */
+  .court::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #dbe3f4, #a8bbdc 45%, #dbe3f4);
+  }
+
+  /* 水平层：整层平移，百分比相对自身宽度（等于球场宽度） */
+  .mover-x {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  /* 竖直层：用 bottom 而不是 translate，百分比才好对齐球场高度 */
+  .mover-y {
+    position: absolute;
+    left: 0;
+    bottom: calc(62% + 3px);
+    width: var(--ball);
+    height: var(--ball);
+  }
+
+  .ball-shadow {
+    position: absolute;
+    left: 0;
+    bottom: 3px;
+    width: var(--ball);
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(45, 70, 120, .45), rgba(45, 70, 120, 0));
+    transform-origin: 50% 100%;
+    scale: .55;
+    opacity: .16;
+  }
+
+  .ball {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    /* 竖向球缝直接画进背景，横向与两侧弧形交给伪元素 */
+    background:
+      linear-gradient(
+        90deg,
+        transparent calc(50% - 1.3px),
+        rgba(122, 48, 6, .62) 0 calc(50% + 1.3px),
+        transparent 0
+      ),
+      radial-gradient(
+        circle at 34% 28%,
+        #ffd08f 0%,
+        #ffa348 24%,
+        #ee7d1c 56%,
+        #c75f10 82%,
+        #a24a09 100%
+      );
+  }
+
+  .ball::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 1.3px);
+    left: -4%;
+    width: 108%;
+    height: 2.6px;
+    background: rgba(122, 48, 6, .62);
+  }
+
+  /* 一个窄椭圆描边，被圆形裁掉两侧后正好剩两段弧 */
+  .ball::after {
+    content: "";
+    position: absolute;
+    top: -8%;
+    bottom: -8%;
+    left: 26%;
+    box-sizing: border-box;
+    width: 48%;
+    border: 2.6px solid rgba(122, 48, 6, .62);
+    border-radius: 50%;
+  }
+
+  /* ---- 只有带上 is-playing 才跑，方便从头重放 ---- */
+  .court.is-playing .mover-x {
+    animation: travel var(--dur) ease-out forwards;
+  }
+
+  .court.is-playing .mover-y {
+    animation: drop var(--dur) ease-in forwards;
+  }
+
+  .court.is-playing .ball {
+    animation: spin var(--dur) ease-out forwards;
+  }
+
+  .court.is-playing .ball-shadow {
+    animation: shade var(--dur) ease-in forwards;
+  }
+
+  /* 不支持 linear() 时上面留的是贝塞尔兜底；支持了才换成真实曲线 */
+  @supports (animation-timing-function: linear(0, 1)) {
+    .court.is-playing .mover-y,
+    .court.is-playing .ball-shadow {
+      animation-timing-function: var(--bounce);
+    }
+
+    .court.is-playing .mover-x,
+    .court.is-playing .ball {
+      animation-timing-function: var(--roll);
+    }
+  }
+
+  @keyframes travel {
+    from { translate: 0 0; }
+    to   { translate: calc(100% - var(--ball)) 0; }
+  }
+
+  @keyframes drop {
+    from { bottom: calc(62% + 3px); }
+    to   { bottom: 3px; }
+  }
+
+  /* 旋转与水平位移共用一条缓动，每一帧的角度都跟着走过的距离走 */
+  @keyframes spin {
+    from { rotate: 0deg; }
+    to   { rotate: 1080deg; }
+  }
+
+  /* 影子用同一条弹跳曲线反向缩放：球越高，影子越小越淡 */
+  @keyframes shade {
+    from { scale: .55; opacity: .16; }
+    to   { scale: 1; opacity: .34; }
+  }
+
+  .replay {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 14px;
+    padding: 7px 16px;
+    border: 1px solid var(--brand);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--brand);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .2s, color .2s;
+  }
+
+  .replay:hover {
+    background: var(--brand);
+    color: #fff;
+  }
+
+  .replay:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 560px) {
+    .compare { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 32px 14px 64px; }
+    .block { padding: 18px 16px; }
+    .hero { min-height: 220px; }
+
+    .court {
+      --ball: 44px;
+    }
+  }
+
+  /* 尊重系统「减少动效」偏好：篮球直接落地停放，留一张静态画面 */
+  @media (prefers-reduced-motion: reduce) {
+    .hero,
+    .hero__glow,
+    .chip,
+    .court.is-playing .mover-x,
+    .court.is-playing .mover-y,
+    .court.is-playing .ball,
+    .court.is-playing .ball-shadow {
+      animation: none !important;
+    }
+
+    .mover-y { bottom: 3px; }
+
+    .ball-shadow {
+      scale: 1;
+      opacity: .34;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+
+<main class="page">
+  <header>
+    <h1>传统animation动画的能力边界演示页面</h1>
+    <p class="lead">
+      传统 <code>@keyframes</code> 动画被吐槽最多的地方就三条：渐变里的角度改不了、两个动画一撞就互相覆盖、缓动曲线只有贝塞尔那几种形状。
+      这一页用三个案例，把 <code>@property</code>、<code>animation-composition</code>、<code>linear()</code> 补齐的能力摆出来。
+    </p>
+  </header>
+
+  <!-- ========== 一、@property 流动渐变 ========== -->
+  <section class="block">
+    <h2>一、@property 让渐变自己流起来</h2>
+    <p>
+      渐变角度、四个色标、两束光斑的位置全部写在 <code>@property</code> 注册过的自定义属性里，于是它们都能逐帧插值：
+      角度和颜色各跑一条动画，周期还对不上，颜色组合永远不会精确重复。
+    </p>
+
+    <div class="hero">
+      <span class="hero__glow" aria-hidden="true"></span>
+      <div class="hero__inner">
+        <span class="hero__pill">@property · 流动渐变</span>
+        <p class="slogan">一路成长，与你同行</p>
+      </div>
+    </div>
+
+    <p class="hint" style="margin-top: 20px;">
+      未注册的自定义属性只会整体替换，从 <code>0deg</code> 到 <code>360deg</code> 是一跳一跳的；用 <code>@property</code> 声明
+      <code>syntax: "&lt;angle&gt;"</code> 之后，浏览器知道它是角度，才肯在关键帧之间做插值。
+      <code>inherits: false</code> 是为了让光斑那组属性只作用在自己身上，不往下污染。
+    </p>
+    <p class="hint">
+      两条动画分工明确：<code>spin-gradient</code> 只动 <code>--angle</code>，<code>paint-gradient</code> 只动四个颜色，
+      互不抢属性；光斑的圆心也是注册过的 <code>&lt;percentage&gt;</code>，所以能慢慢漂移而不是瞬移。
+    </p>
+  </section>
+
+  <!-- ========== 二、animation-composition ========== -->
+  <section class="block">
+    <h2>二、animation-composition 动画合成</h2>
+    <p>
+      方块自己有一条 <code>transform: translateX(96px)</code> 的静态定位，动画里又想让它在原地上下浮动。
+      默认的 <code>replace</code> 会拿关键帧里的整套 <code>transform</code> 顶掉静态值；换成 <code>add</code>，两条才叠加生效。
+    </p>
+
+    <div class="compare">
+      <div class="panel panel--bad">
+        <div class="panel-head"><span class="tag tag--bad">冲突</span>默认 replace</div>
+        <div class="track">
+          <span class="socket" aria-hidden="true"></span>
+          <span class="chip" aria-hidden="true"></span>
+        </div>
+        <p class="panel-note">关键帧把静态 <code>translateX(96px)</code> 整条替换掉，方块跳回原点上下浮动，永远进不了虚线框。</p>
+      </div>
+
+      <div class="panel panel--ok">
+        <div class="panel-head"><span class="tag tag--ok">正常</span>animation-composition: add</div>
+        <div class="track">
+          <span class="socket" aria-hidden="true"></span>
+          <span class="chip chip--ok" aria-hidden="true"></span>
+        </div>
+        <p class="panel-note">关键帧的值与静态值相乘叠加，位移保留、浮动照做，虚线框就是它该待的地方。</p>
+      </div>
+    </div>
+
+    <pre class="snippet">.chip {
+  transform: translateX(96px);              /* 想要的落脚点 */
+  animation: bob 1.9s ease-in-out infinite alternate;
+}
+@keyframes bob {
+  from { transform: translateY(-26px); }    /* 这里只写了浮动 */
+  to   { transform: translateY(0); }
+}
+.chip--ok { animation-composition: add; }   /* 差别就这一行 */</pre>
+
+    <p class="hint">
+      三种取值：<code>replace</code> 顶替（默认）、<code>add</code> 相加、<code>accumulate</code> 累积。
+      位移、旋转这类 transform 细节用 <code>add</code> 最自然；同一属性跨迭代累积（比如每次多转一点）才轮到 <code>accumulate</code>。
+      它只影响动画，对静态样式本身没有副作用，老浏览器读到未知值会退回 <code>replace</code>，行为与现在一致。
+    </p>
+  </section>
+
+  <!-- ========== 三、linear() 物理运动 ========== -->
+  <section class="block">
+    <h2>三、linear() 跳出缓动曲线的笼子</h2>
+    <p>
+      篮球往前抛出去，落地、越弹越低，同时一路向前滚。整段垂直运动只由一条 <code>linear()</code> 描述：
+      把「时间百分比 → 高度进度」的真实抛物线采样点写进去，剩下的交给浏览器逐帧插值。
+    </p>
+
+    <div class="court" id="court">
+      <div class="mover-x">
+        <span class="ball-shadow" aria-hidden="true"></span>
+        <div class="mover-y"><span class="ball" aria-hidden="true"></span></div>
+      </div>
+    </div>
+    <button class="replay" type="button" id="replay">再抛一次</button>
+
+    <p class="hint">
+      竖直方向是一条 <code>linear()</code>：<code>26%</code> 处首次触地，之后每次弹起的高度只有上一次的 36%（恢复系数 0.6），
+      弹跳周期也跟着变短，所以越往后越密，直到 <code>63%</code> 贴地不动。采样点给的是「进度」不是关键帧，一条曲线就能表达整串弹跳。
+    </p>
+    <p class="hint">
+      水平方向另给一条 <code>linear()</code>：空中匀速前进，落地后滚动摩擦把剩下的距离慢慢耗掉，所以后半段越走越慢。
+      篮球自身的 <code>rotate</code> 复用了水平那条缓动，角度随走过的距离等比增长，看上去就像真的在滚动。
+      三个层各管一个属性，不必再为 <code>transform</code> 撞车发愁。
+    </p>
+
+    <pre class="snippet">/* 竖直：一条采样点串起「下落 → 反弹 → 越弹越低 → 贴地」 */
+.mover-y {
+  animation: drop 3.4s linear(
+    0, 0.0625 6.5%, 0.25 13%, 0.5625 19.5%, 1 26%,   /* 首次落地 */
+    0.73 29.9%, 0.64 33.8%, 0.73 37.7%, 1 41.6%,     /* 第一次反弹 */
+    …                                               /* 之后越来越密 */
+  ) forwards;
+}</pre>
+  </section>
+</main>
+
+<script>
+  (function () {
+    var court = document.getElementById('court');
+    var replay = document.getElementById('replay');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    /* 动画挂在 .is-playing 上：摘掉类、强制回流、再加回来，就能从头重放 */
+    function play() {
+      if (reduce.matches) return;
+
+      court.classList.remove('is-playing');
+      void court.offsetWidth;
+      court.classList.add('is-playing');
+    }
+
+    replay.addEventListener('click', play);
+
+    /* 滚到可视区域再抛，否则动画在页面外就播完了 */
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          play();
+          io.disconnect();
+        });
+      }, { threshold: .35 });
+
+      io.observe(court);
+    } else {
+      play();
+    }
+  })();
+</script>
+</body>
+</html>
