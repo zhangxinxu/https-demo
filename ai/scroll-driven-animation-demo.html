@@ -368,9 +368,7 @@
 
   /* 开关本身就是按钮：appearance: none 之后，伪元素可以直接当文案用 */
   .clamp-switch {
-    position: absolute;
-    right: 0;
-    bottom: 0;
+    display: block;
     appearance: none;
     padding: 3px 11px;
     border: 0;
@@ -384,6 +382,7 @@
     cursor: pointer;
     /* 基础态：没溢出就不显示 */
     opacity: 0;
+    margin-left: auto;
     pointer-events: none;
     animation: more-reveal linear both;
     animation-timeline: --clamp;
