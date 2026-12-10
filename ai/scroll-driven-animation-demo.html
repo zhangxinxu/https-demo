@@ -103,66 +103,115 @@
   }
 
   /* =========================================================
-   * 三、列表的弹性果冻入场
-   * view() 时间轴的进度取决于元素在视口里的位置，
-   * 于是每条都能在同一套关键帧下「压扁 → 过冲 → 回正」
+   * 三、滚到边缘会弹的果冻列表
+   * 列表自己的滚动进度驱动一个变量，另一个变量用弹簧曲线慢一拍地追，
+   * 两者差多少就是此刻滚得有多快 —— 形变幅度全由这个速度差决定
    * =======================================================*/
-  .jelly {
-    display: grid;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  @property --scroll-pos {
+    syntax: '<number>';
+    initial-value: 0;
+    inherits: true;
   }
 
-  .jelly li {
-    padding: 15px 18px;
+  @property --scroll-delayed {
+    syntax: '<number>';
+    initial-value: 0;
+    inherits: true;
+  }
+
+  /* 0 → 1000 只是个足够细的刻度，用来把速度差放大到好用的量级 */
+  @keyframes jelly-track {
+    from {
+      --scroll-pos: 0;
+      --scroll-delayed: 0;
+    }
+
+    to {
+      --scroll-pos: 1000;
+      --scroll-delayed: 1000;
+    }
+  }
+
+  .jelly-frame {
+    max-width: 460px;
+    margin: 0 auto;
+    overflow: hidden;
     border: 1px solid var(--line);
-    border-radius: 12px;
     background: #fff;
     box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
-    animation: jelly-settle linear both;
-    animation-timeline: view();
-    animation-range: entry 8% cover 42%;
   }
 
-  .jelly li h3 {
-    margin: 0 0 4px;
-    font-size: 13.5px;
+  .jelly-list {
+    height: 340px;
+    box-sizing: border-box;
+    padding: 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: jelly-track linear both;
+    /* 时间轴 = 这个小容器自己的滚动进度，和整页滚到哪儿无关 */
+    animation-timeline: scroll(self);
+    /* 关键：延迟变量用弹簧曲线追赶实时进度，追不上的那一段就是速度 */
+    transition: --scroll-delayed .35s cubic-bezier(.22, 1.4, .36, 1);
+    --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
+    --clamped-v: clamp(-18, var(--velocity), 18);
+    --abs-v: max(var(--clamped-v), calc(var(--clamped-v) * -1));
+    transform-origin: center center;
+    will-change: transform;
+    transform:
+      skewY(calc(var(--clamped-v) * -.45deg))
+      scaleY(calc(1 + var(--abs-v) * .008))
+      scaleX(calc(1 - var(--abs-v) * .003));
+  }
+
+  .jelly-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .jelly-list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--line);
+  }
+
+  .jelly-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #fff, #fafbfd);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  }
+
+  .jelly-card:last-child {
+    margin-bottom: 0;
+  }
+
+  .jelly-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .jelly-info h3 {
+    margin: 0 0 3px;
+    font-size: 13px;
     color: var(--text);
   }
 
-  .jelly li p {
+  .jelly-info p {
     margin: 0;
     color: var(--text-3);
     font-size: 12.5px;
-    line-height: 1.7;
-  }
-
-  @keyframes jelly-settle {
-    0% {
-      scale: .82 1.18;
-      opacity: .1;
-      filter: blur(4px);
-    }
-
-    46% {
-      scale: 1.06 .94;
-      opacity: 1;
-      filter: blur(0);
-    }
-
-    68% {
-      scale: .975 1.025;
-    }
-
-    85% {
-      scale: 1.015 .985;
-    }
-
-    100% {
-      scale: 1 1;
-    }
+    line-height: 1.6;
   }
 
   /* =========================================================
@@ -461,20 +510,16 @@
     }
   }
 
-  /* 形变容易引起不适，关掉果冻的形变，只留淡入 */
+  /* 形变容易引起不适，整组果冻效果直接关掉，列表照常能滚 */
   @media (prefers-reduced-motion: reduce) {
-    .jelly li {
-      animation-name: jelly-fade;
+    .jelly-list {
+      animation: none;
+      transition: none;
     }
 
     .to-top {
       transition: none;
     }
-  }
-
-  @keyframes jelly-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
   }
 </style>
 </head>
@@ -553,57 +598,98 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
 
   <!-- ========== 三、果冻列表 ========== -->
   <section class="block">
-    <h2>三、滚动列表的果冻入场</h2>
+    <h2>三、滚到上下边缘会弹的果冻列表</h2>
     <p>
-      每条列表项都用 <code>view()</code> 时间轴：进度取决于它自己在视口里的位置，所以进入画面时会被压扁、
-      过冲、再回正，像戳了一下的果冻。滚动停住，形变也就停在当下那一帧。
+      下面是个独立滚动的列表。它自己的滚动进度驱动一个变量，另一个变量用弹簧曲线慢一拍地追：
+      两者差多少，就是此刻滚得有多快。快速滑到顶或底时形变最明显，一停手就立刻回正。
     </p>
 
-    <ul class="jelly">
-      <li>
-        <h3>先压扁，再回弹</h3>
-        <p>关键帧起步 <code>scale: .82 1.18</code>，横向收窄、纵向拉长，视觉重量先"坠"一下。</p>
-      </li>
-      <li>
-        <h3>46% 处过冲</h3>
-        <p>回正时直接越过 <code>1 1</code> 冲到 <code>1.06 .94</code>，这一下过冲就是"弹性"的来源。</p>
-      </li>
-      <li>
-        <h3>两次小幅收放</h3>
-        <p>之后是 <code>.975 1.025</code>、<code>1.015 .985</code> 两次递减的余振，最后稳定回 <code>1 1</code>。</p>
-      </li>
-      <li>
-        <h3>用 scale 而不是 width</h3>
-        <p><code>scale</code> 走合成层，不触发布局；形变过程中文字排版完全不动，只被整体拉伸。</p>
-      </li>
-      <li>
-        <h3>animation-range 决定节奏</h3>
-        <p><code>entry 8%</code> 到 <code>cover 42%</code>：元素刚露头就开始，滚到它占四成视口时结束。</p>
-      </li>
-      <li>
-        <h3>每条各自计时</h3>
-        <p>同一个 <code>view()</code> 写在全组上，但每条的时间轴是独立的，所以它们不会整批同步。</p>
-      </li>
-      <li>
-        <h3>停在哪儿就是哪儿</h3>
-        <p>滚动停在中间时形变不会自己补完 —— 这正是滚动驱动动画和普通动画最大的区别。</p>
-      </li>
-      <li>
-        <h3>减少动效时退化为淡入</h3>
-        <p><code>prefers-reduced-motion</code> 下换成只淡入的关键帧，形变整体关掉。</p>
-      </li>
-    </ul>
+    <div class="jelly-frame">
+      <div class="jelly-list" tabindex="0" aria-label="果冻弹性列表演示">
+        <div class="jelly-card">
+          <span class="jelly-num">01</span>
+          <div class="jelly-info">
+            <h3>时间轴取自列表自己</h3>
+            <p><code>animation-timeline: scroll(self)</code> 读的是这个小容器的滚动进度，跟整页滚到哪儿无关。</p>
+          </div>
+        </div>
+        <div class="jelly-card">
+          <span class="jelly-num">02</span>
+          <div class="jelly-info">
+            <h3>两个变量，一个快一个慢</h3>
+            <p><code>--scroll-pos</code> 跟着滚动实时走，<code>--scroll-delayed</code> 用 transition 慢半拍追它。</p>
+          </div>
+        </div>
+        <div class="jelly-card">
+          <span class="jelly-num">03</span>
+          <div class="jelly-info">
+            <h3>差值就是速度</h3>
+            <p>滚动那一下两者差得很开，停下来就慢慢归零 —— 速度感完全由 <code>calc</code> 两个变量相减得到。</p>
+          </div>
+        </div>
+        <div class="jelly-card">
+          <span class="jelly-num">04</span>
+          <div class="jelly-info">
+            <h3>clamp 限幅防撕裂</h3>
+            <p>速度再快也只取 <code>±18</code>，使劲甩也不会把列表拉成一条细线。</p>
+          </div>
+        </div>
+        <div class="jelly-card">
+          <span class="jelly-num">05</span>
+          <div class="jelly-info">
+            <h3>弹簧曲线给回弹</h3>
+            <p><code>cubic-bezier(.22, 1.4, .36, 1)</code> 第二段超过 1，追赶时会冲过头再缩回来。</p>
+          </div>
+        </div>
+        <div class="jelly-card">
+          <span class="jelly-num">06</span>
+          <div class="jelly-info">
+            <h3>只动 transform</h3>
+            <p><code>skewY</code> 加双向 <code>scale</code>，走合成层不触发布局，文字排版全程不动。</p>
+          </div>
+        </div>
+        <div class="jelly-card">
+          <span class="jelly-num">07</span>
+          <div class="jelly-info">
+            <h3>外层圆角框负责裁边</h3>
+            <p>放大时会溢出一点点，外面套一层 <code>overflow: hidden</code> 的框，边缘才不会露馅。</p>
+          </div>
+        </div>
+        <div class="jelly-card">
+          <span class="jelly-num">08</span>
+          <div class="jelly-info">
+            <h3>减少动效时整体关掉</h3>
+            <p><code>prefers-reduced-motion</code> 下直接 <code>animation: none</code>，列表照常能滚。</p>
+          </div>
+        </div>
+      </div>
+    </div>
 
-    <pre class="snippet">.jelly li {
-  animation: jelly-settle linear both;
-  animation-timeline: view();          /* 时间轴 = 自己在视口里的位置 */
-  animation-range: entry 8% cover 42%;
+    <pre class="snippet">@property --scroll-pos {   /* 注册之后才能插值、才能被 transition 追 */
+  syntax: '<number>';
+  initial-value: 0;
+  inherits: true;
 }
-@keyframes jelly-settle {
-  0%   { scale: .82 1.18; opacity: .1; filter: blur(4px); }
-  46%  { scale: 1.06 .94; opacity: 1; }
-  68%  { scale: .975 1.025; }
-  100% { scale: 1 1; }
+@property --scroll-delayed { syntax: '<number>'; initial-value: 0; inherits: true; }
+
+.jelly-list {
+  overflow-y: auto;
+  animation: jelly-track linear both;
+  animation-timeline: scroll(self);      /* 时间轴 = 自己的滚动进度 */
+  transition: --scroll-delayed .35s cubic-bezier(.22, 1.4, .36, 1);
+
+  --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
+  --clamped-v: clamp(-18, var(--velocity), 18);
+  --abs-v: max(var(--clamped-v), calc(var(--clamped-v) * -1));
+
+  transform:
+    skewY(calc(var(--clamped-v) * -.45deg))
+    scaleY(calc(1 + var(--abs-v) * .008))
+    scaleX(calc(1 - var(--abs-v) * .003));
+}
+@keyframes jelly-track {
+  from { --scroll-pos: 0;    --scroll-delayed: 0; }
+  to   { --scroll-pos: 1000; --scroll-delayed: 1000; }
 }</pre>
   </section>
 
