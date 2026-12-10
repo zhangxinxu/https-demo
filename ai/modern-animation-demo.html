@@ -138,6 +138,19 @@
     initial-value: 72%;
   }
 
+  /* 锥心坐标：conic-gradient 的 at 位置，同样注册成可插值的百分比 */
+  @property --cx {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 34%;
+  }
+
+  @property --cy {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 96%;
+  }
+
   .hero {
     position: relative;
     box-sizing: border-box;
@@ -147,25 +160,44 @@
     padding: 36px 20px;
     border-radius: 16px;
     overflow: hidden;
-    /* 让光斑的混合只在 hero 内部发生，不去混页面背景 */
+    /* 让光斑、模糊层的混合只在 hero 内部结算，不去混页面背景 */
     isolation: isolate;
+    /* 兜底色：模糊层的边缘再散也不会漏出白底 */
+    background: #33195e;
+    box-shadow: 0 20px 44px -26px rgba(76, 34, 150, .8);
+  }
+
+  /*
+   * 渐变本体单独一层，才能对它下 blur：inset 撑大一圈，
+   * 模糊后的半透明边缘落在 hero 外面，被 overflow 裁掉，
+   * 画面边缘就不会出现一圈发虚的暗边。
+   */
+  .hero__bg {
+    position: absolute;
+    inset: -22%;
     background: conic-gradient(
-      from var(--angle) at 50% 50%,
+      from var(--angle) at var(--cx) var(--cy),
       var(--c1), var(--c2), var(--c3), var(--c4), var(--c1)
     );
-    box-shadow: 0 20px 44px -26px rgba(76, 34, 150, .8);
-    /* 角度与颜色分成两条动画：周期不一致，组合永远不重复 */
+    /* 色带糊成一片，锥心那个放射状收束点也就无迹可寻了 */
+    filter: blur(26px) saturate(1.15);
     animation:
       spin-gradient 18s cubic-bezier(.5, .05, .5, .95) infinite,
-      paint-gradient 26s ease-in-out infinite;
+      paint-gradient 26s ease-in-out infinite,
+      wander-center 23s ease-in-out infinite;
   }
 
   .hero__glow {
     position: absolute;
     inset: -12%;
     background:
-      radial-gradient(42% 52% at var(--gx) var(--gy), rgba(255, 255, 255, .78), transparent 68%),
-      radial-gradient(50% 58% at var(--gx2) var(--gy2), rgba(255, 255, 255, .55), transparent 70%);
+      /* 四周压暗一点，画面边缘更好融进卡片 */
+      radial-gradient(78% 92% at 50% 42%, transparent 50%, rgba(26, 4, 54, .42) 100%),
+      radial-gradient(46% 56% at var(--gx) var(--gy), rgba(255, 255, 255, .74), transparent 66%),
+      radial-gradient(52% 60% at var(--gx2) var(--gy2), rgba(255, 255, 255, .5), transparent 70%),
+      /* 中间再压一层柔光，把画面正中整体托亮，融合得更自然 */
+      radial-gradient(72% 84% at 50% 50%, rgba(255, 255, 255, .18), transparent 74%);
+    filter: blur(14px);
     mix-blend-mode: soft-light;
     animation: glide 9s ease-in-out infinite alternate;
     pointer-events: none;
@@ -224,6 +256,19 @@
     35%  { --gx: 64%; --gy: 42%; --gx2: 38%; --gy2: 56%; }
     70%  { --gx: 34%; --gy: 76%; --gx2: 68%; --gy2: 24%; }
     100% { --gx: 84%; --gy: 28%; --gx2: 18%; --gy2: 64%; }
+  }
+
+  /*
+   * 锥心始终在画面下沿之外游走：正是它把四条色带收成放射状的尖锥，
+   * 挪出画面后就只剩斜向扫过的色带；水平方向也一直在挪，
+   * 所以扇形开口的宽度、方向都在变。首尾取同一坐标，循环不会跳。
+   */
+  @keyframes wander-center {
+    0%   { --cx: 34%; --cy: 96%; }
+    26%  { --cx: 64%; --cy: 106%; }
+    52%  { --cx: 70%; --cy: 92%; }
+    78%  { --cx: 30%; --cy: 104%; }
+    100% { --cx: 34%; --cy: 96%; }
   }
 
   /* =========================================================
@@ -558,6 +603,7 @@
   /* 尊重系统「减少动效」偏好：篮球直接落地停放，留一张静态画面 */
   @media (prefers-reduced-motion: reduce) {
     .hero,
+    .hero__bg,
     .hero__glow,
     .chip,
     .court.is-playing .mover-x,
@@ -592,11 +638,12 @@
   <section class="block">
     <h2>一、@property 让渐变自己流起来</h2>
     <p>
-      渐变角度、四个色标、两束光斑的位置全部写在 <code>@property</code> 注册过的自定义属性里，于是它们都能逐帧插值：
-      角度和颜色各跑一条动画，周期还对不上，颜色组合永远不会精确重复。
+      渐变角度、锥心坐标、四个色标、两束光斑的位置全部写在 <code>@property</code> 注册过的自定义属性里，于是它们都能逐帧插值：
+      三条动画各跑各的周期，全都对不上，颜色与光带的组合永远不会精确重复。
     </p>
 
     <div class="hero">
+      <span class="hero__bg" aria-hidden="true"></span>
       <span class="hero__glow" aria-hidden="true"></span>
       <div class="hero__inner">
         <span class="hero__pill">@property · 流动渐变</span>
@@ -610,8 +657,15 @@
       <code>inherits: false</code> 是为了让光斑那组属性只作用在自己身上，不往下污染。
     </p>
     <p class="hint">
-      两条动画分工明确：<code>spin-gradient</code> 只动 <code>--angle</code>，<code>paint-gradient</code> 只动四个颜色，
-      互不抢属性；光斑的圆心也是注册过的 <code>&lt;percentage&gt;</code>，所以能慢慢漂移而不是瞬移。
+      三条动画分工明确：<code>spin-gradient</code> 只动 <code>--angle</code>，<code>paint-gradient</code> 只动四个颜色，
+      <code>wander-center</code> 只动锥心坐标 <code>--cx</code> / <code>--cy</code>，谁也不抢谁的属性。
+      <code>at 50% 50%</code> 那个写死的位置同样能注册成 <code>&lt;percentage&gt;</code> 来插值，
+      于是扇形收敛的尖锥被挪到画面外侧游走，正中间只剩缓缓扫过的色带。
+    </p>
+    <p class="hint">
+      渐变单独抽成 <code>.hero__bg</code> 一层，是为了能对它下 <code>blur(26px)</code>：色带糊成一片，硬边和汇聚焦点都看不出来了；
+      <code>inset: -22%</code> 把模糊后变虚的边缘推到 hero 之外，再被 <code>overflow: hidden</code> 裁掉。
+      上层的 <code>.hero__glow</code> 用同样带 <code>blur()</code> 的柔光叠 <code>soft-light</code>，中心那团过渡也因此变得自然。
     </p>
   </section>
 
