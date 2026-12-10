@@ -197,7 +197,6 @@
       radial-gradient(52% 60% at var(--gx2) var(--gy2), rgba(255, 255, 255, .5), transparent 70%),
       /* 中间再压一层柔光，把画面正中整体托亮，融合得更自然 */
       radial-gradient(72% 84% at 50% 50%, rgba(255, 255, 255, .18), transparent 74%);
-    filter: blur(14px);
     mix-blend-mode: soft-light;
     animation: glide 9s ease-in-out infinite alternate;
     pointer-events: none;
@@ -651,7 +650,7 @@
       </div>
     </div>
 
-    <p class="hint" style="margin-top: 20px;">
+    <p class="hint" style="margin-top: 30px;">
       未注册的自定义属性只会整体替换，从 <code>0deg</code> 到 <code>360deg</code> 是一跳一跳的；用 <code>@property</code> 声明
       <code>syntax: "&lt;angle&gt;"</code> 之后，浏览器知道它是角度，才肯在关键帧之间做插值。
       <code>inherits: false</code> 是为了让光斑那组属性只作用在自己身上，不往下污染。
