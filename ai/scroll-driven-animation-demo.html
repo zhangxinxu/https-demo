@@ -408,11 +408,11 @@
 
   .clamp-box {
     /* 3 行：行高 1.8 × 13.5px × 3 = 5.4em */
-    max-height: 5.4rem;
+    max-height: 5.4em;
     /* 只裁不滚：overflow: hidden 依旧是滚动容器，scroll range 照样存在 */
     overflow: hidden;
     scrollbar-width: none;
-    font-size: 13.5px;
+    font-size: 14px;
     line-height: 1.8;
     /* 展开高度是响应式的，收起时从它降回 3 行 */
     transition: max-height .4s var(--ease);
@@ -878,8 +878,9 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
     <h2>五、自动感知溢出的折叠提示</h2>
     <div class="clamp">
       <div class="clamp-box">
-        下面最多显示 3 行，多出来的被 <code>overflow: hidden</code> 裁掉；只有真溢出时，底部才出现渐隐遮罩、
-        内容下方才亮出「更多」，不溢出就什么都不显示 —— 判据全交给容器自身的时间轴。
+        下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，
+        底部才出现渐隐遮罩、内容下方才亮出「更多」，内容没超就什么都不显示。
+        判据不用 JS，全交给容器自身的时间轴。
       </div>
       <input class="clamp-switch" type="checkbox" id="cs1" aria-label="展开或收起更多内容">
     </div>
@@ -887,11 +888,14 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
     <div class="clamp">
       <div class="clamp-box">
         <ul class="clamp-list">
-          <li>容器卡在 3 行，多出来的内容被 <code>overflow: hidden</code> 裁掉。</li>
-          <li>裁切不影响滚动能力，scroll range 还在，<code>scroll-timeline</code> 就把它登记成时间轴。</li>
-          <li>不溢出时 range 为 0、时间轴 inactive，动画整条不生效，基础态的隐藏自然接管。</li>
-          <li>溢出时停在 <code>0%</code>：渐变拉到 <code>26px</code>，遮罩与「更多」一起出现。</li>
-          <li>点开是纯 CSS 放高，高度放开后时间轴失活，遮罩退场、按钮变「收起」。</li>
+          <li>容器高度卡在 3 行，<code>overflow: hidden</code> 把多出来的内容裁掉。</li>
+          <li>裁切不等于失去滚动能力：它仍然是滚动容器，scroll range 还在。</li>
+          <li><code>scroll-timeline</code> 就把这段用不上的滚动范围登记成时间轴。</li>
+          <li>遮罩是 <code>mask-image</code> 里的一段渐变，长度由 <code>--clamp-fade</code> 控制。</li>
+          <li>没溢出时 scroll range 为 0，时间轴 inactive，动画根本不生效。</li>
+          <li>所以基础值必须是 <code>0px</code>，也就是"什么都没接管"的样子。</li>
+          <li>时间轴一激活就停在 <code>0%</code>：渐变拉到 <code>26px</code>，底部出现渐隐。</li>
+          <li>点「更多」是纯 CSS 展开，放开高度后时间轴自动失活，按钮换成「收起」。</li>
         </ul>
       </div>
       <input class="clamp-switch" type="checkbox" id="clampSwitch" aria-label="展开或收起更多内容">
