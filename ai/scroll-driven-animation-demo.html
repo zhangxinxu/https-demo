@@ -55,7 +55,7 @@
    * --page-pos 跟着滚动走，--page-delayed 用 transition 慢半拍追，
    * 两者相减就是当下的方向与速度 —— 显隐全部由这个差值算出来
    * =======================================================*/
-  /* 页面级方向检测专用的一对变量：名字和果冻列表的 --scroll-* 完全隔开，互不干扰 */
+  /* 页面级方向检测用的一对变量 */
   @property --page-pos {
     syntax: '<number>';
     initial-value: 0;
@@ -112,16 +112,23 @@
     --velocity: calc(var(--page-pos) - var(--page-delayed));
     /* 放大后钳进 [-1, 1]：向下 = 1，向上 = -1，静止 = 0 */
     --dir: clamp(-1, calc(var(--velocity) * 100), 1);
-    /* 只有向上滚的那一支能变成 1；向下滚和静止都是 0 —— 这就是"状态锁存" */
+    /* 取反后夹到 0 以上：只有向上滚能得到 1，向下滚和静止都留在 0 */
     --up: max(0, calc(var(--dir) * -1));
     /* 回到页面最顶部时强制收起，免得挡住首屏 */
     --at-top: clamp(0, calc(5 - var(--page-pos)), 1);
     --hide: max(var(--up), var(--at-top));
 
+    /* 由 --hide 决定淡出与下沉，位移和透明度各自带缓动，切换时才有进出场 */
     opacity: calc(1 - var(--hide));
     translate: 0 calc(var(--hide) * 24px);
     scale: calc(1 - var(--hide) * .1);
-    transition: background-color .2s, border-color .2s, color .2s;
+    transition:
+      opacity .25s ease,
+      translate .3s cubic-bezier(.22, 1, .36, 1),
+      scale .3s cubic-bezier(.22, 1, .36, 1),
+      background-color .2s,
+      border-color .2s,
+      color .2s;
   }
 
   .to-top:hover {
@@ -135,7 +142,7 @@
    * 列表自己的滚动进度驱动一个变量，另一个变量用弹簧曲线慢一拍地追，
    * 两者差多少就是此刻滚得有多快 —— 形变幅度全由这个速度差决定
    * =======================================================*/
-  /* 果冻列表自己的一对变量，和页面级的 --page-* 完全无关 */
+  /* 果冻列表自己的一对变量 */
   @property --scroll-pos {
     syntax: '<number>';
     initial-value: 0;
@@ -149,7 +156,7 @@
   }
 
   /* 0 → 1000 只是个足够细的刻度，用来把速度差放大到好用的量级。
-     只有 --scroll-pos 走动画：--scroll-delayed 一旦也被动画驱动，两者就同步了，差值为 0 */
+     只让进度变量走动画，延迟变量交给下面的 transition 追 */
   @keyframes jelly-track {
     from { --scroll-pos: 0; }
     to   { --scroll-pos: 1000; }
@@ -476,10 +483,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    /* display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical; */
   }
 
   /* 每条正好占一行：line-height 1.8 × 13.5px = 24.3px，3 行 = 5.4em */
@@ -786,7 +789,7 @@
 }
 @keyframes jelly-track {
   from { --scroll-pos: 0; }
-  to   { --scroll-pos: 1000; }          /* 只驱动 pos：两个都写，差值就永远是 0 */
+  to   { --scroll-pos: 1000; }          /* 只驱动 pos，delayed 交给 transition 追 */
 }</pre>
   </section>
 
@@ -1011,7 +1014,7 @@
 <button class="to-top" id="to-top" type="button" aria-label="返回顶部">↑</button>
 
 <script>
-  /* 二、返回顶部只剩点击这一件事，方向由 CSS 的两个进度变量相减得到 */
+  /* 二、返回顶部的点击，方向判断由 CSS 里的两个进度变量完成 */
   (function () {
     var toTop = document.getElementById('to-top');
 
