@@ -102,11 +102,11 @@
       0 1px 2px rgba(16, 24, 40, .06),
       0 10px 24px -16px rgba(16, 24, 40, .45);
     color: var(--brand);
-    font-family: inherit;
     font-weight: bold;
     font-size: 16px;
     line-height: 1;
-    cursor: pointer;
+    /* 现在是 <a>：去掉下划线，光标保持手型 */
+    text-decoration: none;
 
     /* 实时位置 - 延迟位置 = 方向与速度：正数向下、负数向上、0 是静止 */
     --velocity: calc(var(--page-pos) - var(--page-delayed));
@@ -1015,7 +1015,7 @@
 </main>
 
 <!-- 滚动方向感应的返回顶部：下滑让开，上滑回来，方向判断全在 CSS 里 -->
-<button class="to-top" id="to-top" type="button" aria-label="返回顶部">↑</button>
+<a class="to-top" id="to-top" href="#top" aria-label="返回顶部">↑</a>
 
 <script>
   /* 二、返回顶部的点击，方向判断由 CSS 里的两个进度变量完成 */
@@ -1024,7 +1024,9 @@
 
     if (!toTop) return;
 
-    toTop.addEventListener('click', function () {
+    toTop.addEventListener('click', function (event) {
+      /* 拦住 #top 的默认跳转，改由 scrollTo 走平滑滚动 */
+      event.preventDefault();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   })();
