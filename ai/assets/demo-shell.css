@@ -103,12 +103,12 @@ html:not(.avoid)::view-transition-new(slide) {
   align-items: center;
   gap: 6px;
   padding: 6px 13px 6px 10px;
-  border: 1px solid light-dark(#e5e6eb, #2c313a);
+  border: 1px solid #e5e6eb;
   border-radius: 999px;
-  background: light-dark(rgba(255, 255, 255, .88), rgba(20, 25, 33, .88));
+  background: rgba(255, 255, 255, .88);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  color: light-dark(#4e5969, #b7c3d4);
+  color: #4e5969;
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.4;
@@ -132,11 +132,11 @@ html:not(.avoid)::view-transition-new(slide) {
 
 .back-home:hover,
 .back-home:focus-visible {
-  color: light-dark(#1677ff, #7aa2ff);
-  border-color: light-dark(#1677ff, #7aa2ff);
+  color: #1677ff;
+  border-color: #1677ff;
   box-shadow:
     0 1px 2px rgba(16, 24, 40, .06),
-    0 10px 24px -14px light-dark(rgba(22, 119, 255, .65), rgba(122, 162, 255, .55));
+    0 10px 24px -14px rgba(22, 119, 255, .65);
   outline: none;
 }
 
