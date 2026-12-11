@@ -354,11 +354,21 @@
     initial-value: 0px;
   }
 
+  /* 用一个可继承的 display 值广播"该不该出现"，按钮自己就不用参与动画了 */
+  @property --more-display {
+    syntax: "<custom-ident>";
+    inherits: true;
+    initial-value: none;
+  }
+
   .clamp {
     position: relative;
-    /* 把 --clamp 的作用域放大到整个子树，容器外的「更多」才引用得到 */
+    /* 把 --clamp 的作用域放大到整个子树（含自身），「更多」才引用得到 */
     timeline-scope: --clamp;
     width: fit-content;
+    /* 动画挂在这一层：它始终有盒子，按钮是 display: none 也不影响它跑 */
+    animation: more-toggle linear both;
+    animation-timeline: --clamp;
   }
 
   /* 两个演示之间留一口气，不用空的占位段落撑间距 */
@@ -368,8 +378,10 @@
 
   /* 开关本身就是按钮：appearance: none 之后，伪元素可以直接当文案用 */
   .clamp-switch {
-    display: block;
+    /* 不溢出时就是 display: none，连排版空间都不留 */
+    display: var(--more-display);
     appearance: none;
+    margin-left: auto;
     padding: 3px 11px;
     border: 0;
     border-radius: 999px;
@@ -380,12 +392,6 @@
     font-weight: 600;
     line-height: 1.6;
     cursor: pointer;
-    /* 基础态：没溢出就不显示 */
-    opacity: 0;
-    margin-left: auto;
-    pointer-events: none;
-    animation: more-reveal linear both;
-    animation-timeline: --clamp;
     transition: background-color .2s;
   }
 
@@ -468,11 +474,10 @@
     background: #c3cbd9;
   }
 
-  /* 0% 就点亮，overflow: hidden 下一直停在这一帧；后面几帧只作兜底 */
-  @keyframes more-reveal {
-    0%   { opacity: 1; pointer-events: auto; }
-    62%  { opacity: 1; pointer-events: auto; }
-    100% { opacity: 0; pointer-events: none; }
+  /* 溢出后进度停在 0%：把可继承的 display 切到 block，按钮随之出现 */
+  @keyframes more-toggle {
+    0%   { --more-display: block; }
+    100% { --more-display: none; }
   }
 
   /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选 */
@@ -482,11 +487,9 @@
     max-height: clamp(200px, calc(400px - (min(100vw, 860px) - 360px) * .4), 400px);
   }
 
-  /* 展开后不再溢出、时间轴失活，得把这个状态重新点亮，否则按钮跟着遮罩一起消失 */
+  /* 展开后不再溢出、时间轴失活，把按钮直接亮出来负责「收起」 */
   .clamp:has(.clamp-switch:checked) .clamp-switch {
-    animation: none;
-    opacity: 1;
-    pointer-events: auto;
+    display: block;
   }
 
   @media (max-width: 480px) {
@@ -527,8 +530,7 @@
     }
 
     .clamp-switch {
-      opacity: 1;
-      pointer-events: auto;
+      display: block;
     }
   }
 
