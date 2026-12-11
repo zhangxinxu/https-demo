@@ -12,7 +12,7 @@
    * 动画不再自己跑，而是被滚动位置牵着走
    * =======================================================*/
   @keyframes read-progress {
-    to { scale: 1 1; }
+    to { transform: scaleX(1); }
   }
 
   .read-bar {
@@ -24,7 +24,7 @@
     height: 3px;
     background: linear-gradient(90deg, #1677ff, #7c4dff 55%, #ff5f8f);
     transform-origin: 0 50%;
-    scale: 0 1;
+    transform: scaleX(0);
     animation: read-progress linear both;
     animation-timeline: scroll(root block);
   }
@@ -44,7 +44,7 @@
     border-radius: inherit;
     background: linear-gradient(90deg, #1677ff, #7c4dff 55%, #ff5f8f);
     transform-origin: 0 50%;
-    scale: 0 1;
+    transform: scaleX(0);
     animation: read-progress linear both;
     animation-timeline: scroll(root block);
   }
@@ -313,7 +313,7 @@
     height: 100%;
     background: var(--brand);
     transform-origin: 0 50%;
-    scale: 0 1;
+    transform: scaleX(0);
     animation: read-progress linear both;
     animation-timeline: --hscroll;
     animation-range: 25% 75%;
@@ -531,47 +531,62 @@
     display: block;
   }
 
-  /* ---------- 不支持滚动时间轴时的降级 ---------- */
+  /* ---------- 不支持滚动时间轴、且 polyfill 未接管时的降级 ----------
+   * @supports 由浏览器求值，JS 无法改写；polyfill 加载成功后会给 html
+   * 加上 .scroll-timeline-polyfilled，用它把这一组降级样式让回给动画。
+   */
   @supports not (animation-timeline: view()) {
-    .read-bar,
-    .bar-fill {
-      scale: 1 1;
+    :where(html:not(.scroll-timeline-polyfilled)) .read-bar,
+    :where(html:not(.scroll-timeline-polyfilled)) .bar-fill {
+      transform: scaleX(1);
       opacity: .55;
     }
 
-    .hscroll {
+    :where(html:not(.scroll-timeline-polyfilled)) .hscroll {
       height: auto;
     }
 
-    .hscroll-pin {
+    :where(html:not(.scroll-timeline-polyfilled)) .hscroll-pin {
       position: static;
       height: auto;
       overflow-x: auto;
     }
 
-    .hscroll-track {
+    :where(html:not(.scroll-timeline-polyfilled)) .hscroll-track {
       animation: none;
     }
 
-    .hscroll-note,
-    .hscroll-progress {
+    :where(html:not(.scroll-timeline-polyfilled)) .hscroll-note,
+    :where(html:not(.scroll-timeline-polyfilled)) .hscroll-progress {
       display: none;
     }
 
-    /* 老浏览器读不到时间轴，遮罩与开关直接常驻 */
-    .clamp-box {
+    /* 读不到时间轴，遮罩与开关直接常驻 */
+    :where(html:not(.scroll-timeline-polyfilled)) .clamp-box {
       --clamp-fade: 26px;
     }
 
-    .clamp-switch {
+    :where(html:not(.scroll-timeline-polyfilled)) .clamp-switch {
       display: block;
     }
 
     /* 读不到时间轴就没有进度变量，返回顶部直接常驻 */
-    .to-top {
+    :where(html:not(.scroll-timeline-polyfilled)) .to-top {
       opacity: 1;
       translate: 0 0;
       scale: 1;
+    }
+  }
+
+  /* 该 polyfill 不实现 timeline-scope：父级 .clamp 取不到子级的时间轴，
+     「更多」按钮的开关动画不会跑，直接让它常驻，避免被裁掉的文字盖住 */
+  @supports not (timeline-scope: --clamp) {
+    .clamp {
+      padding-bottom: 34px;
+    }
+
+    .clamp-switch {
+      display: block;
     }
   }
 
@@ -616,7 +631,7 @@
     <h2>一、阅读进度条</h2>
     <p>
       页面最顶端那条 3px 渐变条全程没有 JS：<code>animation-timeline: scroll(root block)</code> 把整页滚动进度当成时间轴，
-      条形自己只用 <code>scale</code> 从 <code>0 1</code> 拉到 <code>1 1</code>。
+      条形自己只用 <code>transform: scaleX()</code> 从 <code>0</code> 拉到 <code>1</code>。
     </p>
 
     <div class="bar-track" aria-hidden="true"><span class="bar-fill"></span></div>
@@ -1030,7 +1045,27 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   })();
+</script>
 
+<script type="module">
+  /* 原生支持就不下载任何 polyfill；缺任意一项才动态引入 flackr/scroll-timeline */
+  const supports = typeof CSS !== 'undefined' && CSS.supports
+    ? (value) => CSS.supports(value)
+    : () => false;
+  const native = supports('animation-timeline: scroll()')
+    && supports('animation-timeline: view()')
+    && supports('animation-timeline: --tl');
+
+  if (!native) {
+    try {
+      await import('https://flackr.github.io/scroll-timeline/dist/scroll-timeline.js');
+      /* polyfill 已接管：撤掉 @supports 里的静态降级，把画面交回给动画 */
+      document.documentElement.classList.add('scroll-timeline-polyfilled');
+    } catch (error) {
+      /* 加载失败时保留上面的降级样式，页面功能不受影响 */
+      console.warn('scroll-timeline polyfill 加载失败，保留静态降级：', error);
+    }
+  }
 </script>
 </body>
 </html>
