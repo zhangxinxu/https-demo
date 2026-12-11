@@ -590,6 +590,18 @@
     }
   }
 
+  @supports not (selector(:has(a))) {
+    .clamp {
+      padding-bottom: 0;
+    }
+    .clamp-box {
+      max-height: none;
+    }
+    .clamp-switch {
+      display: none;
+    }
+  }
+
   /* 形变容易引起不适，整组果冻效果直接关掉，列表照常能滚 */
   @media (prefers-reduced-motion: reduce) {
     .jelly-list {
