@@ -93,6 +93,15 @@
     }
   }
 
+  /* polyfill 用 .\:popover-open 类名标记打开态。不支持 popover 的浏览器
+     同样不支持 @starting-style，所以这组兼容样式独立写在外面，
+     靠 .intro-pop 上的 transition 从关闭态直接过渡到打开态 */
+  .intro-pop.\:popover-open {
+    display: block;
+    opacity: 1;
+    translate: 0 0;
+  }
+
   /* 遮罩跟着一起淡入淡出 */
   .intro-pop::backdrop {
     background-color: transparent;
@@ -391,6 +400,15 @@
 </main>
 
 <script type="module">
+  /* 案例一：不支持 popover 的浏览器才动态加载 polyfill，支持的浏览器一个字节都不多下 */
+  if (!("popover" in HTMLElement.prototype)) {
+    try {
+      await import("https://cdn.jsdelivr.net/npm/@oddbird/popover-polyfill@latest");
+    } catch (error) {
+      console.warn("popover polyfill 加载失败：", error);
+    }
+  }
+
   /* Safari 的 polyfill 由 ui-dialog.js 内部按需动态加载，这里不用管 */
   import dialog from './assets/ui-dialog.js';
 
