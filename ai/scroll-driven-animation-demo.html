@@ -648,20 +648,32 @@
   <section class="block">
     <h2>二、滚动方向感应的返回顶部</h2>
     <p>
-      右下角那颗按钮就是本节的主角：往下滚它浮现，稍微往回滚它立刻退场，松手又回到浮现状态。
-      回到页面最顶部时它一直藏着，不挡首屏。
+      右下角那颗按钮就是本节的主角：往下滚它浮现，稍微往回滚便开始退场，松手又回到浮现状态。
+      页面最顶部的那一小段里它始终藏着，不挡首屏。
     </p>
     <p>
       位置驱动的动画确实分不清方向 —— 同一个位置，向下滚和向上滚的进度完全一样。
       但可以派生出第二个值：<code>--page-pos</code> 跟着滚动实时走，<code>--page-delayed</code> 声明成
-      <code>var(--page-pos)</code>，再挂一条极短的 <code>transition</code> 让它永远追不满。
+      <code>var(--page-pos)</code>，再挂一条极短的 <code>transition</code> 让它永远追不满
+      （两个变量都要先用 <code>@property</code> 注册，不然 <code>transition</code> 插不了值）。
       两者相减就是当下的方向与速度：正数向下滚，负数向上滚，0 是静止。
-      把差值放大后钳进 <code>[-1, 1]</code>，再用 <code>max(0, 差值取反)</code> 取一支 —
-      向上滚得 -1 → 换成 1 隐藏，向下滚和静止都留在 0 显示。
-      于是"停下保持显示、向上一滚立刻收"这种状态锁存，一行 JS 都不用写。
+      把差值放大后钳进 <code>[-1, 1]</code>，再用 <code>max(0, 差值取反)</code> 取一支 ——
+      向上滚得 -1 换成 1 隐藏，向下滚和静止都留在 0 显示。
+      离开页首之后，方向判断一行 JS 都不用写；点击回顶仍旧交给 <code>scrollTo</code>。
     </p>
 
     <pre class="snippet">/* 方向检测挂在根元素上，变量用 --page-* 单独命名，避开列表自己的 --scroll-* */
+@property --page-pos {     /* 注册之后才能插值，下面的 transition 才追得动 */
+  syntax: '<number>';
+  initial-value: 0;
+  inherits: true;
+}
+@property --page-delayed {
+  syntax: '<number>';
+  initial-value: 0;
+  inherits: true;
+}
+
 :root {
   animation: page-track linear both;
   animation-timeline: scroll(root block);
@@ -681,8 +693,11 @@
   --at-top: clamp(0, calc(5 - var(--page-pos)), 1);   /* 页首 5 个刻度内强制收起 */
   --hide: max(var(--up), var(--at-top));
 
+  /* --hide 的变化自带 .2s 缓动，所以进退都是渐变的 */
   opacity: calc(1 - var(--hide));
-  translate: 0 calc(var(--hide) * 24px);
+  translate: 0 calc(var(--hide) * 16px);
+  scale: calc(1 - var(--hide) * .1);
+  transition: .2s;
 }</pre>
 
   </section>
