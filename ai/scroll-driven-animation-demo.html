@@ -408,14 +408,14 @@
 
   .clamp-box {
     /* 3 行：行高 1.8 × 13.5px × 3 = 5.4em */
-    height: 5.4em;
+    max-height: 5.4rem;
     /* 只裁不滚：overflow: hidden 依旧是滚动容器，scroll range 照样存在 */
     overflow: hidden;
     scrollbar-width: none;
     font-size: 13.5px;
     line-height: 1.8;
     /* 过渡的是真实高度而不是带余量的上限，收起时第一帧就开始变矮 */
-    transition: height .4s var(--ease);
+    transition: max-height .4s var(--ease);
 
     /* 容器自己的纵向滚动，就是这条动画的时间轴 */
     scroll-timeline: --clamp block;
@@ -441,6 +441,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    /* display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical; */
   }
 
   /* 每条正好占一行：line-height 1.8 × 13.5px = 24.3px，3 行 = 5.4em */
@@ -473,21 +477,9 @@
 
   /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选 */
   .clamp:has(.clamp-switch:checked) .clamp-box {
-    /* calc-size(auto, size) 把内容的真实高度变成可插值的长度 */
-    height: calc-size(auto, size);
-  }
-
-  /* 不支持 calc-size() 时退回 max-height：展开照常，只是收起前段会空跑 */
-  @supports not (height: calc-size(auto, size)) {
-    .clamp-box {
-      height: auto;
-      max-height: 5.4em;
-      transition: max-height .4s var(--ease);
-    }
-
-    .clamp:has(.clamp-switch:checked) .clamp-box {
-      max-height: 40em;
-    }
+    /* 360px 时放 400px，860px 及以上放 200px，中间按斜率 .4 线性收窄：
+       500px 的宽度差正好摊掉 200px 的高度差 */
+    max-height: clamp(200px, calc(400px - (min(100vw, 860px) - 360px) * .4), 400px);
   }
 
   /* 展开后不再溢出、时间轴失活，得把这个状态重新点亮，否则按钮跟着遮罩一起消失 */
