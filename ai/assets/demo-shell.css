@@ -140,14 +140,6 @@ html:not(.avoid)::view-transition-new(slide) {
   outline: none;
 }
 
-/* 窄屏上字可以留着，按钮本身不占太多横向空间 */
-@media (max-width: 480px) {
-  .back-home {
-    padding: 6px 11px 6px 9px;
-    font-size: 12px;
-  }
-}
-
 /* ---------- 五、页面骨架 ---------- */
 /*
  * 各演示页共用的版式：版心、标题、导语、卡片、提示、代码块。
@@ -229,4 +221,27 @@ code {
   font-size: 12px;
   line-height: 1.8;
   overflow-x: auto;
+}
+
+/* 窄屏上字可以留着，按钮本身不占太多横向空间 */
+@media (max-width: 480px) {
+  .back-home {
+    padding: 6px 11px 6px 9px;
+    font-size: 12px;
+    z-index: 1;
+  }
+}
+
+@media (max-width: 860px) {
+  h1 {
+    text-align: center;
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    background-color: #fff;
+    margin: 0;
+    border-bottom: 1px solid var(--line);
+    line-height: 48px;
+    font-size: 18px;
+  }
 }
