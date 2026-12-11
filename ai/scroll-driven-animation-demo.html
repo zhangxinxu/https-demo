@@ -881,9 +881,7 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
     <h2>五、自动感知溢出的折叠提示</h2>
     <div class="clamp">
       <div class="clamp-box">
-        下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，
-        底部才出现渐隐遮罩、内容下方才亮出「更多」，内容没超就什么都不显示。
-        判据不用 JS，全交给容器自身的时间轴。
+        <div>下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，底部才出现渐隐遮罩、内容下方才亮出「更多」，内容没超就什么都不显示。判据不用 JS，全交给容器自身的时间轴。</div>
       </div>
       <input class="clamp-switch" type="checkbox" id="cs1" aria-label="展开或收起更多内容">
     </div>
