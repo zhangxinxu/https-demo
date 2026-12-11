@@ -52,17 +52,17 @@
   /* =========================================================
    * 二、滚动方向感应的返回顶部
    * 滚动进度本身不带方向，但可以派生出两个值：
-   * --scroll-pos 跟着滚动走，--scroll-delayed 用 transition 慢半拍追，
+   * --page-pos 跟着滚动走，--page-delayed 用 transition 慢半拍追，
    * 两者相减就是当下的方向与速度 —— 显隐全部由这个差值算出来
    * =======================================================*/
-  /* 两个进度变量都注册成 <number>：只有注册过的自定义属性才能插值、才能被 transition 追 */
-  @property --scroll-pos {
+  /* 页面级方向检测专用的一对变量：名字和果冻列表的 --scroll-* 完全隔开，互不干扰 */
+  @property --page-pos {
     syntax: '<number>';
     initial-value: 0;
     inherits: true;
   }
 
-  @property --scroll-delayed {
+  @property --page-delayed {
     syntax: '<number>';
     initial-value: 0;
     inherits: true;
@@ -70,8 +70,8 @@
 
   /* 整页滚动进度：0 → 1000，刻度放大一点，相减时更好用 */
   @keyframes page-track {
-    from { --scroll-pos: 0; }
-    to   { --scroll-pos: 1000; }
+    from { --page-pos: 0; }
+    to   { --page-pos: 1000; }
   }
 
   /* 方向检测挂在根元素上：一次计算，整站任何元素继承这两个变量就能用 */
@@ -79,8 +79,8 @@
     animation: page-track linear both;
     animation-timeline: scroll(root block);
     /* delayed 声明成跟随 pos，那 0.15s 的 transition 让它永远追不满，差值就是方向与速度 */
-    --scroll-delayed: var(--scroll-pos);
-    transition: --scroll-delayed .15s ease-out;
+    --page-delayed: var(--page-pos);
+    transition: --page-delayed .15s ease-out;
   }
 
   .to-top {
@@ -109,13 +109,13 @@
     cursor: pointer;
 
     /* 实时位置 - 延迟位置 = 方向与速度：正数向下、负数向上、0 是静止 */
-    --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
+    --velocity: calc(var(--page-pos) - var(--page-delayed));
     /* 放大后钳进 [-1, 1]：向下 = 1，向上 = -1，静止 = 0 */
     --dir: clamp(-1, calc(var(--velocity) * 100), 1);
     /* 只有向上滚的那一支能变成 1；向下滚和静止都是 0 —— 这就是"状态锁存" */
     --up: max(0, calc(var(--dir) * -1));
     /* 回到页面最顶部时强制收起，免得挡住首屏 */
-    --at-top: clamp(0, calc(5 - var(--scroll-pos)), 1);
+    --at-top: clamp(0, calc(5 - var(--page-pos)), 1);
     --hide: max(var(--up), var(--at-top));
 
     opacity: calc(1 - var(--hide));
@@ -135,6 +135,19 @@
    * 列表自己的滚动进度驱动一个变量，另一个变量用弹簧曲线慢一拍地追，
    * 两者差多少就是此刻滚得有多快 —— 形变幅度全由这个速度差决定
    * =======================================================*/
+  /* 果冻列表自己的一对变量，和页面级的 --page-* 完全无关 */
+  @property --scroll-pos {
+    syntax: '<number>';
+    initial-value: 0;
+    inherits: true;
+  }
+
+  @property --scroll-delayed {
+    syntax: '<number>';
+    initial-value: 0;
+    inherits: true;
+  }
+
   /* 0 → 1000 只是个足够细的刻度，用来把速度差放大到好用的量级。
      只有 --scroll-pos 走动画：--scroll-delayed 一旦也被动画驱动，两者就同步了，差值为 0 */
   @keyframes jelly-track {
@@ -643,32 +656,32 @@
     </p>
     <p>
       位置驱动的动画确实分不清方向 —— 同一个位置，向下滚和向上滚的进度完全一样。
-      但可以派生出第二个值：<code>--scroll-pos</code> 跟着滚动实时走，<code>--scroll-delayed</code> 声明成
-      <code>var(--scroll-pos)</code>，再挂一条极短的 <code>transition</code> 让它永远追不满。
+      但可以派生出第二个值：<code>--page-pos</code> 跟着滚动实时走，<code>--page-delayed</code> 声明成
+      <code>var(--page-pos)</code>，再挂一条极短的 <code>transition</code> 让它永远追不满。
       两者相减就是当下的方向与速度：正数向下滚，负数向上滚，0 是静止。
       把差值放大后钳进 <code>[-1, 1]</code>，再用 <code>max(0, 差值取反)</code> 取一支 —
       向上滚得 -1 → 换成 1 隐藏，向下滚和静止都留在 0 显示。
       于是"停下保持显示、向上一滚立刻收"这种状态锁存，一行 JS 都不用写。
     </p>
 
-    <pre class="snippet">/* 方向检测挂在根元素上，整站继承这两个变量 */
+    <pre class="snippet">/* 方向检测挂在根元素上，变量用 --page-* 单独命名，避开列表自己的 --scroll-* */
 :root {
   animation: page-track linear both;
   animation-timeline: scroll(root block);
-  --scroll-delayed: var(--scroll-pos);
-  transition: --scroll-delayed .15s ease-out;   /* 追不满的那 0.15s 就是方向与速度 */
+  --page-delayed: var(--page-pos);
+  transition: --page-delayed .15s ease-out;   /* 追不满的那 0.15s 就是方向与速度 */
 }
-@keyframes page-track { from { --scroll-pos: 0; } to { --scroll-pos: 1000; } }
+@keyframes page-track { from { --page-pos: 0; } to { --page-pos: 1000; } }
 
 .to-top {
   position: fixed;
   right: 24px;
   bottom: 28px;
 
-  --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
+  --velocity: calc(var(--page-pos) - var(--page-delayed));
   --dir: clamp(-1, calc(var(--velocity) * 100), 1);   /* 向下 1、向上 -1、静止 0 */
   --up: max(0, calc(var(--dir) * -1));                /* 只有向上滚能变成 1 */
-  --at-top: clamp(0, calc(5 - var(--scroll-pos)), 1); /* 页首 5 个刻度内强制收起 */
+  --at-top: clamp(0, calc(5 - var(--page-pos)), 1);   /* 页首 5 个刻度内强制收起 */
   --hide: max(var(--up), var(--at-top));
 
   opacity: calc(1 - var(--hide));
