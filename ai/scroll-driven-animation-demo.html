@@ -369,6 +369,7 @@
     /* 动画挂在这一层：它始终有盒子，按钮是 display: none 也不影响它跑 */
     animation: more-toggle linear both;
     animation-timeline: --clamp;
+    transition: padding-bottom .4s;
   }
 
   /* 两个演示之间留一口气，不用空的占位段落撑间距 */
@@ -384,6 +385,9 @@
     margin: auto;
     padding: 3px 11px;
     width: fit-content;
+    position: absolute;
+    bottom: 4px;
+    inset-inline: 0;
     border: 0;
     border-radius: 999px;
     background: var(--brand);
@@ -477,11 +481,14 @@
 
   /* 溢出后进度停在 0%：把可继承的 display 切到 block，按钮随之出现 */
   @keyframes more-toggle {
-    0%   { --more-display: block; }
+    0%   { --more-display: block; padding-bottom: 34px; }
     100% { --more-display: none; }
   }
 
   /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选 */
+  .clamp:has(.clamp-switch:checked) {
+    padding-bottom: 34px;
+  }
   .clamp:has(.clamp-switch:checked) .clamp-box {
     /* 展开：上限放开到内容高度；写不出内容高度的地方，用视口宽度估一个够大的长度 */
     max-height: clamp(200px, calc(400px - (min(100vw, 860px) - 360px) * .4), 400px);
