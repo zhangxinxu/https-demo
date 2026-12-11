@@ -383,6 +383,7 @@
     appearance: none;
     margin: auto;
     padding: 3px 11px;
+    width: fit-content;
     border: 0;
     border-radius: 999px;
     background: var(--brand);
@@ -434,11 +435,6 @@
 
     animation: clamp-fade linear both;
     animation-timeline: --clamp;
-  }
-
-  /* 行内容允许被压回 3 行以内，否则 auto 最小尺寸会把行顶开 */
-  .clamp-inner {
-    min-height: 0;
   }
 
   .clamp-box::-webkit-scrollbar { display: none; }
@@ -885,29 +881,25 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
     <h2>五、自动感知溢出的折叠提示</h2>
     <div class="clamp">
       <div class="clamp-box">
-        <div class="clamp-inner">
-          下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，
-          底部才出现渐隐遮罩、内容下方才亮出「更多」，内容没超就什么都不显示。
-          判据不用 JS，全交给容器自身的时间轴。
-        </div>
+        下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，
+        底部才出现渐隐遮罩、内容下方才亮出「更多」，内容没超就什么都不显示。
+        判据不用 JS，全交给容器自身的时间轴。
       </div>
       <input class="clamp-switch" type="checkbox" id="cs1" aria-label="展开或收起更多内容">
     </div>
 
     <div class="clamp">
       <div class="clamp-box">
-        <div class="clamp-inner">
-          <ul class="clamp-list">
-            <li>容器高度卡在 3 行，<code>overflow: hidden</code> 把多出来的内容裁掉。</li>
-            <li>裁切不等于失去滚动能力：它仍然是滚动容器，scroll range 还在。</li>
-            <li><code>scroll-timeline</code> 就把这段用不上的滚动范围登记成时间轴。</li>
-            <li>遮罩是 <code>mask-image</code> 里的一段渐变，长度由 <code>--clamp-fade</code> 控制。</li>
-            <li>没溢出时 scroll range 为 0，时间轴 inactive，动画根本不生效。</li>
-            <li>所以基础值必须是 <code>0px</code>，也就是"什么都没接管"的样子。</li>
-            <li>时间轴一激活就停在 <code>0%</code>：渐变拉到 <code>26px</code>，底部出现渐隐。</li>
-            <li>点「更多」放开高度后时间轴自动失活，按钮换成「收起」。</li>
-          </ul>
-        </div>
+        <ul class="clamp-list">
+          <li>容器高度卡在 3 行，<code>overflow: hidden</code> 把多出来的内容裁掉。</li>
+          <li>裁切不等于失去滚动能力：它仍然是滚动容器，scroll range 还在。</li>
+          <li><code>scroll-timeline</code> 就把这段用不上的滚动范围登记成时间轴。</li>
+          <li>遮罩是 <code>mask-image</code> 里的一段渐变，长度由 <code>--clamp-fade</code> 控制。</li>
+          <li>没溢出时 scroll range 为 0，时间轴 inactive，动画根本不生效。</li>
+          <li>所以基础值必须是 <code>0px</code>，也就是"什么都没接管"的样子。</li>
+          <li>时间轴一激活就停在 <code>0%</code>：渐变拉到 <code>26px</code>，底部出现渐隐。</li>
+          <li>点「更多」放开高度后时间轴自动失活，按钮换成「收起」。</li>
+        </ul>
       </div>
       <input class="clamp-switch" type="checkbox" id="clampSwitch" aria-label="展开或收起更多内容">
     </div>
@@ -923,7 +915,6 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
   animation: clamp-fade linear both;
   animation-timeline: --clamp;  /* 时间轴 = 容器自身的滚动范围 */
 }
-.clamp-inner { min-height: 0; }            /* 允许行内容被压回去 */
 .clamp:has(.clamp-switch:checked) .clamp-box {
   grid-template-rows: minmax(5.4em, 1fr);  /* 上限换成 1fr ⇒ 内容高度 */
 }
