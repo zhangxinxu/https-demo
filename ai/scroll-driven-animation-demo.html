@@ -414,16 +414,15 @@
   }
 
   .clamp-box {
-    display: grid;
-    /* 折叠：max 写了 0fr，但比下限小，会被 5.4em 顶住，实际就是 3 行 */
-    grid-template-rows: minmax(5.4em, 0fr);
+    /* 折叠：封顶 3 行；内容不足 3 行时自然就是内容高度 */
+    max-height: 5.4em;
     /* 只裁不滚：overflow: hidden 依旧是滚动容器，scroll range 照样存在 */
     overflow: hidden;
     scrollbar-width: none;
     font-size: 14px;
     line-height: 1.8;
-    /* 两端结构相同、下限相同，只有上限在 0fr → 1fr 之间插值 */
-    transition: grid-template-rows .4s var(--ease);
+    /* 高度上限在 5.4em 与内容高度之间插值 */
+    transition: max-height .4s var(--ease);
 
     /* 容器自己的纵向滚动，就是这条动画的时间轴 */
     scroll-timeline: --clamp block;
@@ -484,8 +483,19 @@
 
   /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选 */
   .clamp:has(.clamp-switch:checked) .clamp-box {
-    /* 展开：上限变成 1fr，行高吃满内容高度 */
-    grid-template-rows: minmax(5.4em, 1fr);
+    /* 展开：上限放开到内容高度；写不出内容高度的地方，用视口宽度估一个够大的长度 */
+    max-height: clamp(200px, calc(400px - (min(100vw, 860px) - 360px) * .4), 400px);
+  }
+
+  /* 支持关键字插值时直接写内容高度，过渡时间正好用满，不会提前撞顶 */
+  @supports (interpolate-size: allow-keywords) {
+    .clamp-box {
+      interpolate-size: allow-keywords;
+    }
+
+    .clamp:has(.clamp-switch:checked) .clamp-box {
+      max-height: max-content;
+    }
   }
 
   /* 展开后不再溢出、时间轴失活，把按钮直接亮出来负责「收起」 */
@@ -881,7 +891,7 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
     <h2>五、自动感知溢出的折叠提示</h2>
     <div class="clamp">
       <div class="clamp-box">
-        <div>下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，底部才出现渐隐遮罩、内容下方才亮出「更多」，内容没超就什么都不显示。判据不用 JS，全交给容器自身的时间轴。</div>
+        下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，底部才出现渐隐遮罩、内容下方才亮出「更多」，内容没超就什么都不显示。判据不用 JS，全交给容器自身的时间轴。
       </div>
       <input class="clamp-switch" type="checkbox" id="cs1" aria-label="展开或收起更多内容">
     </div>
@@ -904,9 +914,9 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
 
     <pre class="snippet">.clamp-box {
   display: grid;
-  grid-template-rows: minmax(5.4em, 0fr);  /* 上限被下限顶住 ⇒ 正好 3 行 */
+  max-height: 5.4em;            /* 封顶 3 行：内容不足 3 行就按内容高度 */
   overflow: hidden;             /* 只裁不滚，但 scroll range 还在 */
-  transition: grid-template-rows .4s var(--ease);
+  transition: max-height .4s var(--ease);
   scroll-timeline: --clamp block;
   --clamp-fade: 0px;            /* 基础态：不遮 */
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
@@ -914,7 +924,14 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
   animation-timeline: --clamp;  /* 时间轴 = 容器自身的滚动范围 */
 }
 .clamp:has(.clamp-switch:checked) .clamp-box {
-  grid-template-rows: minmax(5.4em, 1fr);  /* 上限换成 1fr ⇒ 内容高度 */
+  /* 展开：上限放开；写不出内容高度的地方用视口宽度估一个够大的长度 */
+  max-height: clamp(200px, calc(400px - (min(100vw, 860px) - 360px) * .4), 400px);
+}
+@supports (interpolate-size: allow-keywords) {
+  .clamp-box { interpolate-size: allow-keywords; }
+  .clamp:has(.clamp-switch:checked) .clamp-box {
+    max-height: max-content;    /* 关键字能插值，直接吃到内容高度 */
+  }
 }
 @keyframes clamp-fade {
   0%   { --clamp-fade: 26px; }  /* 溢出时停在这一帧：底部渐隐 */
