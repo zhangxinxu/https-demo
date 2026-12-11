@@ -51,9 +51,28 @@
 
   /* =========================================================
    * 二、滚动方向感应的返回顶部
-   * 位置驱动的动画感知不了方向，这段用十几行 JS 记录方向，
-   * 真正的显隐仍然交给 CSS：opacity + translate
+   * 滚动进度本身不带方向，但可以派生出两个值：
+   * --scroll-pos 跟着滚动走，--scroll-delayed 用 transition 慢半拍追，
+   * 两者相减就是当下的方向与速度 —— 显隐全部由这个差值算出来
    * =======================================================*/
+  @property --guard {
+    syntax: '<number>';
+    initial-value: 0;
+    inherits: true;
+  }
+
+  /* 整页滚动进度：0 → 1000，刻度放大一点，相减时更好用 */
+  @keyframes page-track {
+    from { --scroll-pos: 0; }
+    to   { --scroll-pos: 1000; }
+  }
+
+  /* 200px 之前停在 0、之后停在 1，当"该不该出场"的闸门 */
+  @keyframes page-guard {
+    from { --guard: 0; }
+    to   { --guard: 1; }
+  }
+
   .to-top {
     position: fixed;
     right: 24px;
@@ -78,23 +97,26 @@
     font-size: 16px;
     line-height: 1;
     cursor: pointer;
-    /* 默认收起：淡出，同时往下偏一点 */
-    opacity: 0;
-    translate: 0 16px;
-    pointer-events: none;
+
+    /* 一条动画给进度，另一条只跑 200px → 240px，跑完就停在 1 当闸门 */
+    animation: page-track linear both, page-guard linear both;
+    animation-timeline: scroll(root block), scroll(root block);
+    animation-range: normal, 200px 240px;
+
+    /* delayed 贴身跟着 pos，但那 0.15s 的 transition 让它永远追不满 */
+    --scroll-delayed: var(--scroll-pos);
     transition:
-      opacity .3s var(--ease),
-      translate .3s var(--ease),
+      --scroll-delayed .15s ease-out,
       background-color .2s,
       border-color .2s,
       color .2s;
-  }
 
-  /* 往下滚：淡入，同时从下方的偏移回到原位 */
-  .to-top.is-shown {
-    opacity: 1;
-    translate: 0 0;
-    pointer-events: auto;
+    /* 差值为正 = 向下滚，放大成 0~1 的"让开程度"；向上滚是负数，被 clamp 吃掉 */
+    --away: clamp(0, calc((var(--scroll-pos) - var(--scroll-delayed)) * .05), 1);
+    --show: calc(var(--guard) * (1 - var(--away)));
+    opacity: var(--show);
+    /* 藏起来时顺带移出视口，免得透明按钮还在右下角挡点击 */
+    translate: 0 calc((1 - var(--show)) * 80px);
   }
 
   .to-top:hover {
@@ -120,17 +142,11 @@
     inherits: true;
   }
 
-  /* 0 → 1000 只是个足够细的刻度，用来把速度差放大到好用的量级 */
+  /* 0 → 1000 只是个足够细的刻度，用来把速度差放大到好用的量级。
+     只有 --scroll-pos 走动画：--scroll-delayed 一旦也被动画驱动，两者就同步了，差值为 0 */
   @keyframes jelly-track {
-    from {
-      --scroll-pos: 0;
-      --scroll-delayed: 0;
-    }
-
-    to {
-      --scroll-pos: 1000;
-      --scroll-delayed: 1000;
-    }
+    from { --scroll-pos: 0; }
+    to   { --scroll-pos: 1000; }
   }
 
   .jelly-frame {
@@ -151,7 +167,8 @@
     animation: jelly-track linear both;
     /* 时间轴 = 这个小容器自己的滚动进度，和整页滚到哪儿无关 */
     animation-timeline: scroll(self);
-    /* 关键：延迟变量用弹簧曲线追赶实时进度，追不上的那一段就是速度 */
+    /* 延迟变量声明成跟随实时进度，弹簧曲线让它追不上，追不上的那一段就是速度 */
+    --scroll-delayed: var(--scroll-pos);
     transition: --scroll-delayed .35s cubic-bezier(.22, 1.4, .36, 1);
     --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
     --clamped-v: clamp(-18, var(--velocity), 18);
@@ -551,17 +568,29 @@
     .clamp-switch {
       display: block;
     }
+
+    /* 读不到时间轴就没有进度变量，返回顶部直接常驻 */
+    .to-top {
+      opacity: 1;
+      translate: 0 0;
+    }
   }
 
   /* 形变容易引起不适，整组果冻效果直接关掉，列表照常能滚 */
   @media (prefers-reduced-motion: reduce) {
     .jelly-list {
       animation: none;
+      --scroll-delayed: var(--scroll-pos);
       transition: none;
+      transform: none;
     }
 
+    /* 没有时间轴就没有方向可言，按钮直接常驻 */
     .to-top {
-      transition: none;
+      animation: none;
+      opacity: 1;
+      translate: 0 0;
+      transition: background-color .2s, border-color .2s, color .2s;
     }
   }
 </style>
@@ -611,32 +640,41 @@
   <section class="block">
     <h2>二、滚动方向感应的返回顶部</h2>
     <p>
-      右下角那颗按钮就是本节的主角：往下滚它淡入，同时从下方的偏移回到位；往上滚它淡出，同时往下偏走。
-      继续往下滚，按钮一直在；稍微往回滚一点，它立刻让开。
+      右下角那颗按钮就是本节的主角：往下滚它让开，往回滚立刻回来，停手 0.15s 后自己归位。
+      页首 200px 以内一律不出场。
     </p>
     <p>
-      位置驱动的动画没法区分方向 —— 同一个位置，向下滚和向上滚的进度完全一样。
-      所以方向这一小段只能用一个滚动监听记下来：拿当前 <code>scrollY</code> 和上一次比较，正数就显示、负数就隐藏。
-      真正动起来的仍旧是 CSS：<code>opacity</code> 加 <code>translate</code>，JS 只负责切换一个类名；点击按钮则由 <code>scrollTo</code> 平滑送回页首。
+      位置驱动的动画确实分不清方向 —— 同一个位置，向下滚和向上滚的进度完全一样。
+      但可以派生出第二个值：<code>--scroll-pos</code> 跟着滚动实时走，<code>--scroll-delayed</code> 声明成
+      <code>var(--scroll-pos)</code>，再挂一条极短的 <code>transition</code> 让它永远追不满。
+      两者相减就是当下的方向与速度：正数向下滚，负数向上滚，绝对值就是滚得多快 —— 把它喂给
+      <code>opacity</code> 和 <code>translate</code> 就够，一行 JS 都不用写；点击回顶仍交给 <code>scrollTo</code>。
     </p>
 
-    <pre class="snippet">.to-top {
-  position: fixed;    /* 固定在右下角 */
+    <pre class="snippet">@property --guard { syntax: '&lt;number&gt;'; initial-value: 0; inherits: true; }
+
+.to-top {
+  position: fixed;
   right: 24px;
   bottom: 28px;
-  opacity: 0;         /* 默认藏起来：淡出 + 往下偏 */
-  translate: 0 16px;
-  pointer-events: none;
-  transition: opacity .3s var(--ease), translate .3s var(--ease);
-}
-.to-top.is-shown {    /* 往下滚：淡入 + 回到原位 */
-  opacity: 1;
-  translate: 0 0;
-  pointer-events: auto;
-}
 
-/* JS 只做一件事：比对上一次的 scrollY */
-toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
+  /* 进度动画 + 只跑 200px → 240px 的闸门动画 */
+  animation: page-track linear both, page-guard linear both;
+  animation-timeline: scroll(root block), scroll(root block);
+  animation-range: normal, 200px 240px;
+
+  /* 追不满的那 0.15s 就是方向与速度的来源 */
+  --scroll-delayed: var(--scroll-pos);
+  transition: --scroll-delayed .15s ease-out;
+
+  --away: clamp(0, calc((var(--scroll-pos) - var(--scroll-delayed)) * .05), 1);
+  --show: calc(var(--guard) * (1 - var(--away)));
+  opacity: var(--show);
+  translate: 0 calc((1 - var(--show)) * 80px);  /* 藏起来时移出视口，不挡点击 */
+}
+@keyframes page-track { from { --scroll-pos: 0; } to { --scroll-pos: 1000; } }
+@keyframes page-guard { from { --guard: 0; } to { --guard: 1; } }</pre>
+
   </section>
 
   <!-- ========== 三、果冻列表 ========== -->
@@ -719,6 +757,9 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
   overflow-y: auto;
   animation: jelly-track linear both;
   animation-timeline: scroll(self);      /* 时间轴 = 自己的滚动进度 */
+
+  /* delayed 声明成跟随 pos，弹簧曲线让它追不满，差出来那段就是速度 */
+  --scroll-delayed: var(--scroll-pos);
   transition: --scroll-delayed .35s cubic-bezier(.22, 1.4, .36, 1);
 
   --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
@@ -731,8 +772,8 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
     scaleX(calc(1 - var(--abs-v) * .003));
 }
 @keyframes jelly-track {
-  from { --scroll-pos: 0;    --scroll-delayed: 0; }
-  to   { --scroll-pos: 1000; --scroll-delayed: 1000; }
+  from { --scroll-pos: 0; }
+  to   { --scroll-pos: 1000; }          /* 只驱动 pos：两个都写，差值就永远是 0 */
 }</pre>
   </section>
 
@@ -953,42 +994,16 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
   </section>
 </main>
 
-<!-- 滚动方向感应的返回顶部：往下滚淡入上移，往上滚淡出下移 -->
+<!-- 滚动方向感应的返回顶部：下滑让开，上滑回来，方向判断全在 CSS 里 -->
 <button class="to-top" id="to-top" type="button" aria-label="返回顶部">↑</button>
 
 <script>
-  /* ---------- 二、记录滚动方向，控制返回顶部 ---------- */
+  /* 二、返回顶部只剩点击这一件事，方向由 CSS 的两个进度变量相减得到 */
   (function () {
     var toTop = document.getElementById('to-top');
 
     if (!toTop) return;
 
-    var lastY = window.scrollY;
-    var ticking = false;
-
-    function update() {
-      ticking = false;
-
-      var y = window.scrollY;
-      var delta = y - lastY;
-
-      /* 抖动过滤：位移太小就当作没动 */
-      if (Math.abs(delta) < 3) return;
-
-      /* 往下滚出现，往上滚收起；页首 200px 以内一律不显示，避免刚进来就冒头 */
-      toTop.classList.toggle('is-shown', delta > 0 && y > 200);
-
-      lastY = y;
-    }
-
-    window.addEventListener('scroll', function () {
-      if (ticking) return;
-
-      ticking = true;
-      requestAnimationFrame(update);
-    }, { passive: true });
-
-    /* 回顶交给浏览器：平滑滚动的每一帧都是往上滚，按钮会自己收掉 */
     toTop.addEventListener('click', function () {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
