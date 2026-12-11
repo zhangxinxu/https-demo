@@ -139,27 +139,13 @@
 
   /* =========================================================
    * 三、滚到边缘会弹的果冻列表
-   * 列表自己的滚动进度驱动一个变量，另一个变量用弹簧曲线慢一拍地追，
-   * 两者差多少就是此刻滚得有多快 —— 形变幅度全由这个速度差决定
+   * 滚动时间轴在边缘拿不到"继续拽"的位移，越界量由 JS 写进 --stretch，
+   * 阻尼形变和松手回弹全部交给 CSS
    * =======================================================*/
-  /* 果冻列表自己的一对变量 */
-  @property --scroll-pos {
+  @property --stretch {
     syntax: '<number>';
-    initial-value: 0;
     inherits: true;
-  }
-
-  @property --scroll-delayed {
-    syntax: '<number>';
     initial-value: 0;
-    inherits: true;
-  }
-
-  /* 0 → 1000 只是个足够细的刻度，用来把速度差放大到好用的量级。
-     只让进度变量走动画，延迟变量交给下面的 transition 追 */
-  @keyframes jelly-track {
-    from { --scroll-pos: 0; }
-    to   { --scroll-pos: 1000; }
   }
 
   .jelly-frame {
@@ -177,21 +163,20 @@
     padding: 14px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    animation: jelly-track linear both;
-    /* 时间轴 = 这个小容器自己的滚动进度，和整页滚到哪儿无关 */
-    animation-timeline: scroll(self);
-    /* 延迟变量声明成跟随实时进度，弹簧曲线让它追不上，追不上的那一段就是速度 */
-    --scroll-delayed: var(--scroll-pos);
-    transition: --scroll-delayed .35s cubic-bezier(.22, 1.4, .36, 1);
-    --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
-    --clamped-v: clamp(-18, var(--velocity), 18);
-    --abs-v: max(var(--clamped-v), calc(var(--clamped-v) * -1));
-    transform-origin: center center;
+  }
+
+  .jelly-inner {
+    /* JS 只写 [-1, 1]：正 = 触顶继续往上拽，负 = 触底继续往下拽 */
     will-change: transform;
-    transform:
-      skewY(calc(var(--clamped-v) * -.45deg))
-      scaleY(calc(1 + var(--abs-v) * .008))
-      scaleX(calc(1 - var(--abs-v) * .003));
+    transform: translateY(calc(var(--stretch) * 24px));
+    /* 松手写回 0 时用这条带过冲的曲线回弹 */
+    transition: --stretch .5s cubic-bezier(.2, 1.35, .3, 1);
+  }
+
+  /* 拖拽中切短过渡，让形变跟手 */
+  .jelly-inner.is-pulling {
+    transition-duration: .08s;
+    transition-timing-function: linear;
   }
 
   .jelly-list::-webkit-scrollbar {
@@ -610,9 +595,7 @@
 
   /* 形变容易引起不适，整组果冻效果直接关掉，列表照常能滚 */
   @media (prefers-reduced-motion: reduce) {
-    .jelly-list {
-      animation: none;
-      --scroll-delayed: var(--scroll-pos);
+    .jelly-inner {
       transition: none;
       transform: none;
     }
@@ -734,100 +717,94 @@
   <section class="block">
     <h2>三、滚到上下边缘会弹的果冻列表</h2>
     <p>
-      下面是个独立滚动的列表。它自己的滚动进度驱动一个变量，另一个变量用弹簧曲线慢一拍地追：
-      两者差多少，就是此刻滚得有多快。快速滑到顶或底时形变最明显，一停手就立刻回正。
+      下面这个列表滚到顶或底时还能继续拽一下，越拽阻力越大，松手会弹回原位。滚动时间轴在边缘拿不到"继续拽"的位移，
+      所以这里只让 JS 算出越界量，阻尼形变与回弹仍然全由 CSS 完成。
     </p>
 
     <div class="jelly-frame">
       <div class="jelly-list" tabindex="0" aria-label="果冻弹性列表演示">
+       <div class="jelly-inner">
         <div class="jelly-card">
           <span class="jelly-num">01</span>
           <div class="jelly-info">
-            <h3>时间轴取自列表自己</h3>
-            <p><code>animation-timeline: scroll(self)</code> 读的是这个小容器的滚动进度，跟整页滚到哪儿无关。</p>
+            <h3>边缘才需要这一层</h3>
+            <p>滚动时间轴只在 <code>scrollTop</code> 真变化时推进；到顶或到底再拽它也不会变，越界量只能由 JS 补。</p>
           </div>
         </div>
         <div class="jelly-card">
           <span class="jelly-num">02</span>
           <div class="jelly-info">
-            <h3>两个变量，一个快一个慢</h3>
-            <p><code>--scroll-pos</code> 跟着滚动实时走，<code>--scroll-delayed</code> 用 transition 慢半拍追它。</p>
+            <h3>阻尼不是线性</h3>
+            <p>越界像素经 <code>1 - e^(-d/90)</code> 压到 <code>[0,1]</code>，越拉越难，不会一把拉飞。</p>
           </div>
         </div>
         <div class="jelly-card">
           <span class="jelly-num">03</span>
           <div class="jelly-info">
-            <h3>差值就是速度</h3>
-            <p>滚动那一下两者差得很开，停下来就慢慢归零 —— 速度感完全由 <code>calc</code> 两个变量相减得到。</p>
+            <h3>正负就是方向</h3>
+            <p>触顶继续往上为正、触底继续往下为负，<code>--stretch</code> 的符号直接决定拽向哪边。</p>
           </div>
         </div>
         <div class="jelly-card">
           <span class="jelly-num">04</span>
           <div class="jelly-info">
-            <h3>clamp 限幅防撕裂</h3>
-            <p>速度再快也只取 <code>±18</code>，使劲甩也不会把列表拉成一条细线。</p>
+            <h3>translateY 负责跟手</h3>
+            <p>内容沿滚动轴位移最多 <code>24px</code>，这就是橡皮筋感的全部。</p>
           </div>
         </div>
         <div class="jelly-card">
           <span class="jelly-num">05</span>
           <div class="jelly-info">
-            <h3>弹簧曲线给回弹</h3>
-            <p><code>cubic-bezier(.22, 1.4, .36, 1)</code> 第二段超过 1，追赶时会冲过头再缩回来。</p>
+            <h3>只做垂直位移</h3>
+            <p><code>transform</code> 里只有 <code>translateY</code>，最多 <code>24px</code>，方向就是滚动轴。</p>
           </div>
         </div>
         <div class="jelly-card">
           <span class="jelly-num">06</span>
           <div class="jelly-info">
-            <h3>只动 transform</h3>
-            <p><code>skewY</code> 加双向 <code>scale</code>，走合成层不触发布局，文字排版全程不动。</p>
+            <h3>没有缩放和斜切</h3>
+            <p>横向收窄和 <code>skewY</code> 都拿掉了，文字不歪、不变形，只是整体上下弹动。</p>
           </div>
         </div>
         <div class="jelly-card">
           <span class="jelly-num">07</span>
           <div class="jelly-info">
-            <h3>外层圆角框负责裁边</h3>
-            <p>放大时会溢出一点点，外面套一层 <code>overflow: hidden</code> 的框，边缘才不会露馅。</p>
+            <h3>回弹交给 transition</h3>
+            <p>松手把 <code>--stretch</code> 写回 0，带过冲的 <code>cubic-bezier</code> 让它弹一下再停。</p>
           </div>
         </div>
         <div class="jelly-card">
           <span class="jelly-num">08</span>
           <div class="jelly-info">
             <h3>减少动效时整体关掉</h3>
-            <p><code>prefers-reduced-motion</code> 下直接 <code>animation: none</code>，列表照常能滚。</p>
+            <p><code>prefers-reduced-motion</code> 下脚本不绑定，列表照常能滚。</p>
           </div>
         </div>
+       </div>
       </div>
     </div>
 
-    <pre class="snippet">@property --scroll-pos {   /* 注册之后才能插值、才能被 transition 追 */
-  syntax: '<number>';
-  initial-value: 0;
-  inherits: true;
+    <pre class="snippet">@property --stretch { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+.jelly-inner {
+  transform: translateY(calc(var(--stretch) * 24px));
+  transition: --stretch .5s cubic-bezier(.2, 1.35, .3, 1);
 }
-@property --scroll-delayed { syntax: '<number>'; initial-value: 0; inherits: true; }
-
-.jelly-list {
-  overflow-y: auto;
-  animation: jelly-track linear both;
-  animation-timeline: scroll(self);      /* 时间轴 = 自己的滚动进度 */
-
-  /* delayed 声明成跟随 pos，弹簧曲线让它追不满，差出来那段就是速度 */
-  --scroll-delayed: var(--scroll-pos);
-  transition: --scroll-delayed .35s cubic-bezier(.22, 1.4, .36, 1);
-
-  --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
-  --clamped-v: clamp(-18, var(--velocity), 18);
-  --abs-v: max(var(--clamped-v), calc(var(--clamped-v) * -1));
-
-  transform:
-    skewY(calc(var(--clamped-v) * -.45deg))
-    scaleY(calc(1 + var(--abs-v) * .008))
-    scaleX(calc(1 - var(--abs-v) * .003));
+.jelly-inner.is-pulling {
+  transition-duration: .08s;            /* 拖拽中跟手 */
+  transition-timing-function: linear;
 }
-@keyframes jelly-track {
-  from { --scroll-pos: 0; }
-  to   { --scroll-pos: 1000; }          /* 只驱动 pos，delayed 交给 transition 追 */
-}</pre>
+
+/* JS 只做一件事：到边缘后把「继续拽」的像素压成 [-1, 1] */
+const damped = 1 - Math.exp(-distance / 90);
+inner.style.setProperty('--stretch', sign * damped);
+/* 松手：inner.classList.remove('is-pulling'); --stretch = 0 */</pre>
+
+    <p class="hint">
+      <code>--stretch</code> 注册成 <code>&lt;number&gt;</code> 之后才能被 <code>transition</code> 插值。拖拽中切到 0.08s 线性过渡跟手，
+      松手恢复 0.5s 的过冲曲线，自然就上下弹回。整个 <code>transform</code> 只有 <code>translateY</code>，
+      没有横向缩放和斜切，文字不变形。
+    </p>
   </section>
 
   <!-- ========== 四、纵滚驱横滚 ========== -->
@@ -1088,6 +1065,80 @@
       console.warn('scroll-timeline polyfill 加载失败，保留静态降级：', error);
     }
   }
+
+  /* =========================================================
+   * 案例三：边缘阻尼回弹
+   * JS 只把"继续拽"的像素压成 [-1, 1] 写进 --stretch，
+   * 形变与回弹都在 CSS 里完成
+   * =======================================================*/
+  (function jellyEdges() {
+    const list = document.querySelector('.jelly-list');
+    const inner = document.querySelector('.jelly-inner');
+
+    if (!list || !inner || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let raw = 0;
+    let timer = 0;
+
+    function write(value) {
+      inner.style.setProperty('--stretch', value.toFixed(4));
+    }
+
+    function release() {
+      inner.classList.remove('is-pulling');
+      raw = 0;
+      write(0);
+    }
+
+    /* delta 是继续越界的像素：负 = 触顶往上拽，正 = 触底往下拽 */
+    function pull(delta) {
+      inner.classList.add('is-pulling');
+      raw += delta;
+      const sign = raw < 0 ? -1 : 1;
+      const damped = 1 - Math.exp(-Math.abs(raw) / 90);
+      write(sign * damped);
+
+      clearTimeout(timer);
+      timer = setTimeout(release, 140);
+    }
+
+    const atTop = () => list.scrollTop <= 0;
+    const atBottom = () => list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+
+    list.addEventListener('wheel', function (event) {
+      /* Firefox 可能是按行计的 deltaMode */
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+
+      if ((delta < 0 && atTop()) || (delta > 0 && atBottom())) {
+        event.preventDefault();
+        pull(-delta);
+      } else {
+        release();
+      }
+    }, { passive: false });
+
+    let lastY = 0;
+
+    list.addEventListener('touchstart', function (event) {
+      lastY = event.touches[0].clientY;
+      clearTimeout(timer);
+    }, { passive: true });
+
+    list.addEventListener('touchmove', function (event) {
+      const y = event.touches[0].clientY;
+      const delta = lastY - y;
+      lastY = y;
+
+      if ((delta < 0 && atTop()) || (delta > 0 && atBottom())) {
+        event.preventDefault();
+        pull(-delta);
+      } else {
+        release();
+      }
+    }, { passive: false });
+
+    list.addEventListener('touchend', release);
+  })();
 </script>
 </body>
 </html>
