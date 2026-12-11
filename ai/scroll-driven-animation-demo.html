@@ -55,7 +55,14 @@
    * --scroll-pos 跟着滚动走，--scroll-delayed 用 transition 慢半拍追，
    * 两者相减就是当下的方向与速度 —— 显隐全部由这个差值算出来
    * =======================================================*/
-  @property --guard {
+  /* 两个进度变量都注册成 <number>：只有注册过的自定义属性才能插值、才能被 transition 追 */
+  @property --scroll-pos {
+    syntax: '<number>';
+    initial-value: 0;
+    inherits: true;
+  }
+
+  @property --scroll-delayed {
     syntax: '<number>';
     initial-value: 0;
     inherits: true;
@@ -67,10 +74,13 @@
     to   { --scroll-pos: 1000; }
   }
 
-  /* 200px 之前停在 0、之后停在 1，当"该不该出场"的闸门 */
-  @keyframes page-guard {
-    from { --guard: 0; }
-    to   { --guard: 1; }
+  /* 方向检测挂在根元素上：一次计算，整站任何元素继承这两个变量就能用 */
+  :root {
+    animation: page-track linear both;
+    animation-timeline: scroll(root block);
+    /* delayed 声明成跟随 pos，那 0.15s 的 transition 让它永远追不满，差值就是方向与速度 */
+    --scroll-delayed: var(--scroll-pos);
+    transition: --scroll-delayed .15s ease-out;
   }
 
   .to-top {
@@ -98,25 +108,20 @@
     line-height: 1;
     cursor: pointer;
 
-    /* 一条动画给进度，另一条只跑 200px → 240px，跑完就停在 1 当闸门 */
-    animation: page-track linear both, page-guard linear both;
-    animation-timeline: scroll(root block), scroll(root block);
-    animation-range: normal, 200px 240px;
+    /* 实时位置 - 延迟位置 = 方向与速度：正数向下、负数向上、0 是静止 */
+    --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
+    /* 放大后钳进 [-1, 1]：向下 = 1，向上 = -1，静止 = 0 */
+    --dir: clamp(-1, calc(var(--velocity) * 100), 1);
+    /* 只有向上滚的那一支能变成 1；向下滚和静止都是 0 —— 这就是"状态锁存" */
+    --up: max(0, calc(var(--dir) * -1));
+    /* 回到页面最顶部时强制收起，免得挡住首屏 */
+    --at-top: clamp(0, calc(5 - var(--scroll-pos)), 1);
+    --hide: max(var(--up), var(--at-top));
 
-    /* delayed 贴身跟着 pos，但那 0.15s 的 transition 让它永远追不满 */
-    --scroll-delayed: var(--scroll-pos);
-    transition:
-      --scroll-delayed .15s ease-out,
-      background-color .2s,
-      border-color .2s,
-      color .2s;
-
-    /* 差值为正 = 向下滚，放大成 0~1 的"让开程度"；向上滚是负数，被 clamp 吃掉 */
-    --away: clamp(0, calc((var(--scroll-pos) - var(--scroll-delayed)) * .05), 1);
-    --show: calc(var(--guard) * (1 - var(--away)));
-    opacity: var(--show);
-    /* 藏起来时顺带移出视口，免得透明按钮还在右下角挡点击 */
-    translate: 0 calc((1 - var(--show)) * 80px);
+    opacity: calc(1 - var(--hide));
+    translate: 0 calc(var(--hide) * 24px);
+    scale: calc(1 - var(--hide) * .1);
+    transition: background-color .2s, border-color .2s, color .2s;
   }
 
   .to-top:hover {
@@ -130,18 +135,6 @@
    * 列表自己的滚动进度驱动一个变量，另一个变量用弹簧曲线慢一拍地追，
    * 两者差多少就是此刻滚得有多快 —— 形变幅度全由这个速度差决定
    * =======================================================*/
-  @property --scroll-pos {
-    syntax: '<number>';
-    initial-value: 0;
-    inherits: true;
-  }
-
-  @property --scroll-delayed {
-    syntax: '<number>';
-    initial-value: 0;
-    inherits: true;
-  }
-
   /* 0 → 1000 只是个足够细的刻度，用来把速度差放大到好用的量级。
      只有 --scroll-pos 走动画：--scroll-delayed 一旦也被动画驱动，两者就同步了，差值为 0 */
   @keyframes jelly-track {
@@ -573,6 +566,7 @@
     .to-top {
       opacity: 1;
       translate: 0 0;
+      scale: 1;
     }
   }
 
@@ -587,10 +581,14 @@
 
     /* 没有时间轴就没有方向可言，按钮直接常驻 */
     .to-top {
-      animation: none;
       opacity: 1;
       translate: 0 0;
+      scale: 1;
       transition: background-color .2s, border-color .2s, color .2s;
+    }
+
+    :root {
+      animation: none;
     }
   }
 </style>
@@ -640,40 +638,42 @@
   <section class="block">
     <h2>二、滚动方向感应的返回顶部</h2>
     <p>
-      右下角那颗按钮就是本节的主角：往下滚它让开，往回滚立刻回来，停手 0.15s 后自己归位。
-      页首 200px 以内一律不出场。
+      右下角那颗按钮就是本节的主角：往下滚它浮现，稍微往回滚它立刻退场，松手又回到浮现状态。
+      回到页面最顶部时它一直藏着，不挡首屏。
     </p>
     <p>
       位置驱动的动画确实分不清方向 —— 同一个位置，向下滚和向上滚的进度完全一样。
       但可以派生出第二个值：<code>--scroll-pos</code> 跟着滚动实时走，<code>--scroll-delayed</code> 声明成
       <code>var(--scroll-pos)</code>，再挂一条极短的 <code>transition</code> 让它永远追不满。
-      两者相减就是当下的方向与速度：正数向下滚，负数向上滚，绝对值就是滚得多快 —— 把它喂给
-      <code>opacity</code> 和 <code>translate</code> 就够，一行 JS 都不用写；点击回顶仍交给 <code>scrollTo</code>。
+      两者相减就是当下的方向与速度：正数向下滚，负数向上滚，0 是静止。
+      把差值放大后钳进 <code>[-1, 1]</code>，再用 <code>max(0, 差值取反)</code> 取一支 —
+      向上滚得 -1 → 换成 1 隐藏，向下滚和静止都留在 0 显示。
+      于是"停下保持显示、向上一滚立刻收"这种状态锁存，一行 JS 都不用写。
     </p>
 
-    <pre class="snippet">@property --guard { syntax: '&lt;number&gt;'; initial-value: 0; inherits: true; }
+    <pre class="snippet">/* 方向检测挂在根元素上，整站继承这两个变量 */
+:root {
+  animation: page-track linear both;
+  animation-timeline: scroll(root block);
+  --scroll-delayed: var(--scroll-pos);
+  transition: --scroll-delayed .15s ease-out;   /* 追不满的那 0.15s 就是方向与速度 */
+}
+@keyframes page-track { from { --scroll-pos: 0; } to { --scroll-pos: 1000; } }
 
 .to-top {
   position: fixed;
   right: 24px;
   bottom: 28px;
 
-  /* 进度动画 + 只跑 200px → 240px 的闸门动画 */
-  animation: page-track linear both, page-guard linear both;
-  animation-timeline: scroll(root block), scroll(root block);
-  animation-range: normal, 200px 240px;
+  --velocity: calc(var(--scroll-pos) - var(--scroll-delayed));
+  --dir: clamp(-1, calc(var(--velocity) * 100), 1);   /* 向下 1、向上 -1、静止 0 */
+  --up: max(0, calc(var(--dir) * -1));                /* 只有向上滚能变成 1 */
+  --at-top: clamp(0, calc(5 - var(--scroll-pos)), 1); /* 页首 5 个刻度内强制收起 */
+  --hide: max(var(--up), var(--at-top));
 
-  /* 追不满的那 0.15s 就是方向与速度的来源 */
-  --scroll-delayed: var(--scroll-pos);
-  transition: --scroll-delayed .15s ease-out;
-
-  --away: clamp(0, calc((var(--scroll-pos) - var(--scroll-delayed)) * .05), 1);
-  --show: calc(var(--guard) * (1 - var(--away)));
-  opacity: var(--show);
-  translate: 0 calc((1 - var(--show)) * 80px);  /* 藏起来时移出视口，不挡点击 */
-}
-@keyframes page-track { from { --scroll-pos: 0; } to { --scroll-pos: 1000; } }
-@keyframes page-guard { from { --guard: 0; } to { --guard: 1; } }</pre>
+  opacity: calc(1 - var(--hide));
+  translate: 0 calc(var(--hide) * 24px);
+}</pre>
 
   </section>
 
