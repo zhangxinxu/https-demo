@@ -120,15 +120,9 @@
 
     /* 由 --hide 决定淡出与下沉，位移和透明度各自带缓动，切换时才有进出场 */
     opacity: calc(1 - var(--hide));
-    translate: 0 calc(var(--hide) * 24px);
+    translate: 0 calc(var(--hide) * 16px);
     scale: calc(1 - var(--hide) * .1);
-    transition:
-      opacity .25s ease,
-      translate .3s cubic-bezier(.22, 1, .36, 1),
-      scale .3s cubic-bezier(.22, 1, .36, 1),
-      background-color .2s,
-      border-color .2s,
-      color .2s;
+    transition: .2s;
   }
 
   .to-top:hover {
