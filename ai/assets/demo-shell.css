@@ -223,25 +223,65 @@ code {
   overflow-x: auto;
 }
 
-/* 窄屏上字可以留着，按钮本身不占太多横向空间 */
-@media (max-width: 480px) {
-  .back-home {
-    padding: 6px 11px 6px 9px;
-    font-size: 12px;
-    z-index: 1;
-  }
-}
-
+/* ---------- 六、窄屏（移动端）公用调整 ---------- */
+/*
+ * 各演示页原先各自在媒体查询里调 body / .block 的内边距，
+ * 断点散在 480/560/640，数值 32~40px 与 56~72px 也各不相同。
+ * 这里统一收成一份，页面里不再重复写：
+ * - 上内边距给下面固定的 h1 顶栏（48px 行高 + 1px 边线）让位，再留 11px 呼吸；
+ * - 左右统一收到 14px；
+ * - 卡片 .block 的内边距同步收紧。
+ */
 @media (max-width: 860px) {
+  body {
+    padding: 60px 14px 72px;
+  }
+
+  .back-home {
+    display: block;
+    padding: 0;
+    font-size: 0;
+    z-index: 91;
+    border: none;
+    box-shadow: none;
+    height: 48px;
+    width: 48px;
+    top: 0;
+    left: 0;
+    border-radius: 0;
+    
+    &::before {
+      display: block;
+      width: 16px;
+      height: 16px;
+      margin: 16px;
+    }
+  }
+
+  .block {
+    padding: 18px 16px;
+  }
+
+  /* 顶栏固定后锚点定位要多让出它的高度，否则 h2 会钻到栏底下面 */
+  .block > h2 {
+    scroll-margin-top: 60px;
+  }
+
+  /* 标题变成顶部固定栏：居中、白底、下边线 */
   h1 {
-    text-align: center;
     position: fixed;
     inset-inline: 0;
     top: 0;
-    background-color: #fff;
     margin: 0;
     border-bottom: 1px solid var(--line);
+    background-color: #fff;
     line-height: 48px;
     font-size: 18px;
+    text-align: center;
+    padding-inline: 48px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    z-index: 90;
   }
 }

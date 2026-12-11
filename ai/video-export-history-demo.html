@@ -29,9 +29,11 @@
 
   header { margin-bottom: 26px; }
 
-  /* 标题行高收紧一点 */
-  h1 {
-    line-height: 1.35;
+  /* 标题行高收紧一点：窄屏下 h1 是公用外壳里的顶部固定栏，行高由外壳定，这里只管宽屏 */
+  @media (min-width: 861px) {
+    h1 {
+      line-height: 1.35;
+    }
   }
 
   .card {
@@ -265,8 +267,6 @@
   .tip b { color: var(--text); }
 
   @media (max-width: 560px) {
-    body { padding: 40px 14px 64px; }
-
     .card { padding: 14px; }
 
     .btn { padding: 0 12px; font-size: 13px; }
