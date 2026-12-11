@@ -381,7 +381,7 @@
     /* 不溢出时就是 display: none，连排版空间都不留 */
     display: var(--more-display);
     appearance: none;
-    margin-left: auto;
+    margin: auto;
     padding: 3px 11px;
     border: 0;
     border-radius: 999px;
@@ -396,11 +396,11 @@
   }
 
   .clamp-switch::before {
-    content: "更多";
+    content: "更多 ↓";
   }
 
   .clamp-switch:checked::before {
-    content: "收起";
+    content: "收起 ↑";
   }
 
   .clamp-switch:hover {
@@ -413,15 +413,16 @@
   }
 
   .clamp-box {
-    /* 3 行：行高 1.8 × 13.5px × 3 = 5.4em */
-    max-height: 5.4em;
+    display: grid;
+    /* 折叠：max 写了 0fr，但比下限小，会被 5.4em 顶住，实际就是 3 行 */
+    grid-template-rows: minmax(5.4em, 0fr);
     /* 只裁不滚：overflow: hidden 依旧是滚动容器，scroll range 照样存在 */
     overflow: hidden;
     scrollbar-width: none;
     font-size: 14px;
     line-height: 1.8;
-    /* 展开高度是响应式的，收起时从它降回 3 行 */
-    transition: max-height .4s var(--ease);
+    /* 两端结构相同、下限相同，只有上限在 0fr → 1fr 之间插值 */
+    transition: grid-template-rows .4s var(--ease);
 
     /* 容器自己的纵向滚动，就是这条动画的时间轴 */
     scroll-timeline: --clamp block;
@@ -433,6 +434,11 @@
 
     animation: clamp-fade linear both;
     animation-timeline: --clamp;
+  }
+
+  /* 行内容允许被压回 3 行以内，否则 auto 最小尺寸会把行顶开 */
+  .clamp-inner {
+    min-height: 0;
   }
 
   .clamp-box::-webkit-scrollbar { display: none; }
@@ -482,9 +488,8 @@
 
   /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选 */
   .clamp:has(.clamp-switch:checked) .clamp-box {
-    /* 360px 时放 400px，860px 及以上放 200px，中间按斜率 .4 线性收窄：
-       500px 的宽度差正好摊掉 200px 的高度差 */
-    max-height: clamp(200px, calc(400px - (min(100vw, 860px) - 360px) * .4), 400px);
+    /* 展开：上限变成 1fr，行高吃满内容高度 */
+    grid-template-rows: minmax(5.4em, 1fr);
   }
 
   /* 展开后不再溢出、时间轴失活，把按钮直接亮出来负责「收起」 */
@@ -880,42 +885,47 @@ toTop.classList.toggle('is-shown', delta > 0 && scrollY > 200);</pre>
     <h2>五、自动感知溢出的折叠提示</h2>
     <div class="clamp">
       <div class="clamp-box">
-        下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，
-        底部才出现渐隐遮罩、内容下方才亮出「更多」，内容没超就什么都不显示。
-        判据不用 JS，全交给容器自身的时间轴。
+        <div class="clamp-inner">
+          下面最多显示 3 行，多出来的内容被 <code>overflow: hidden</code> 直接裁掉；只有真溢出时，
+          底部才出现渐隐遮罩、内容下方才亮出「更多」，内容没超就什么都不显示。
+          判据不用 JS，全交给容器自身的时间轴。
+        </div>
       </div>
       <input class="clamp-switch" type="checkbox" id="cs1" aria-label="展开或收起更多内容">
     </div>
 
     <div class="clamp">
       <div class="clamp-box">
-        <ul class="clamp-list">
-          <li>容器高度卡在 3 行，<code>overflow: hidden</code> 把多出来的内容裁掉。</li>
-          <li>裁切不等于失去滚动能力：它仍然是滚动容器，scroll range 还在。</li>
-          <li><code>scroll-timeline</code> 就把这段用不上的滚动范围登记成时间轴。</li>
-          <li>遮罩是 <code>mask-image</code> 里的一段渐变，长度由 <code>--clamp-fade</code> 控制。</li>
-          <li>没溢出时 scroll range 为 0，时间轴 inactive，动画根本不生效。</li>
-          <li>所以基础值必须是 <code>0px</code>，也就是"什么都没接管"的样子。</li>
-          <li>时间轴一激活就停在 <code>0%</code>：渐变拉到 <code>26px</code>，底部出现渐隐。</li>
-          <li>点「更多」是纯 CSS 展开，放开高度后时间轴自动失活，按钮换成「收起」。</li>
-        </ul>
+        <div class="clamp-inner">
+          <ul class="clamp-list">
+            <li>容器高度卡在 3 行，<code>overflow: hidden</code> 把多出来的内容裁掉。</li>
+            <li>裁切不等于失去滚动能力：它仍然是滚动容器，scroll range 还在。</li>
+            <li><code>scroll-timeline</code> 就把这段用不上的滚动范围登记成时间轴。</li>
+            <li>遮罩是 <code>mask-image</code> 里的一段渐变，长度由 <code>--clamp-fade</code> 控制。</li>
+            <li>没溢出时 scroll range 为 0，时间轴 inactive，动画根本不生效。</li>
+            <li>所以基础值必须是 <code>0px</code>，也就是"什么都没接管"的样子。</li>
+            <li>时间轴一激活就停在 <code>0%</code>：渐变拉到 <code>26px</code>，底部出现渐隐。</li>
+            <li>点「更多」放开高度后时间轴自动失活，按钮换成「收起」。</li>
+          </ul>
+        </div>
       </div>
       <input class="clamp-switch" type="checkbox" id="clampSwitch" aria-label="展开或收起更多内容">
     </div>
 
     <pre class="snippet">.clamp-box {
-  max-height: 5.4rem;           /* 3 行 */
+  display: grid;
+  grid-template-rows: minmax(5.4em, 0fr);  /* 上限被下限顶住 ⇒ 正好 3 行 */
   overflow: hidden;             /* 只裁不滚，但 scroll range 还在 */
-  transition: max-height .4s var(--ease);
+  transition: grid-template-rows .4s var(--ease);
   scroll-timeline: --clamp block;
   --clamp-fade: 0px;            /* 基础态：不遮 */
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
   animation: clamp-fade linear both;
   animation-timeline: --clamp;  /* 时间轴 = 容器自身的滚动范围 */
 }
-/* 展开：窄屏放得更高，860px 以上封顶 200px */
+.clamp-inner { min-height: 0; }            /* 允许行内容被压回去 */
 .clamp:has(.clamp-switch:checked) .clamp-box {
-  max-height: clamp(200px, calc(400px - (min(100vw, 860px) - 360px) * .4), 400px);
+  grid-template-rows: minmax(5.4em, 1fr);  /* 上限换成 1fr ⇒ 内容高度 */
 }
 @keyframes clamp-fade {
   0%   { --clamp-fade: 26px; }  /* 溢出时停在这一帧：底部渐隐 */
