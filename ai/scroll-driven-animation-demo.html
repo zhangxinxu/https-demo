@@ -125,6 +125,12 @@
     transition: .2s;
   }
 
+  .to-top svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+
   .to-top:hover {
     background: var(--brand);
     border-color: transparent;
@@ -1042,7 +1048,11 @@
 </main>
 
 <!-- 滚动方向感应的返回顶部：下滑让开，上滑回来，方向判断全在 CSS 里 -->
-<a class="to-top" id="to-top" href="#top" aria-label="返回顶部">↑</a>
+<a class="to-top" id="to-top" href="#top" aria-label="返回顶部">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </svg>
+</a>
 
 <script>
   /* 二、返回顶部的点击，方向判断由 CSS 里的两个进度变量完成 */
