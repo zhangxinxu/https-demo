@@ -662,8 +662,8 @@
       离开页首之后，方向判断一行 JS 都不用写；点击回顶仍旧交给 <code>scrollTo</code>。
     </p>
 
-    <pre class="snippet">/* 方向检测挂在根元素上，变量用 --page-* 单独命名，避开列表自己的 --scroll-* */
-@property --page-pos {     /* 注册之后才能插值，下面的 transition 才追得动 */
+    <pre class="snippet">/* 方向检测挂在根元素上，变量用 --page-* 单独命名 */
+@property --page-pos {     /* 注册之后才能插值 */
   syntax: '<number>';
   initial-value: 0;
   inherits: true;
