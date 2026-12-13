@@ -138,96 +138,142 @@
   }
 
   /* =========================================================
-   * 三、滚到边缘会弹的果冻列表
-   * 滚动时间轴在边缘拿不到"继续拽"的位移，越界量由 JS 写进 --stretch，
-   * 阻尼形变和松手回弹全部交给 CSS
+   * 三、Apple 风格的居中聚焦歌单
+   * 每张卡片自带一条 view timeline：0% 是卡片刚露出底边，
+   * 100% 是卡片刚要钻出顶边，50% 恰好是卡片中心压住列表中线。
+   * 放大、变清晰都挂在这条时间轴上，一行 JS 都不用写
    * =======================================================*/
-  @property --stretch {
-    syntax: '<number>';
-    inherits: true;
-    initial-value: 0;
-  }
-
-  .jelly-frame {
+  .focus-frame {
     max-width: 460px;
     margin: 0 auto;
     overflow: hidden;
     border: 1px solid var(--line);
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+    border-radius: 18px;
+    background:
+      radial-gradient(120% 70% at 50% 0%, #eaf1ff, transparent 72%),
+      linear-gradient(180deg, #fbfcff, #f1f4fa);
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, .05),
+      0 20px 44px -34px rgba(16, 24, 40, .5);
   }
 
-  .jelly-list {
+  .focus-list {
     height: 340px;
     box-sizing: border-box;
-    padding: 14px;
+    /* 上下各留 (340 - 卡片高 68) / 2：首尾两张也能滚到中线上 */
+    padding: 136px 12px;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* 聚焦列表不需要滚动条抢注意力 */
+    scrollbar-width: none;
   }
 
-  .jelly-inner {
-    /* JS 只写 [-1, 1]：正 = 触顶继续往上拽，负 = 触底继续往下拽 */
-    will-change: transform;
-    transform: translateY(calc(var(--stretch) * 24px));
-    /* 松手写回 0 时用这条带过冲的曲线回弹 */
-    transition: --stretch .5s cubic-bezier(.2, 1.35, .3, 1);
+  .focus-list::-webkit-scrollbar {
+    display: none;
   }
 
-  /* 拖拽中切短过渡，让形变跟手 */
-  .jelly-inner.is-pulling {
-    transition-duration: .08s;
-    transition-timing-function: linear;
+  .focus-list:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
   }
 
-  .jelly-list::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .jelly-list::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: var(--line);
-  }
-
-  .jelly-card {
+  /* 每张卡片自己就是时间轴的宿主，动画再引用自己的那条 */
+  .focus-card {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 10px;
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: linear-gradient(180deg, #fff, #fafbfd);
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+    margin-bottom: 8px;
+    padding: 12px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, .05),
+      0 12px 22px -18px rgba(16, 24, 40, .45);
+
+    view-timeline: --focus block;
+    animation: center-focus linear both;
+    animation-timeline: --focus;
+    /* 两段都走这条缓动：中线附近是平顶，靠近边缘收得更快 */
+    animation-timing-function: cubic-bezier(.5, 0, .5, 1);
   }
 
-  .jelly-card:last-child {
+  .focus-card:last-child {
     margin-bottom: 0;
   }
 
-  .jelly-num {
+  /* 擦边时缩小、发虚，滚到正中才恢复原大与实体 */
+  @keyframes center-focus {
+    0%, 100% {
+      scale: .84;
+      opacity: .28;
+    }
+
+    50% {
+      scale: 1;
+      opacity: 1;
+    }
+  }
+
+  .focus-cover {
     flex: none;
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: var(--brand-soft);
-    color: var(--brand);
-    font-size: 12.5px;
-    font-weight: 700;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #6ea8ff, #9b7bff);
+    color: #fff;
+    font-size: 17px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
   }
 
-  .jelly-info h3 {
-    margin: 0 0 3px;
-    font-size: 13px;
+  .focus-cover::before {
+    content: "♪";
+  }
+
+  /* 四种封面配色循环，纯装饰不用图 */
+  .focus-card:nth-child(4n + 2) .focus-cover {
+    background: linear-gradient(135deg, #ffa06e, #ff6e9c);
+  }
+
+  .focus-card:nth-child(4n + 3) .focus-cover {
+    background: linear-gradient(135deg, #45d6a5, #3fb0ff);
+  }
+
+  .focus-card:nth-child(4n + 4) .focus-cover {
+    background: linear-gradient(135deg, #ffd166, #ff8a5c);
+  }
+
+  .focus-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .focus-meta h3 {
+    margin: 0 0 2px;
+    overflow: hidden;
     color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.45;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
-  .jelly-info p {
+  .focus-meta p {
     margin: 0;
+    overflow: hidden;
     color: var(--text-3);
-    font-size: 12.5px;
-    line-height: 1.6;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .focus-time {
+    flex: none;
+    color: var(--text-3);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
   }
 
   /* =========================================================
@@ -567,6 +613,11 @@
       translate: 0 0;
       scale: 1;
     }
+
+    /* 卡片的时间轴读不到时别停在收尾帧：整份动画撤掉，回到正常尺寸与不透明 */
+    :where(html:not(.scroll-timeline-polyfilled)) .focus-card {
+      animation: none;
+    }
   }
 
   /* 该 polyfill 不实现 timeline-scope：父级 .clamp 取不到子级的时间轴，
@@ -593,11 +644,10 @@
     }
   }
 
-  /* 形变容易引起不适，整组果冻效果直接关掉，列表照常能滚 */
+  /* 缩放容易引起不适，聚焦效果直接关掉，歌单照常能滚 */
   @media (prefers-reduced-motion: reduce) {
-    .jelly-inner {
-      transition: none;
-      transform: none;
+    .focus-card {
+      animation: none;
     }
 
     /* 没有时间轴就没有方向可言，按钮直接常驻 */
@@ -713,97 +763,108 @@
 
   </section>
 
-  <!-- ========== 三、果冻列表 ========== -->
+  <!-- ========== 三、居中聚焦歌单 ========== -->
   <section class="block">
-    <h2>三、滚到上下边缘会弹的果冻列表</h2>
+    <h2>三、Apple 风格的居中聚焦歌单</h2>
     <p>
-      下面这个列表滚到顶或底时还能继续拽一下，越拽阻力越大，松手会弹回原位。滚动时间轴在边缘拿不到"继续拽"的位移，
-      所以这里只让 JS 算出越界量，阻尼形变与回弹仍然全由 CSS 完成。
+      滚到哪首，哪首就在列表中线附近放大、变清晰；越靠近上下两端的卡片越小、越透明。
+      整套效果由每张卡片自己的一条 <code>view()</code> 时间轴完成，<b>0 行 JS</b>。
     </p>
 
-    <div class="jelly-frame">
-      <div class="jelly-list" tabindex="0" aria-label="果冻弹性列表演示">
-       <div class="jelly-inner">
-        <div class="jelly-card">
-          <span class="jelly-num">01</span>
-          <div class="jelly-info">
-            <h3>边缘才需要这一层</h3>
-            <p>滚动时间轴只在 <code>scrollTop</code> 真变化时推进；到顶或到底再拽它也不会变，越界量只能由 JS 补。</p>
+    <div class="focus-frame">
+      <div class="focus-list" tabindex="0" aria-label="居中聚焦歌单演示">
+        <div class="focus-card">
+          <span class="focus-cover" aria-hidden="true"></span>
+          <div class="focus-meta">
+            <h3>晴天</h3>
+            <p>周杰伦 · 叶惠美</p>
           </div>
+          <span class="focus-time">4:29</span>
         </div>
-        <div class="jelly-card">
-          <span class="jelly-num">02</span>
-          <div class="jelly-info">
-            <h3>阻尼不是线性</h3>
-            <p>越界像素经 <code>1 - e^(-d/90)</code> 压到 <code>[0,1]</code>，越拉越难，不会一把拉飞。</p>
+        <div class="focus-card">
+          <span class="focus-cover" aria-hidden="true"></span>
+          <div class="focus-meta">
+            <h3>起风了</h3>
+            <p>买辣椒也用券 · 起风了</p>
           </div>
+          <span class="focus-time">5:26</span>
         </div>
-        <div class="jelly-card">
-          <span class="jelly-num">03</span>
-          <div class="jelly-info">
-            <h3>正负就是方向</h3>
-            <p>触顶继续往上为正、触底继续往下为负，<code>--stretch</code> 的符号直接决定拽向哪边。</p>
+        <div class="focus-card">
+          <span class="focus-cover" aria-hidden="true"></span>
+          <div class="focus-meta">
+            <h3>平凡之路</h3>
+            <p>朴树 · 猎户星座</p>
           </div>
+          <span class="focus-time">5:03</span>
         </div>
-        <div class="jelly-card">
-          <span class="jelly-num">04</span>
-          <div class="jelly-info">
-            <h3>translateY 负责跟手</h3>
-            <p>内容沿滚动轴位移最多 <code>24px</code>，这就是橡皮筋感的全部。</p>
+        <div class="focus-card">
+          <span class="focus-cover" aria-hidden="true"></span>
+          <div class="focus-meta">
+            <h3>光年之外</h3>
+            <p>邓紫棋 · 光年之外</p>
           </div>
+          <span class="focus-time">3:55</span>
         </div>
-        <div class="jelly-card">
-          <span class="jelly-num">05</span>
-          <div class="jelly-info">
-            <h3>只做垂直位移</h3>
-            <p><code>transform</code> 里只有 <code>translateY</code>，最多 <code>24px</code>，方向就是滚动轴。</p>
+        <div class="focus-card">
+          <span class="focus-cover" aria-hidden="true"></span>
+          <div class="focus-meta">
+            <h3>夜空中最亮的星</h3>
+            <p>逃跑计划 · 世界</p>
           </div>
+          <span class="focus-time">4:12</span>
         </div>
-        <div class="jelly-card">
-          <span class="jelly-num">06</span>
-          <div class="jelly-info">
-            <h3>没有缩放和斜切</h3>
-            <p>横向收窄和 <code>skewY</code> 都拿掉了，文字不歪、不变形，只是整体上下弹动。</p>
+        <div class="focus-card">
+          <span class="focus-cover" aria-hidden="true"></span>
+          <div class="focus-meta">
+            <h3>漠河舞厅</h3>
+            <p>柳爽 · 漠河舞厅</p>
           </div>
+          <span class="focus-time">4:37</span>
         </div>
-        <div class="jelly-card">
-          <span class="jelly-num">07</span>
-          <div class="jelly-info">
-            <h3>回弹交给 transition</h3>
-            <p>松手把 <code>--stretch</code> 写回 0，带过冲的 <code>cubic-bezier</code> 让它弹一下再停。</p>
+        <div class="focus-card">
+          <span class="focus-cover" aria-hidden="true"></span>
+          <div class="focus-meta">
+            <h3>后来</h3>
+            <p>刘若英 · 我等你</p>
           </div>
+          <span class="focus-time">5:41</span>
         </div>
-        <div class="jelly-card">
-          <span class="jelly-num">08</span>
-          <div class="jelly-info">
-            <h3>减少动效时整体关掉</h3>
-            <p><code>prefers-reduced-motion</code> 下脚本不绑定，列表照常能滚。</p>
+        <div class="focus-card">
+          <span class="focus-cover" aria-hidden="true"></span>
+          <div class="focus-meta">
+            <h3>一路向北</h3>
+            <p>周杰伦 · 十一月的萧邦</p>
           </div>
+          <span class="focus-time">4:51</span>
         </div>
-       </div>
       </div>
     </div>
 
-    <pre class="snippet">@property --stretch { syntax: '<number>'; inherits: true; initial-value: 0; }
-
-.jelly-inner {
-  transform: translateY(calc(var(--stretch) * 24px));
-  transition: --stretch .5s cubic-bezier(.2, 1.35, .3, 1);
-}
-.jelly-inner.is-pulling {
-  transition-duration: .08s;            /* 拖拽中跟手 */
-  transition-timing-function: linear;
+    <pre class="snippet">.focus-card {
+  view-timeline: --focus block;      /* 每张卡片自己一条时间轴 */
+  animation: center-focus linear both;
+  animation-timeline: --focus;
+  animation-timing-function: cubic-bezier(.5, 0, .5, 1);
 }
 
-/* JS 只做一件事：到边缘后把「继续拽」的像素压成 [-1, 1] */
-const damped = 1 - Math.exp(-distance / 90);
-inner.style.setProperty('--stretch', sign * damped);
-/* 松手：inner.classList.remove('is-pulling'); --stretch = 0 */</pre>
+/* cover 范围：0% 刚露出底边，50% 压住中线，100% 刚要钻出顶边 */
+@keyframes center-focus {
+  0%, 100% { scale: .84; opacity: .28; }
+  50%      { scale: 1;   opacity: 1;   }
+}
+
+.focus-list {
+  /* 上下各留 (列表高 - 卡片高) / 2，首尾两张才滚得到中线 */
+  padding: 136px 12px;
+}</pre>
 
     <p class="hint">
-      <code>--stretch</code> 注册成 <code>&lt;number&gt;</code> 之后才能被 <code>transition</code> 插值。拖拽中切到 0.08s 线性过渡跟手，
-      松手恢复 0.5s 的过冲曲线，自然就上下弹回。整个 <code>transform</code> 只有 <code>translateY</code>，
-      没有横向缩放和斜切，文字不变形。
+      时间轴挂在卡片自己身上：<code>cover</code> 范围从卡片露出列表底边开始，到卡片钻出顶边结束，
+      这个区间里 <code>50%</code> 正好是卡片中心与列表中线重合的那一刻，所以「最清楚的瞬间」永远是中点，
+      不需要 JS 去测任何位置。列表上下各留 <code>136px</code>（<code>(340 - 68) / 2</code>），
+      第一张和最后一张才不会永远停在小尺寸上；两段插值都走同一条 <code>cubic-bezier(.5, 0, .5, 1)</code>，
+      中线附近是平顶、靠近边缘收得更快，才有苹果那种「到位才亮」的手感。
+      读不到滚动时间轴时整份动画会被撤掉，歌单退回静态列表。
     </p>
   </section>
 
@@ -1065,80 +1126,6 @@ inner.style.setProperty('--stretch', sign * damped);
       console.warn('scroll-timeline polyfill 加载失败，保留静态降级：', error);
     }
   }
-
-  /* =========================================================
-   * 案例三：边缘阻尼回弹
-   * JS 只把"继续拽"的像素压成 [-1, 1] 写进 --stretch，
-   * 形变与回弹都在 CSS 里完成
-   * =======================================================*/
-  (function jellyEdges() {
-    const list = document.querySelector('.jelly-list');
-    const inner = document.querySelector('.jelly-inner');
-
-    if (!list || !inner || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    let raw = 0;
-    let timer = 0;
-
-    function write(value) {
-      inner.style.setProperty('--stretch', value.toFixed(4));
-    }
-
-    function release() {
-      inner.classList.remove('is-pulling');
-      raw = 0;
-      write(0);
-    }
-
-    /* delta 是继续越界的像素：负 = 触顶往上拽，正 = 触底往下拽 */
-    function pull(delta) {
-      inner.classList.add('is-pulling');
-      raw += delta;
-      const sign = raw < 0 ? -1 : 1;
-      const damped = 1 - Math.exp(-Math.abs(raw) / 90);
-      write(sign * damped);
-
-      clearTimeout(timer);
-      timer = setTimeout(release, 140);
-    }
-
-    const atTop = () => list.scrollTop <= 0;
-    const atBottom = () => list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
-
-    list.addEventListener('wheel', function (event) {
-      /* Firefox 可能是按行计的 deltaMode */
-      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
-
-      if ((delta < 0 && atTop()) || (delta > 0 && atBottom())) {
-        event.preventDefault();
-        pull(-delta);
-      } else {
-        release();
-      }
-    }, { passive: false });
-
-    let lastY = 0;
-
-    list.addEventListener('touchstart', function (event) {
-      lastY = event.touches[0].clientY;
-      clearTimeout(timer);
-    }, { passive: true });
-
-    list.addEventListener('touchmove', function (event) {
-      const y = event.touches[0].clientY;
-      const delta = lastY - y;
-      lastY = y;
-
-      if ((delta < 0 && atTop()) || (delta > 0 && atBottom())) {
-        event.preventDefault();
-        pull(-delta);
-      } else {
-        release();
-      }
-    }, { passive: false });
-
-    list.addEventListener('touchend', release);
-  })();
 </script>
 </body>
 </html>
