@@ -45,17 +45,21 @@
     background: linear-gradient(180deg, #fbfdff, #f1f6ff);
   }
 
+  /* a 和 button 共用：这个按钮在案例 02 里是个真的 <button> */
   .btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     padding: 11px 22px;
+    border: 0;
     border-radius: 999px;
     background: var(--brand);
     color: #fff;
+    font: inherit;
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
+    cursor: pointer;
     box-shadow: 0 10px 24px -14px rgba(22, 119, 255, .85);
     transition: background-color .2s var(--ease), translate .2s var(--ease);
   }
@@ -68,34 +72,165 @@
   }
 
   /* =========================================================
-   * 三、案例 02：分屏展示（留空）
+   * 三、案例 02：分屏展示
+   * 整屏一屏一条，收进铺满视口的 <dialog> 里，
+   * 免得这个必须全屏的效果把页面上其他案例挤变形
    * =======================================================*/
-  .pending {
+  .split {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100vh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #000;
+    color: #fff;
+    overflow: hidden;
+    opacity: 0;
+    /* 进出场：display / overlay 走 allow-discrete，关闭时也能先淡出 */
+    transition:
+      opacity .25s var(--ease),
+      display .25s allow-discrete,
+      overlay .25s allow-discrete;
+  }
+
+  .split[open] {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .split[open] {
+      opacity: 0;
+    }
+  }
+
+  .split::backdrop {
+    background: rgba(0, 0, 0, .7);
+  }
+
+  /* 分屏铺满视口后，底下那页不该还能滚 */
+  body:has(.split[open]) {
+    overflow: hidden;
+  }
+
+  .split-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
     display: grid;
     place-items: center;
-    gap: 6px;
-    padding: 36px 22px;
-    border: 1px dashed #cfd7ea;
-    border-radius: 12px;
-    background: #fbfcff;
-    text-align: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(255, 255, 255, .28);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .35);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color .2s, border-color .2s;
   }
 
-  .pending-tag {
-    padding: 2px 9px;
-    border-radius: 999px;
-    background: #fff4e5;
-    color: #b25e00;
-    font-size: 11.5px;
-    font-weight: 600;
+  .split-close:hover {
+    background: rgba(255, 255, 255, .18);
+    border-color: rgba(255, 255, 255, .5);
   }
 
-  .pending p {
+  /* 纵向滚动容器：一屏一个吸附点 */
+  .split-feed {
+    position: relative;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+    scroll-behavior: smooth;
+    scroll-snap-type: y mandatory;
+  }
+
+  .split-feed::-webkit-scrollbar {
+    display: none;
+  }
+
+  .split-item {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* 播放器铺满一屏，B 站自己在外框留黑边 */
+  .split-frame {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  /* 底部渐变托住标题；这一条留在文档里，从这儿起手滚轮/手指不会被 iframe 吃掉 */
+  .split-item::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 180px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, .78));
+  }
+
+  .split-title {
+    position: absolute;
+    left: 18px;
+    right: 96px;
+    bottom: 26px;
+    z-index: 2;
     margin: 0;
-    max-width: 420px;
-    color: var(--text-3);
-    font-size: 12.5px;
-    line-height: 1.8;
+    font-size: 14px;
+    line-height: 1.5;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+    user-select: none;
+  }
+
+  /* 右侧那排是假的：pointer-events 一关，谁都点不到 */
+  .split-side {
+    position: absolute;
+    right: 14px;
+    bottom: 96px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    pointer-events: none;
+  }
+
+  .fake-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: #fff;
+  }
+
+  .fake-btn svg {
+    width: 26px;
+    height: 26px;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .55));
+  }
+
+  .fake-btn em {
+    font-size: 11px;
+    font-style: normal;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
   }
 
   /* =========================================================
@@ -550,7 +685,65 @@
   }
 
   /* =========================================================
-   * 七、窄屏调整
+   * 七、全页小结
+   * 收尾那一块刻意和五个案例拉开差别：淡蓝底、能点回各个案例，
+   * 免得又被当成「案例 06」
+   * =======================================================*/
+  .block--summary {
+    border: 1px solid #d9e6fb;
+    background: linear-gradient(180deg, #f7fbff, #fff);
+  }
+
+  .block--summary a {
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .block--summary a:hover {
+    text-decoration: underline;
+  }
+
+  .sum-list {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 4px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sum-list li {
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: #f5f8fd;
+    color: var(--text-2);
+    font-size: 12.5px;
+    line-height: 1.85;
+  }
+
+  .sum-list a {
+    margin-right: 6px;
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .sum-list a:hover {
+    text-decoration: underline;
+  }
+
+  .sum-list code {
+    margin-right: 2px;
+  }
+
+  /* 从小结点回案例时，给固定顶栏让出位置 */
+  .block[id] {
+    scroll-margin-top: 26px;
+  }
+
+  /* =========================================================
+   * 八、窄屏调整
    * =======================================================*/
   @media (max-width: 860px) {
     .jump {
@@ -568,6 +761,10 @@
     .swipe-delete {
       flex-basis: 76px;
     }
+
+    .block[id] {
+      scroll-margin-top: 60px;
+    }
   }
 </style>
 </head>
@@ -580,12 +777,12 @@
     <p class="lead">
       <code>scroll-snap-type</code> 把「滚动停在哪儿」交回给 CSS：容器声明吸附的轴向与强度，
       子项声明自己的吸附边缘，松手后浏览器自己挑最近的位置停稳，不用监听 <code>scroll</code> 去算索引、写 <code>translate</code>。
-      这一页收罗几个日常最常撞见的用法——横向轮播、侧滑删除、聊天吸底，最后一个还顺手演示了滚动吸附与滚动驱动动画的配合。
+      这一页收罗几个日常最常撞见的用法——横向轮播、整屏分屏、侧滑删除、聊天吸底，最后一个还顺手演示了滚动吸附与滚动驱动动画的配合。
     </p>
   </header>
 
   <!-- ================= 01 横向轮播图 ================= -->
-  <section class="block">
+  <section class="block" id="case-01">
     <h2><span class="tag">01</span>横向轮播图</h2>
     <p>
       轮播图的本体就是一个 <code>overflow-x: auto</code> 的容器：每张卡片 <code>scroll-snap-align: center</code>，
@@ -603,24 +800,27 @@
   </section>
 
   <!-- ================= 02 分屏展示 ================= -->
-  <section class="block">
+  <section class="block" id="case-02">
     <h2><span class="tag">02</span>分屏展示</h2>
     <p>
-      整屏一屏一屏吸附翻页的效果：<code>scroll-snap-type: y mandatory</code> 配每屏 <code>scroll-snap-align: start</code>，
-      松手就落在下一屏，滑屏播放的顺滑感全靠吸附点对齐。
+      一屏一条视频、整屏吸附翻页：容器 <code>scroll-snap-type: y mandatory</code>，每屏 <code>scroll-snap-align: start</code> 配
+      <code>scroll-snap-stop: always</code>，首尾各克隆一项做无限循环。它必须占满视口，所以收进一个全屏 <code>&lt;dialog&gt;</code> 里，
+      不把本页其他案例挤变形。
     </p>
 
-    <div class="pending">
-      <span class="pending-tag">留空待补</span>
-      <p>
-        这个案例牵扯的细节比较多（视口高度与 100vh、移动端地址栏收缩、滚动进度和播放状态联动），
-        先占个位置，等专门的需求下来再实现。
-      </p>
+    <div class="jump">
+      <button class="btn" type="button" id="open-split">进入分屏展示<span aria-hidden="true">→</span></button>
     </div>
+
+    <p class="hint">
+      里面每条都是一屏一个 B 站播放器 iframe，右侧点赞、评论、收藏是假的（<code>pointer-events: none</code>，点不到）。
+      滚到首尾的克隆项后，脚本在滚动停稳时把 <code>scrollTop</code> 无动画地换到另一端——两端内容同源，看不出跳。
+      打开时用 <code>body:has(.split[open]) &#123; overflow: hidden &#125;</code> 锁住页面滚动，退出按 ESC 或右上角按钮。
+    </p>
   </section>
 
   <!-- ================= 03 侧滑删除 ================= -->
-  <section class="block">
+  <section class="block" id="case-03">
     <h2><span class="tag">03</span>侧滑删除</h2>
     <p>
       每一行自己就是一个横向滚动容器：内容占满一屏，红色删除按钮排在它右边。
@@ -701,7 +901,7 @@
   </section>
 
   <!-- ================= 04 新消息自动底部吸附 ================= -->
-  <section class="block">
+  <section class="block" id="case-04">
     <h2><span class="tag">04</span>新消息自动底部吸附</h2>
     <p>
       容器用 <code>y proximity</code> 而不是 <code>mandatory</code>：往上翻历史记录时离底部太远，邻近吸附根本不搭理你；
@@ -742,7 +942,7 @@
   </section>
 
   <!-- ================= 05 滑动式选项卡 ================= -->
-  <section class="block">
+  <section class="block" id="case-05">
     <h2><span class="tag">05</span>滑动式选项卡</h2>
     <p>
       横向滚动的是<strong>面板区</strong>（移动端的主内容区），选项卡条只是它的目录：四个 <code>&lt;a href="#面板"&gt;</code>，
@@ -816,20 +1016,35 @@
     </p>
   </section>
 
-  <section class="block">
-    <h2><span class="tag">小结</span>为什么只用这两个属性就够</h2>
+  <section class="block block--summary">
+    <h2><span class="tag">全页小结</span>五个案例，只有两次判断</h2>
     <p>
-      吸附的本质是把「滚到哪」这件事从连续值变成离散的候选点。容器声明 <code>scroll-snap-type</code> 决定轴向和强度，
-      子项声明 <code>scroll-snap-align</code> 决定自己的哪条边对齐到哪，浏览器在滚动结束后自己挑最近的一个候选点停稳。
+      这一块收的是上面 <a href="#case-01">01</a>~<a href="#case-05">05</a> 五个案例的共性和差别。
+      共性一句话：都只动容器上的 <code>scroll-snap-type</code>（轴向 + 强度）和子项上的 <code>scroll-snap-align</code>（哪条边对齐到哪），
+      浏览器在滚动结束后自己挑最近的候选点停稳。差别也只有一个：强度取到哪一档。
     </p>
+
+    <ul class="sum-list">
+      <li><a href="#case-01">01 横向轮播</a><code>x mandatory</code> + <code>start/center</code>：一甩一屏，最典型的强吸附。</li>
+      <li><a href="#case-02">02 分屏展示</a><code>y mandatory</code> + <code>start</code>：竖向翻整屏，首尾克隆项负责无限循环。</li>
+      <li><a href="#case-03">03 侧滑删除</a><code>x mandatory</code> + <code>start</code>/<code>end</code>：只用两个吸附点，滑过去必然是「露出删除」。</li>
+      <li><a href="#case-04">04 聊天吸底</a><code>y proximity</code> + <code>end</code>：只有贴近底部才管你，翻历史时完全不插手。</li>
+      <li><a href="#case-05">05 滑动式选项卡</a><code>x mandatory</code> + <code>start</code>：面板区吸附，滚动进度反过来驱动选项卡高亮。</li>
+    </ul>
+
     <p class="hint">
-      强度上的取舍只有一个判断：<code>mandatory</code> 适合「一屏一屏」的强仪式感（轮播、分屏），
-      <code>proximity</code> 适合「顺手帮一把」的场景（聊天吸底、表格横向滚动），
-      因为前者永远不让视图停在两个吸附点之间，后者距离远一点就完全不干预。
-      本页除了第一个案例的完整实现单独成页，其余四个都是同一套思路的变体。
+      所以强度怎么选就一句：<code>mandatory</code> 适合「一屏一屏」的仪式感（轮播、分屏、整屏选项卡），它永远不让视图停在两个吸附点之间；
+      <code>proximity</code> 适合「顺手帮一把」（聊天吸底、表格横向滚动），离得远就当没这回事。
+      本页只有案例 01 的完整实现单独成页，其余四个都在这一页里。
     </p>
   </section>
 </main>
+
+<!-- ================= 全屏分屏展示：里面 12 块内容由脚本生成 ================= -->
+<dialog class="split" id="split-dialog" aria-label="分屏展示">
+  <button class="split-close" type="button" id="close-split" aria-label="关闭分屏展示">✕</button>
+  <div class="split-feed" id="split-feed"></div>
+</dialog>
 
 <script type="module">
   /* ---------- 公用：桌面端按住拖动滚动容器 ---------- */
@@ -882,6 +1097,126 @@
     el.addEventListener('pointerup', finish);
     el.addEventListener('pointercancel', finish);
   }
+
+  /* ---------- 案例 02：分屏展示 ---------- */
+  /*
+   * 10 条视频是写页面时从 B 站首页抓下来的：静态页运行时既跨不了域也没有服务端，
+   * 只能在开发阶段抓一次、BV 号写死，再交给官方播放器 iframe 嵌进来。
+   */
+  const splitVideos = [
+    { bvid: 'BV1KzyAzJEmy', title: '假如各国神话全部复活，谁能救下人类？', like: '1.2万', comment: '3284', favorite: '8765' },
+    { bvid: 'BV1oMCozLEPz', title: '我逃离了全世界最恐怖的监狱', like: '9821', comment: '1204', favorite: '3201' },
+    { bvid: 'BV1bgCtzHEbA', title: '你是我带过最差的一届……', like: '7420', comment: '2368', favorite: '1590' },
+    { bvid: 'BV1ZnCyzUEUg', title: '【STN快报第8.5季31】拉瑞安表示新神界将会非常爆', like: '5361', comment: '986', favorite: '1247' },
+    { bvid: 'BV1U8ycz2E1n', title: '探秘全球排名第一餐厅！提前180天预定，到底有多好吃？？', like: '3.4万', comment: '6420', favorite: '2.8万' },
+    { bvid: 'BV1sYCizBERe', title: '小作文题目看不懂咋办？', like: '2680', comment: '512', favorite: '740' },
+    { bvid: 'BV1XFCxznEMy', title: '“睡 莲”', like: '1.8万', comment: '1930', favorite: '9860' },
+    { bvid: 'BV1SHyMzKEdJ', title: '队友：你的国籍怎么一直变3.0', like: '6.7万', comment: '4820', favorite: '3.1万' },
+    { bvid: 'BV1k4Ctz6E5M', title: '【战双帕弥什】「卡俄斯」角色PV | 众生为炬', like: '4.2万', comment: '2310', favorite: '1.6万' },
+    { bvid: 'BV1kCCfzFEM9', title: '爆笑吐槽2026年度十大烂剧！内娱我忍你很久了', like: '2.3万', comment: '7860', favorite: '1.1万' },
+  ];
+
+  /* 三个假图标：纯装饰，不绑任何事件 */
+  const splitIcon = {
+    like: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20.7 4.3 13a4.8 4.8 0 1 1 6.8-6.8l.9.9.9-.9A4.8 4.8 0 1 1 19.7 13z"/></svg>',
+    comment: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2a8.6 8.6 0 0 1 8.6 8.6c0 4.7-3.8 8.6-8.6 8.6a9.4 9.4 0 0 1-3-.5L4 21.2l1.2-4.5A8.6 8.6 0 0 1 12 3.2z"/></svg>',
+    favorite: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 4.2 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 10.3l5.8-.8z"/></svg>',
+  };
+
+  const splitDialog = document.querySelector('#split-dialog');
+  const splitFeed = document.querySelector('#split-feed');
+  const splitOpenBtn = document.querySelector('#open-split');
+  const splitCloseBtn = document.querySelector('#close-split');
+
+  const splitItemHTML = v => `
+    <article class="split-item">
+      <iframe class="split-frame" title="${v.title}" loading="lazy" allowfullscreen
+        src="https://player.bilibili.com/player.html?bvid=${v.bvid}&amp;autoplay=0&amp;danmaku=0"></iframe>
+      <div class="split-side" aria-hidden="true">
+        <span class="fake-btn">${splitIcon.like}<em>${v.like}</em></span>
+        <span class="fake-btn">${splitIcon.comment}<em>${v.comment}</em></span>
+        <span class="fake-btn">${splitIcon.favorite}<em>${v.favorite}</em></span>
+      </div>
+      <p class="split-title">${v.title}</p>
+    </article>`;
+
+  let splitFirst = null;
+  let splitLast = null;
+  let splitTail = null;
+  let splitBuilt = false;
+
+  /* 首尾各克隆一项顶住边界：滚到克隆项上，再换回另一端的真实项 */
+  const buildSplit = () => {
+    splitFeed.innerHTML = splitVideos.map(splitItemHTML).join('');
+
+    const real = [...splitFeed.children];
+    const head = real[0].cloneNode(true);
+    const tail = real[real.length - 1].cloneNode(true);
+
+    head.setAttribute('aria-hidden', 'true');
+    tail.setAttribute('aria-hidden', 'true');
+
+    splitFeed.prepend(head);
+    splitFeed.append(tail);
+
+    splitFirst = real[0];
+    splitLast = real[real.length - 1];
+    splitTail = tail;
+    splitBuilt = true;
+  };
+
+  /* 直接写 scrollTop 必定无动画：先临时关掉 scroll-behavior，写完还原 */
+  const splitJump = top => {
+    const prev = splitFeed.style.scrollBehavior;
+    splitFeed.style.scrollBehavior = 'auto';
+    void splitFeed.offsetHeight;   /* 强制样式落地，别被 smooth 抢走 */
+    splitFeed.scrollTop = top;
+    splitFeed.style.scrollBehavior = prev;
+  };
+
+  let splitDragging = false;
+  let splitIdle = 0;
+
+  /* 停在克隆项上就换成另一端的真实项：两条内容同源，看不出跳 */
+  const splitNormalize = () => {
+    if (!splitBuilt || splitDragging) return;
+
+    const top = splitFeed.scrollTop;
+
+    if (Math.abs(top - splitTail.offsetTop) < 2) {
+      splitJump(splitFirst.offsetTop);
+    } else if (top < 2) {
+      splitJump(splitLast.offsetTop);
+    }
+  };
+
+  /* 手指还按着的时候别换位置，会把当前手势打断 */
+  splitFeed.addEventListener('pointerdown', () => { splitDragging = true; });
+  window.addEventListener('pointerup', () => { splitDragging = false; });
+  window.addEventListener('pointercancel', () => { splitDragging = false; });
+
+  /* 滚动停稳才归位 */
+  splitFeed.addEventListener('scrollend', () => {
+    clearTimeout(splitIdle);
+    splitNormalize();
+  }, { passive: true });
+
+  /* 没有 scrollend 的浏览器用防抖兜底 */
+  splitFeed.addEventListener('scroll', () => {
+    clearTimeout(splitIdle);
+    splitIdle = setTimeout(splitNormalize, 160);
+  }, { passive: true });
+
+  splitOpenBtn.addEventListener('click', () => {
+    if (!splitBuilt) buildSplit();
+
+    splitDialog.showModal();
+
+    /* 先落到真正的第一条，否则往上滑没有回旋余地 */
+    splitJump(splitFirst.offsetTop);
+  });
+
+  splitCloseBtn.addEventListener('click', () => splitDialog.close());
 
   /* ---------- 案例 03：侧滑删除 ---------- */
   const swipeList = document.querySelector('.swipe-list');
