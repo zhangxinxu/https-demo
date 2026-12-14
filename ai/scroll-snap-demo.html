@@ -723,8 +723,9 @@
     </div>
 
     <p class="hint">
-      往上翻到历史记录，再点「模拟对方发一条」：视图不会被拽回底部；滚回底部附近，最后一个 14px 的哨兵元素（<code>scroll-snap-align: end</code>）会把视图吸住，
-      之后的每条新消息都自动停在底部。自己发消息时额外强制贴底，符合聊天软件的习惯。
+      翻到历史记录里再点「模拟对方发一条」：那里不在任何吸附点的邻近范围，视图一动不动，滚回底部附近才会被最后一个 14px 的哨兵元素（<code>scroll-snap-align: end</code>）吸住；
+      停在底部时插新消息，哨兵被顶下去，浏览器重新对齐吸附点，视图自己跟到底。
+      脚本只负责插入节点，没有任何「贴底」判断，这套行为全由吸附完成。
     </p>
   </section>
 
@@ -940,13 +941,12 @@
   const chatForm = document.querySelector('.chat-form');
   const chatInput = document.querySelector('.chat-input');
 
-  /* 距离底部还有多少，用来判断用户是不是「还停在底部」 */
-  const gapToBottom = () => chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight;
-
+  /*
+   * 只管往哨兵前面插一个节点：贴不贴底由吸附自己决定。
+   * 用户停在底部时，插入会让哨兵下移，浏览器重新对齐吸附点，视图跟到底；
+   * 用户翻在历史记录里，那里不在任何吸附点的邻近范围，视图一动不动。
+   */
   const pushMsg = (text, mine) => {
-    /* 自己发言一律贴底；别人的消息只在用户本来就停在底部时才跟过去 */
-    const stick = mine || gapToBottom() < 80;
-
     const li = document.createElement('li');
     li.className = mine ? 'msg me' : 'msg';
 
@@ -956,26 +956,10 @@
 
     li.append(bubble);
     chatList.insertBefore(li, chatEnd);
-
-    if (stick) chatList.scrollTo({ top: chatList.scrollHeight, behavior: 'smooth' });
   };
 
-  /* 首次进页面先停在底部 */
+  /* 首次进页面先停在底部（初始滚动位置没有 CSS 写法，这一句躲不掉） */
   chatList.scrollTop = chatList.scrollHeight;
-
-  /* 字体加载完消息高度会变，本来就停在底部的话再贴一次 */
-  document.fonts?.ready.then(() => {
-    if (gapToBottom() < 40) chatList.scrollTop = chatList.scrollHeight;
-  });
-
-  const replies = [
-    '收到，我看下～',
-    '这个思路可行，我先评估一下排期。',
-    '已经记到待办了，晚点同步给你。',
-    '好，那我先按这个方案往下推。',
-  ];
-
-  let replyIndex = 0;
 
   chatForm.addEventListener('submit', e => {
     e.preventDefault();
@@ -985,10 +969,6 @@
 
     pushMsg(text, true);
     chatInput.value = '';
-
-    setTimeout(() => {
-      pushMsg(replies[replyIndex++ % replies.length], false);
-    }, 700);
   });
 
   document.querySelector('#chat-mock').addEventListener('click', () => {
