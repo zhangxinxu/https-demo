@@ -429,6 +429,8 @@
    * overflow: hidden 不会让 scroll range 消失：溢出时它仍 > 0，
    * 时间轴 active 并停在 0%（点亮遮罩、亮出按钮）；不溢出则整条不生效
    * =======================================================*/
+  /* 动画只管两个变量，布局不归它管：折叠态按钮压在内容末尾，
+     展开后才由 :has() 腾出位置——这样"按钮在哪"不再取决于时间轴是否 active */
   .clamp {
     position: relative;
     /* 把 --clamp 的作用域放大到整个子树，「更多」这个兄弟节点才引用得到 */
@@ -443,13 +445,11 @@
     0% {
       --clamp-fade: 26px;
       --more-show: visible;
-      padding-bottom: 34px;
     }
 
     100% {
       --clamp-fade: 0px;
       --more-show: hidden;
-      padding-bottom: 0;
     }
   }
 
@@ -464,7 +464,8 @@
     padding: 3px 11px;
     width: fit-content;
     position: absolute;
-    bottom: 4px;
+    /* 贴底：折叠态正好压在那 26px 渐隐里，展开后落在 34px 留白内 */
+    bottom: 0;
     inset-inline: 0;
     border: 0;
     border-radius: 999px;
@@ -1035,9 +1036,10 @@
   animation-timeline: --clamp;
 }
 
+/* 只驱动两个视觉变量，布局一概不碰 */
 @keyframes overflow-state {
-  0%   { --clamp-fade: 26px; --more-show: visible; padding-bottom: 34px; }
-  100% { --clamp-fade: 0px;  --more-show: hidden;  padding-bottom: 0;    }
+  0%   { --clamp-fade: 26px; --more-show: visible; }
+  100% { --clamp-fade: 0px;  --more-show: hidden;  }
 }
 
 .clamp-box {
@@ -1052,9 +1054,9 @@
 .clamp-switch {
   position: absolute;
   inset-inline: 0;
-  bottom: 4px;
+  bottom: 0;                            
   visibility: var(--more-show, hidden);
-  transition: visibility .2s;           /* 收起第一帧垫一下，按钮不闪 */
+  transition: visibility .2s;
 }
 
 /* 展开后敞开高度、时间轴失活，按钮的位置改由 :has() 给，负责「收起」 */
@@ -1062,12 +1064,9 @@
 .clamp:has(.clamp-switch:checked) .clamp-box { max-height: max-content; }</pre>
 
     <p class="hint">
-      取巧的地方在于 <code>inactive</code> 的时间轴不覆盖任何东西：把遮罩和按钮的基础态设成隐藏，
-      "有没有溢出"就压缩成"scroll range 是不是 0"，一行 JS 都不用写。
-      遮罩长度、按钮占位、按钮显隐都出自同一条动画 —— 自定义属性默认继承，
-      所以动画挂在父级 <code>.clamp</code> 上，子元素各自读自己关心的那个就行。
-      两条 <code>transition</code> 是给收起时的第一帧兜底：那一刻容器还没真正溢出、时间轴尚未激活，
-      没有过渡就会抽一下。
+      思路是把「有没有溢出」翻译成「滚动时间轴是否激活」：溢出才有滚动范围，时间轴才生效，动画才会写值；
+      不溢出时间轴 inactive，动画一个值都不写，默认态就是没有任何提示的样子。
+      因此动画只负责视觉，输出几个供子元素继承的开关值即可；需要占位的布局交给状态选择器，不跟时间轴绑定。
     </p>
   </section>
 </main>
