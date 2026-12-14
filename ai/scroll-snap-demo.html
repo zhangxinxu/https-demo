@@ -387,133 +387,149 @@
 
   /* =========================================================
    * 六、案例 05：滑动式选项卡
-   * 下划线不在滚动容器里，位置 = 选中项的 offsetLeft - 已滚动距离。
-   * 「已滚动距离」交给 scroll timeline：滚动进度 0→100% 映射成 0→最大滚动距离
+   * 真正横向滚动的是面板区（移动端主内容区），选项卡条只是它的「目录」：
+   * 1. 面板区 overflow-x: auto + scroll-snap，每块面板正好一整屏
+   * 2. 选项卡就是 <a href="#面板">，原生片段导航本来就能滚到位，
+   *    但它会连整个文档一起滚，所以脚本 preventDefault 后自己滚
+   * 3. 高亮不靠类名：面板区的 scroll-timeline 直接驱动下划线和中文字色
    * =======================================================*/
   .tabs-demo {
-    max-width: 520px;
-    margin-inline: auto;
-  }
-
-  /* 把「里侧内容坐标」注册成可插值的长度：
-   * 点选切换时由 transition 平滑滑过去，滚动过程中动画仍逐帧取值，两者互不打架
-   */
-  @property --ink-x {
-    syntax: '<length>';
-    initial-value: 0px;
-    inherits: true;
-  }
-
-  .tabs {
-    position: relative;
+    --tab-count: 4;
     overflow: hidden;
-    border-bottom: 1px solid var(--line);
-    /* 让 .tab-ink 也能找到 .tab-strip 身上的时间轴 */
-    timeline-scope: --tabstrip;
-    transition: --ink-x .3s var(--ease);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    /* 给下面 .tab-ink 里的动画声明一个可用的时间轴名字 */
+    timeline-scope: --panels;
   }
 
-  .tab-strip {
+  .tab-bar {
+    position: relative;
     display: flex;
-    gap: 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    scroll-behavior: smooth;
-    scroll-timeline: --tabstrip inline;
-    user-select: none;
-  }
-
-  .tab-strip::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab-strip.is-dragging {
-    scroll-behavior: auto;
-    cursor: grabbing;
+    border-bottom: 1px solid var(--line);
   }
 
   .tab {
-    flex: none;
-    padding: 10px 14px;
-    border: 0;
-    background: transparent;
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 11px 6px;
     color: var(--text-2);
-    font: inherit;
     font-size: 13.5px;
+    text-align: center;
+    text-decoration: none;
     white-space: nowrap;
-    cursor: pointer;
-    transition: color .2s var(--ease);
+    transition: color .18s var(--ease), background-color .18s var(--ease);
   }
 
   .tab:hover {
     color: var(--text);
+    background: #fafbff;
   }
 
-  .tab.is-active {
-    color: var(--brand);
-    font-weight: 600;
-  }
-
-  /* 容器裁切会切掉默认的外扩焦点框，收到里面画 */
   .tab:focus-visible {
-    border-radius: 6px;
+    border-radius: 8px;
     outline: 2px solid var(--brand);
     outline-offset: -2px;
   }
 
+  /* 下划线宽度正好是一格：位移 0 → 300% 就是走完三格 */
   .tab-ink {
     position: absolute;
     left: 0;
     bottom: 0;
-    width: var(--ink-w, 0px);
+    width: calc(100% / var(--tab-count));
+    height: 2px;
+    /* 没有滚动驱动动画就不显示：位置无法跟随滚动，钉死在第几格都是错的 */
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 真正画出来的是中间那一小段 */
+  .tab-ink::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 44px;
     height: 2px;
     border-radius: 2px;
     background: var(--brand);
-    /* 只是视觉指示，别挡住选项卡下方 2px 的点击区 */
-    pointer-events: none;
-    transition: width .25s var(--ease);
-    animation: ink-follow linear both;
-    animation-timeline: --tabstrip;
+    translate: -50% 0;
   }
 
-  @keyframes ink-follow {
+  @keyframes ink-sweep {
     from {
-      translate: var(--ink-x, 0px) 0;
+      translate: 0 0;
     }
 
     to {
-      translate: calc(var(--ink-x, 0px) - var(--tab-max, 0px)) 0;
+      translate: calc((var(--tab-count) - 1) * 100%) 0;
     }
   }
 
-  /* 没有 scroll timeline 的浏览器：动画整体关掉，交给脚本逐帧写 translate */
-  .tab-ink.no-sda {
-    animation: none;
-  }
-
+  /* 面板区：横向滚动容器本体，吸附 + 提供滚动时间轴 */
   .tab-panels {
-    margin-top: 14px;
-    padding: 16px 16px 8px;
-    min-height: 116px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #fff;
+    position: relative;
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scroll-timeline: --panels inline;
   }
 
-  .tab-panel {
+  .tab-panels::-webkit-scrollbar {
     display: none;
   }
 
-  .tab-panel.is-active {
-    display: block;
-    animation: panel-in .24s var(--ease);
+  /* 文字高亮：每个 tab 只在自己那 1/3 的滚动进度窗口里变蓝；
+   * 不给 fill，窗口之外自然退回基础色，首尾边界也不会留残影
+   */
+  @supports (animation-timeline: scroll()) {
+    .tab {
+      animation: tab-active linear;
+      animation-timeline: --panels;
+    }
+
+    .tab:nth-child(1) {
+      animation-range: 0% 16.7%;
+    }
+
+    .tab:nth-child(2) {
+      animation-range: 16.7% 50%;
+    }
+
+    .tab:nth-child(3) {
+      animation-range: 50% 83.3%;
+    }
+
+    .tab:nth-child(4) {
+      animation-range: 83.3% 100%;
+    }
+
+    .tab-ink {
+      opacity: 1;
+      animation: ink-sweep linear both;
+      animation-timeline: --panels;
+    }
   }
 
-  @keyframes panel-in {
-    from {
-      opacity: 0;
-      translate: 0 4px;
+  @keyframes tab-active {
+    from,
+    to {
+      color: var(--brand);
     }
+  }
+
+  /* 每块面板正好一整屏，吸附点自然落在整屏边界上 */
+  .tab-panel {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    padding: 18px 20px 20px;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 
   .tab-panel h3 {
@@ -525,7 +541,7 @@
     margin: 0 0 8px;
     color: var(--text-2);
     font-size: 13px;
-    line-height: 1.75;
+    line-height: 1.8;
   }
 
   .tab-panel p:last-child {
@@ -551,10 +567,6 @@
 
     .swipe-delete {
       flex-basis: 76px;
-    }
-
-    .tabs-demo {
-      max-width: none;
     }
   }
 </style>
@@ -733,90 +745,74 @@
   <section class="block">
     <h2><span class="tag">05</span>滑动式选项卡</h2>
     <p>
-      选项卡很多、容器又不够宽时，横向滑动是唯一出路，但下划线不能跟着「卡住」在原位。
-      这里把下划线放在滚动容器外面，位移 = 选中项的 <code>offsetLeft</code> 减去已滚动距离，后者直接由滚动驱动的动画（scroll timeline）算出来。
+      横向滚动的是<strong>面板区</strong>（移动端的主内容区），选项卡条只是它的目录：四个 <code>&lt;a href="#面板"&gt;</code>，
+      点一下让面板区滚到那块面板，滚完由 <code>scroll-snap</code> 收尾，必然停在整屏上。
+      左右滑一下面板区，注意选项卡的高亮跟着走。
     </p>
 
     <div class="tabs-demo">
-      <div class="tabs">
-        <div class="tab-strip" role="tablist" aria-label="项目设置">
-          <button class="tab is-active" role="tab" aria-selected="true" type="button">概览</button>
-          <button class="tab" role="tab" aria-selected="false" type="button">全部消息</button>
-          <button class="tab" role="tab" aria-selected="false" type="button">待办</button>
-          <button class="tab" role="tab" aria-selected="false" type="button">收藏夹</button>
-          <button class="tab" role="tab" aria-selected="false" type="button">文件</button>
-          <button class="tab" role="tab" aria-selected="false" type="button">成员</button>
-          <button class="tab" role="tab" aria-selected="false" type="button">设置</button>
-          <button class="tab" role="tab" aria-selected="false" type="button">帮助中心</button>
-        </div>
+      <nav class="tab-bar" aria-label="实现原理分步">
+        <a class="tab" href="#snap-panel-1">滚动容器</a>
+        <a class="tab" href="#snap-panel-2">锚点跳转</a>
+        <a class="tab" href="#snap-panel-3">事件拦截</a>
+        <a class="tab" href="#snap-panel-4">滚动高亮</a>
         <span class="tab-ink" aria-hidden="true"></span>
-      </div>
+      </nav>
 
       <div class="tab-panels">
-        <section class="tab-panel is-active">
-          <h3>概览</h3>
-          <p>本周有 3 条待办今天到期，2 个项目在评审中。</p>
-          <p>滑一滑上面的选项卡，注意下划线一直贴着当前选中的那一项移动。</p>
+        <section class="tab-panel" id="snap-panel-1">
+          <h3>① 横向滚动的容器是面板区</h3>
+          <p>
+            <code>.tab-panels</code> 是 <code>overflow-x: auto</code> 的滚动容器，四块面板 <code>flex: 0 0 100%</code> 各占一整屏，
+            容器 <code>scroll-snap-type: x mandatory</code>，面板 <code>scroll-snap-align: start</code> 配 <code>scroll-snap-stop: always</code>。
+          </p>
+          <p>所以手指划、触控板划、脚本滚，停下来的位置都只能是整屏边界，不会卡在两块面板中间。</p>
         </section>
 
-        <section class="tab-panel">
-          <h3>全部消息</h3>
-          <p>共 128 条消息，其中 12 条未读。</p>
-          <p>消息按会话聚合，未读的排在前面。</p>
+        <section class="tab-panel" id="snap-panel-2">
+          <h3>② 一个 a 元素就够了</h3>
+          <p>
+            选项卡就是 <code>&lt;a href="#snap-panel-3"&gt;</code>。浏览器做片段导航时，会把目标元素滚进它所有的可滚动祖先里，
+            横向容器也算，所以不打一行脚本也有切换效果。
+          </p>
+          <p>代价是同一套逻辑也会去滚整个文档，页面会一路跳到这一块，体验很别扭。</p>
         </section>
 
-        <section class="tab-panel">
-          <h3>待办</h3>
-          <p>补 scroll-snap 文档、调分屏案例、检查移动端手势。</p>
-          <p>逾期会标红显示。</p>
+        <section class="tab-panel" id="snap-panel-3">
+          <h3>③ preventDefault 之后自己滚</h3>
+          <p>
+            于是在 <code>click</code> 里 <code>preventDefault()</code> 掐掉原生跳转，再用
+            <code>scrollTo(&#123; left: 面板.offsetLeft &#125;)</code> 只滚这个横向容器，文档的滚动位置一动不动。
+          </p>
+          <p>顺手还留了个兜底：脚本挂了，<code>&lt;a href&gt;</code> 本身依然有效，只是页面会跳一下——总比点了没反应强。</p>
         </section>
 
-        <section class="tab-panel">
-          <h3>收藏夹</h3>
-          <p>《CSS 滚动驱动动画》《scroll-snap 类型对比》。</p>
-          <p>收藏的内容支持标签检索。</p>
-        </section>
-
-        <section class="tab-panel">
-          <h3>文件</h3>
-          <p>design-v3.fig、prototype.mp4、接口说明.pdf。</p>
-          <p>单文件上限 200MB，超出需先压缩。</p>
-        </section>
-
-        <section class="tab-panel">
-          <h3>成员</h3>
-          <p>张鑫旭、李雷、韩梅梅、周舟。</p>
-          <p>共有 4 位成员，2 位管理员。</p>
-        </section>
-
-        <section class="tab-panel">
-          <h3>设置</h3>
-          <p>通知：仅重要消息；主题：跟随系统。</p>
-          <p>修改会立即生效。</p>
-        </section>
-
-        <section class="tab-panel">
-          <h3>帮助中心</h3>
-          <p>吸附不生效？先确认 <code>scroll-snap-type</code> 写在滚动容器上，<code>scroll-snap-align</code> 写在滚动容器的子项上。</p>
-          <p>容器没有真正溢出时，两个属性都不会有任何表现。</p>
+        <section class="tab-panel" id="snap-panel-4">
+          <h3>④ 高亮交给滚动驱动动画</h3>
+          <p>
+            高亮没有任何类名切换：面板区挂了 <code>scroll-timeline: --panels inline</code>，下划线用
+            <code>animation-timeline: --panels</code> 把滚动进度 0→100% 映射成 <code>translate: 0 → 300%</code>，正好走完三格。
+          </p>
+          <p>每个 tab 再用 <code>animation-range</code> 圈出自己那 1/3 的进度窗口，落在窗口里才变蓝：滚到哪儿，高亮就在哪儿。</p>
         </section>
       </div>
     </div>
 
-    <div class="snippet">.tab-strip { scroll-timeline: --tabstrip inline; }
-.tabs      { timeline-scope: --tabstrip; }
-.tab-ink   { animation: ink-follow linear both; animation-timeline: --tabstrip; }
+    <div class="snippet">.tab-panels { scroll-timeline: --panels inline; }   /* 面板区提供时间轴 */
+.tabs-demo  { timeline-scope: --panels; }          /* 让选项卡也能用这个名字 */
 
-@keyframes ink-follow {
-  from { translate: var(--ink-x) 0; }
-  to   { translate: calc(var(--ink-x) - var(--tab-max)) 0; }
-}</div>
+.tab-ink {
+  width: calc(100% / var(--tab-count));            /* 宽度正好一格 */
+  animation: ink-sweep linear both;                /* translate: 0 → 300% */
+  animation-timeline: --panels;                    /* 简写会重置时间轴，必须写在后面 */
+}
+
+.tab:nth-child(2) { animation-range: 16.7% 50%; }  /* 只在第二格的进度窗口里变蓝 */</div>
 
     <p class="hint">
-      两个变量由脚本量出来：<code>--ink-x</code> 是选中项的 <code>offsetLeft</code>（内容坐标，不随滚动变化），
-      <code>--tab-max</code> 是容器最大可滚动距离。滚动进度从 0 走到 100% 时，下划线正好从「选中项原位」退到「少了一个最大滚动距离」，数学上等于跟着内容一起走。
-      不支持滚动驱动动画的浏览器，脚本会把动画整体关掉，改成在 <code>scroll</code> 里直接写 <code>translate</code>。
-      另外点选选项卡时会把该项滚进可视区，下划线也跟着一起滑过去。
+      面板是滚动内容，下划线在选项卡条上，两者通过命名的滚动时间轴对齐：滚动进度 1/3 就是第二块面板，把 1/3 乘回格宽就是第二格。
+      选项卡等宽（<code>flex: 1 1 0</code>）是这套换算的前提，改选项卡数量只需改 <code>--tab-count</code> 和四条 <code>animation-range</code>。
+      面板里写的四段就是这套实现的来龙去脉，滑动面板区等于在翻说明。
     </p>
   </section>
 
@@ -976,72 +972,26 @@
   });
 
   /* ---------- 案例 05：滑动式选项卡 ---------- */
-  const tabsBox = document.querySelector('.tabs');
-  const tabStrip = document.querySelector('.tab-strip');
-  const ink = document.querySelector('.tab-ink');
-  const tabEls = [...tabStrip.querySelectorAll('.tab')];
-  const panels = [...document.querySelectorAll('.tab-panel')];
+  /*
+   * 只做两件事：
+   * 1. 掐掉原生片段导航——它会把目标滚进所有可滚动祖先，连带整个文档，页面就跳了；
+   * 2. 自己把横向容器滚到那块面板的 offsetLeft，正好是吸附点。
+   * 高亮不归脚本管，面板区的滚动进度直接驱动选项卡。
+   */
+  const tabsDemo = document.querySelector('.tabs-demo');
+  const panelBox = tabsDemo.querySelector('.tab-panels');
 
-  /* 支持滚动驱动动画时，位移由 CSS 算；不支持就退回脚本同步 */
-  const sda = CSS.supports('animation-timeline: scroll()');
-  let activeIndex = 0;
+  tabsDemo.addEventListener('click', e => {
+    const link = e.target.closest('a.tab');
+    if (!link) return;
 
-  const paintInk = () => {
-    const tab = tabEls[activeIndex];
-    const x = tab.offsetLeft;
+    const panel = document.querySelector(link.getAttribute('href'));
+    if (!panel) return;
 
-    tabsBox.style.setProperty('--ink-x', `${x}px`);
-    tabsBox.style.setProperty('--ink-w', `${tab.offsetWidth}px`);
-    tabsBox.style.setProperty('--tab-max', `${tabStrip.scrollWidth - tabStrip.clientWidth}px`);
+    e.preventDefault();
 
-    if (!sda) ink.style.translate = `${x - tabStrip.scrollLeft}px 0`;
-  };
-
-  const selectTab = index => {
-    activeIndex = index;
-
-    tabEls.forEach((tab, i) => {
-      tab.classList.toggle('is-active', i === index);
-      tab.setAttribute('aria-selected', String(i === index));
-    });
-
-    panels.forEach((panel, i) => panel.classList.toggle('is-active', i === index));
-
-    /* 把选中项带进可视区，下划线自然跟着滑过去 */
-    const tab = tabEls[index];
-    const left = tab.offsetLeft;
-    const right = left + tab.offsetWidth;
-
-    if (left < tabStrip.scrollLeft) {
-      tabStrip.scrollTo({ left: left - 6, behavior: 'smooth' });
-    } else if (right > tabStrip.scrollLeft + tabStrip.clientWidth) {
-      tabStrip.scrollTo({ left: right - tabStrip.clientWidth + 6, behavior: 'smooth' });
-    }
-
-    paintInk();
-  };
-
-  tabStrip.addEventListener('click', e => {
-    const tab = e.target.closest('.tab');
-    if (tab) selectTab(tabEls.indexOf(tab));
+    panelBox.scrollTo({ left: panel.offsetLeft, behavior: 'smooth' });
   });
-
-  dragScroll(tabStrip, {
-    onStart: () => tabStrip.classList.add('is-dragging'),
-    onEnd: () => tabStrip.classList.remove('is-dragging'),
-  });
-
-  if (!sda) {
-    ink.classList.add('no-sda');
-    tabStrip.addEventListener('scroll', () => {
-      ink.style.translate = `${tabEls[activeIndex].offsetLeft - tabStrip.scrollLeft}px 0`;
-    });
-  }
-
-  paintInk();
-
-  window.addEventListener('resize', paintInk);
-  document.fonts?.ready.then(paintInk);
 </script>
 </body>
 </html>
