@@ -429,21 +429,28 @@
    * overflow: hidden 不会让 scroll range 消失：溢出时它仍 > 0，
    * 时间轴 active 并停在 0%（点亮遮罩、亮出按钮）；不溢出则整条不生效
    * =======================================================*/
-  @property --clamp-fade {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-  }
-
   .clamp {
     position: relative;
     /* 把 --clamp 的作用域放大到整个子树，「更多」这个兄弟节点才引用得到 */
     timeline-scope: --clamp;
     width: fit-content;
-    /* 只负责给按钮腾位置 */
-    animation: more-space linear both;
-    animation-timeline: --clamp;
     transition: padding-bottom .4s;
+    animation: overflow-state linear both;
+    animation-timeline: --clamp;
+  }
+
+  @keyframes overflow-state {
+    0% {
+      --clamp-fade: 26px;
+      --more-show: visible;
+      padding-bottom: 34px;
+    }
+
+    100% {
+      --clamp-fade: 0px;
+      --more-show: hidden;
+      padding-bottom: 0;
+    }
   }
 
   .clamp + .clamp {
@@ -451,7 +458,7 @@
   }
 
   .clamp-switch {
-    visibility: hidden;
+    visibility: var(--more-show, hidden);
     appearance: none;
     margin: auto;
     padding: 3px 11px;
@@ -468,10 +475,8 @@
     font-weight: 600;
     line-height: 1.6;
     cursor: pointer;
-    transition: background-color .2s;
-    /* 时间轴在 .clamp-box 上，靠父级的 timeline-scope 才引用得到 */
-    animation: more-show linear both;
-    animation-timeline: --clamp;
+    /* visibility 也留个过渡：收起的第一帧时间轴还没激活，有它垫着不闪 */
+    transition: background-color .2s, visibility .2s;
   }
 
   .clamp-switch::before {
@@ -503,22 +508,12 @@
     /* 容器自己的纵向滚动，就是这条动画的时间轴 */
     scroll-timeline: --clamp block;
 
-    /* 基础态：--clamp-fade 为 0 ⇒ 渐变收在 100% 处，等于不遮 */
-    --clamp-fade: 0px;
-    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
-
-    animation: clamp-fade linear both;
-    animation-timeline: --clamp;
+    /* 兜底 0px：渐变收在 100% 处，等于不遮 */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade, 0px)), transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade, 0px)), transparent);
   }
 
   .clamp-box::-webkit-scrollbar { display: none; }
-
-  /* 溢出时进度停在 0%：底部留 26px 渐隐；overflow: hidden 下永远到不了 100% */
-  @keyframes clamp-fade {
-    0%   { --clamp-fade: 26px; }
-    100% { --clamp-fade: 0px; }
-  }
 
   .clamp-list {
     margin: 0;
@@ -547,18 +542,8 @@
     background: #c3cbd9;
   }
 
-  /* 溢出后进度停在 0%：父级腾出按钮的位置，按钮自己切成 visible */
-  @keyframes more-space {
-    0%   { padding-bottom: 34px; }
-    100% { padding-bottom: 0; }
-  }
-
-  @keyframes more-show {
-    0%   { visibility: visible; }
-    100% { visibility: hidden; }
-  }
-
-  /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选 */
+  /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选。
+     展开后时间轴失活，按钮的位置改由这里给 */
   .clamp:has(.clamp-switch:checked) {
     padding-bottom: 34px;
   }
@@ -638,10 +623,6 @@
   /* 该 polyfill 不实现 timeline-scope：父级 .clamp 取不到子级的时间轴，
      「更多」按钮的开关动画不会跑，直接让它常驻，避免被裁掉的文字盖住 */
   @supports not (timeline-scope: --clamp) {
-    .clamp {
-      padding-bottom: 34px;
-    }
-
     .clamp-switch {
       visibility: visible;
     }
@@ -1046,50 +1027,50 @@
       <input class="clamp-switch" type="checkbox" id="clampSwitch" aria-label="展开或收起更多内容">
     </div>
 
-    <pre class="snippet">/* 遮罩长度要参与 calc 与动画，注册成 <length> 才有类型 */
-@property --clamp-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
-
-.clamp-box {
-  max-height: 5.4em;              /* 封顶 3 行（3 × 1.8em），内容不足就按内容高度 */
-  overflow: hidden;               /* 只裁不滚，但 scroll range 还在 */
-  transition: max-height .4s var(--ease);
-  scroll-timeline: --clamp block; /* 容器自己的纵向滚动 = 时间轴 */
-  --clamp-fade: 0px;              /* 基础态：渐变收在 100%，等于不遮 */
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
-  animation: clamp-fade linear both;
-  animation-timeline: --clamp;
-}
-
+    <pre class="snippet">/* 一条动画同时改遮罩长度、按钮占位、按钮显隐 */
 .clamp {
   position: relative;
-  timeline-scope: --clamp;
-  animation: more-space linear both; 
+  timeline-scope: --clamp;              /* 父级才引用得到子级的时间轴 */
+  transition: padding-bottom .4s;
+  animation: overflow-state linear both;
   animation-timeline: --clamp;
 }
+
+/* 溢出 ⇒ 时间轴 active 且停在 0% 帧；不溢出则整条不生效
+   padding-bottom 要直接写在里面，绕成 var() 过渡就读不到动画值了 */
+@keyframes overflow-state {
+  0%   { --clamp-fade: 26px; --more-show: visible; padding-bottom: 34px; }
+  100% { --clamp-fade: 0px;  --more-show: hidden;  padding-bottom: 0;    }
+}
+
+.clamp-box {
+  max-height: 5.4em;                    /* 封顶 3 行（3 × 1.8em），内容不足就按内容高度 */
+  overflow: hidden;                     /* 只裁不滚，但 scroll range 还在 */
+  transition: max-height .4s var(--ease);
+  scroll-timeline: --clamp block;       /* 容器自己的纵向滚动 = 时间轴 */
+  /* 兜底 0px：渐变收在 100% 处，等于不遮 */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade, 0px)), transparent);
+}
+
 .clamp-switch {
   position: absolute;
   inset-inline: 0;
   bottom: 4px;
-  visibility: hidden;
-  animation: more-show linear both;
-  animation-timeline: --clamp;
+  visibility: var(--more-show, hidden);
+  transition: visibility .2s;           /* 收起第一帧垫一下，按钮不闪 */
 }
 
-/* 溢出 ⇒ 时间轴 active 且停在 0%，两个动画都停在 0% 帧 */
-@keyframes clamp-fade { 0% { --clamp-fade: 26px; } 100% { --clamp-fade: 0px; } }
-@keyframes more-space { 0% { padding-bottom: 34px; } 100% { padding-bottom: 0; } }
-@keyframes more-show  { 0% { visibility: visible; } 100% { visibility: hidden; } }
-
-/* 展开后敞开高度，时间轴随之失活；按钮靠 :has() 常驻，负责「收起」
-   （不支持关键字插值的地方，这里换成用视口宽度估算的固定上限，略） */
+/* 展开后敞开高度、时间轴失活，按钮的位置改由 :has() 给，负责「收起」 */
+.clamp:has(.clamp-switch:checked) { padding-bottom: 34px; }
 .clamp:has(.clamp-switch:checked) .clamp-box { max-height: max-content; }</pre>
 
     <p class="hint">
       取巧的地方在于 <code>inactive</code> 的时间轴不覆盖任何东西：把遮罩和按钮的基础态设成隐藏，
       "有没有溢出"就压缩成"scroll range 是不是 0"，一行 JS 都不用写。
-      按钮是绝对定位、本就不占布局空间，隐藏用 <code>visibility</code> 就够了；
-      而 <code>visibility: hidden</code> 的元素照样生成盒子、照样跑动画，
-      所以"显不显示"可以直接由按钮自己演。
+      遮罩长度、按钮占位、按钮显隐都出自同一条动画 —— 自定义属性默认继承，
+      所以动画挂在父级 <code>.clamp</code> 上，子元素各自读自己关心的那个就行。
+      两条 <code>transition</code> 是给收起时的第一帧兜底：那一刻容器还没真正溢出、时间轴尚未激活，
+      没有过渡就会抽一下。
     </p>
   </section>
 </main>
