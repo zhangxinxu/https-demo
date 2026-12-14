@@ -55,7 +55,6 @@
    * --page-pos 跟着滚动走，--page-delayed 用 transition 慢半拍追，
    * 两者相减就是当下的方向与速度 —— 显隐全部由这个差值算出来
    * =======================================================*/
-  /* 页面级方向检测用的一对变量 */
   @property --page-pos {
     syntax: '<number>';
     initial-value: 0;
@@ -105,7 +104,6 @@
     font-weight: bold;
     font-size: 16px;
     line-height: 1;
-    /* 现在是 <a>：去掉下划线，光标保持手型 */
     text-decoration: none;
 
     /* 实时位置 - 延迟位置 = 方向与速度：正数向下、负数向上、0 是静止 */
@@ -118,7 +116,7 @@
     --at-top: clamp(0, calc(5 - var(--page-pos)), 1);
     --hide: max(var(--up), var(--at-top));
 
-    /* 由 --hide 决定淡出与下沉，位移和透明度各自带缓动，切换时才有进出场 */
+    /* 位移与透明度都由 --hide 驱动，切换时才有进出场 */
     opacity: calc(1 - var(--hide));
     translate: 0 calc(var(--hide) * 16px);
     scale: calc(1 - var(--hide) * .1);
@@ -159,7 +157,6 @@
     padding: 136px 12px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* 聚焦列表不需要滚动条抢注意力 */
     scrollbar-width: none;
   }
 
@@ -227,7 +224,6 @@
     content: "♪";
   }
 
-  /* 四种封面配色循环，纯装饰不用图 */
   .focus-card:nth-child(4n + 2) .focus-cover {
     background: linear-gradient(135deg, #ffa06e, #ff6e9c);
   }
@@ -309,16 +305,12 @@
     animation-range: 25% 75%;
   }
 
-  /*
-   * 300vh 的外层 + 100vh 的视口：
-   * 25% 正是「外层顶部贴住视口顶」的时刻，75% 是「外层底部贴住视口底」的时刻，
-   * 两个时刻之间正好是 sticky 真正粘住的 200vh，横向位移也就刚好走完。
-   */
+  /* 25% 外层顶部贴住视口顶，75% 底部贴住视口底，中间正是 sticky 粘住的 200vh */
   @keyframes sweep {
     to { translate: calc(-100% + 100cqw) 0; }
   }
 
-  /* 钉住期间常驻左上角，跟着 pin 一起被钉住，不参与横向位移 */
+  /* 钉住期间常驻左上角 */
   .hscroll-title {
     position: absolute;
     top: 22px;
@@ -363,9 +355,7 @@
     animation-range: 25% 75%;
   }
 
-  /* 水平时间轴：宽度由内容决定，永远比视口宽。
-     轴线是一条绝对定位的横线；节点用 grid 的 1fr/auto/1fr 三行
-     把自己的圆点压在这条线上，年份在上、说明在下 */
+  /* 宽度由内容决定：节点越多越长，永远比视口宽 */
   .timeline {
     position: relative;
     display: flex;
@@ -436,11 +426,8 @@
 
   /* =========================================================
    * 五、自动感知溢出的折叠与提示（纯 CSS）
-   * 判据不是 JS 测量，而是 scroll timeline 的激活状态：
-   * 容器用 overflow: hidden 裁切，但 scroll range 并不会因此消失，
-   * 内容超出时它仍然 > 0 → 时间轴 active → 0% 那一帧点亮遮罩；
-   * 没超出则 range 为 0、时间轴 inactive，动画整条不生效，
-   * 遮罩与「更多」回落基础态（隐藏）。
+   * overflow: hidden 不会让 scroll range 消失：溢出时它仍 > 0，
+   * 时间轴 active 并停在 0%（点亮遮罩、亮出按钮）；不溢出则整条不生效
    * =======================================================*/
   @property --clamp-fade {
     syntax: "<length>";
@@ -448,33 +435,23 @@
     initial-value: 0px;
   }
 
-  /* 用一个可继承的 display 值广播"该不该出现"，按钮自己就不用参与动画了 */
-  @property --more-display {
-    syntax: "<custom-ident>";
-    inherits: true;
-    initial-value: none;
-  }
-
   .clamp {
     position: relative;
-    /* 把 --clamp 的作用域放大到整个子树（含自身），「更多」才引用得到 */
+    /* 把 --clamp 的作用域放大到整个子树，「更多」这个兄弟节点才引用得到 */
     timeline-scope: --clamp;
     width: fit-content;
-    /* 动画挂在这一层：它始终有盒子，按钮是 display: none 也不影响它跑 */
-    animation: more-toggle linear both;
+    /* 只负责给按钮腾位置 */
+    animation: more-space linear both;
     animation-timeline: --clamp;
     transition: padding-bottom .4s;
   }
 
-  /* 两个演示之间留一口气，不用空的占位段落撑间距 */
   .clamp + .clamp {
     margin-top: 18px;
   }
 
-  /* 开关本身就是按钮：appearance: none 之后，伪元素可以直接当文案用 */
   .clamp-switch {
-    /* 不溢出时就是 display: none，连排版空间都不留 */
-    display: var(--more-display);
+    visibility: hidden;
     appearance: none;
     margin: auto;
     padding: 3px 11px;
@@ -491,7 +468,10 @@
     font-weight: 600;
     line-height: 1.6;
     cursor: pointer;
-    transition: background-color .2s, display .4s allow-discrete;
+    transition: background-color .2s;
+    /* 时间轴在 .clamp-box 上，靠父级的 timeline-scope 才引用得到 */
+    animation: more-show linear both;
+    animation-timeline: --clamp;
   }
 
   .clamp-switch::before {
@@ -514,12 +494,10 @@
   .clamp-box {
     /* 折叠：封顶 3 行；内容不足 3 行时自然就是内容高度 */
     max-height: 5.4em;
-    /* 只裁不滚：overflow: hidden 依旧是滚动容器，scroll range 照样存在 */
     overflow: hidden;
     scrollbar-width: none;
     font-size: 14px;
     line-height: 1.8;
-    /* 高度上限在 5.4em 与内容高度之间插值 */
     transition: max-height .4s var(--ease);
 
     /* 容器自己的纵向滚动，就是这条动画的时间轴 */
@@ -536,7 +514,7 @@
 
   .clamp-box::-webkit-scrollbar { display: none; }
 
-  /* 溢出时进度停在 0%：底部留 26px 渐隐；100% 那帧 overflow: hidden 下到不了 */
+  /* 溢出时进度停在 0%：底部留 26px 渐隐；overflow: hidden 下永远到不了 100% */
   @keyframes clamp-fade {
     0%   { --clamp-fade: 26px; }
     100% { --clamp-fade: 0px; }
@@ -569,10 +547,15 @@
     background: #c3cbd9;
   }
 
-  /* 溢出后进度停在 0%：把可继承的 display 切到 block，按钮随之出现 */
-  @keyframes more-toggle {
-    0%   { --more-display: block; padding-bottom: 34px; }
-    100% { --more-display: none; }
+  /* 溢出后进度停在 0%：父级腾出按钮的位置，按钮自己切成 visible */
+  @keyframes more-space {
+    0%   { padding-bottom: 34px; }
+    100% { padding-bottom: 0; }
+  }
+
+  @keyframes more-show {
+    0%   { visibility: visible; }
+    100% { visibility: hidden; }
   }
 
   /* 开关和内容谁是兄弟无所谓，用 :has() 从父级往下选 */
@@ -597,7 +580,7 @@
 
   /* 展开后不再溢出、时间轴失活，把按钮直接亮出来负责「收起」 */
   .clamp:has(.clamp-switch:checked) .clamp-switch {
-    display: block;
+    visibility: visible;
   }
 
   /* ---------- 不支持滚动时间轴、且 polyfill 未接管时的降级 ----------
@@ -636,7 +619,7 @@
     }
 
     :where(html:not(.scroll-timeline-polyfilled)) .clamp-switch {
-      display: block;
+      visibility: visible;
     }
 
     /* 读不到时间轴就没有进度变量，返回顶部直接常驻 */
@@ -646,7 +629,7 @@
       scale: 1;
     }
 
-    /* 卡片的时间轴读不到时别停在收尾帧：整份动画撤掉，回到正常尺寸与不透明 */
+    /* 时间轴读不到就整份撤掉，别停在收尾帧 */
     :where(html:not(.scroll-timeline-polyfilled)) .focus-card {
       animation: none;
     }
@@ -660,7 +643,7 @@
     }
 
     .clamp-switch {
-      display: block;
+      visibility: visible;
     }
   }
 
@@ -672,7 +655,7 @@
       max-height: none;
     }
     .clamp-switch {
-      display: none;
+      visibility: hidden;
     }
   }
 
@@ -724,11 +707,11 @@
   top: 0;
   height: 3px;
   transform-origin: 0 50%;
-  scale: 0 1;
+  transform: scaleX(0);
   animation: read-progress linear both;
   animation-timeline: scroll(root block);   /* 时间轴 = 整页滚动 */
 }
-@keyframes read-progress { to { scale: 1 1; } }</pre>
+@keyframes read-progress { to { transform: scaleX(1); } }</pre>
 
     <p class="hint">
       上面这段和页面顶部那条是同一份代码，所以它会跟着你的滚动同步伸缩。
@@ -1063,35 +1046,50 @@
       <input class="clamp-switch" type="checkbox" id="clampSwitch" aria-label="展开或收起更多内容">
     </div>
 
-    <pre class="snippet">.clamp-box {
-  display: grid;
-  max-height: 5.4em;            /* 封顶 3 行：内容不足 3 行就按内容高度 */
-  overflow: hidden;             /* 只裁不滚，但 scroll range 还在 */
+    <pre class="snippet">/* 遮罩长度要参与 calc 与动画，注册成 <length> 才有类型 */
+@property --clamp-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.clamp-box {
+  max-height: 5.4em;              /* 封顶 3 行（3 × 1.8em），内容不足就按内容高度 */
+  overflow: hidden;               /* 只裁不滚，但 scroll range 还在 */
   transition: max-height .4s var(--ease);
-  scroll-timeline: --clamp block;
-  --clamp-fade: 0px;            /* 基础态：不遮 */
+  scroll-timeline: --clamp block; /* 容器自己的纵向滚动 = 时间轴 */
+  --clamp-fade: 0px;              /* 基础态：渐变收在 100%，等于不遮 */
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
   animation: clamp-fade linear both;
-  animation-timeline: --clamp;  /* 时间轴 = 容器自身的滚动范围 */
+  animation-timeline: --clamp;
 }
-.clamp:has(.clamp-switch:checked) .clamp-box {
-  /* 展开：上限放开；写不出内容高度的地方用视口宽度估一个够大的长度 */
-  max-height: clamp(200px, calc(400px - (min(100vw, 860px) - 360px) * .4), 400px);
+
+.clamp {
+  position: relative;
+  timeline-scope: --clamp;
+  animation: more-space linear both; 
+  animation-timeline: --clamp;
 }
-@supports (interpolate-size: allow-keywords) {
-  .clamp-box { interpolate-size: allow-keywords; }
-  .clamp:has(.clamp-switch:checked) .clamp-box {
-    max-height: max-content;    /* 关键字能插值，直接吃到内容高度 */
-  }
+.clamp-switch {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 4px;
+  visibility: hidden;
+  animation: more-show linear both;
+  animation-timeline: --clamp;
 }
-@keyframes clamp-fade {
-  0%   { --clamp-fade: 26px; }  /* 溢出时停在这一帧：底部渐隐 */
-  100% { --clamp-fade: 0px; }   /* 滚不动就到不了，权当兜底 */
-}</pre>
+
+/* 溢出 ⇒ 时间轴 active 且停在 0%，两个动画都停在 0% 帧 */
+@keyframes clamp-fade { 0% { --clamp-fade: 26px; } 100% { --clamp-fade: 0px; } }
+@keyframes more-space { 0% { padding-bottom: 34px; } 100% { padding-bottom: 0; } }
+@keyframes more-show  { 0% { visibility: visible; } 100% { visibility: hidden; } }
+
+/* 展开后敞开高度，时间轴随之失活；按钮靠 :has() 常驻，负责「收起」
+   （不支持关键字插值的地方，这里换成用视口宽度估算的固定上限，略） */
+.clamp:has(.clamp-switch:checked) .clamp-box { max-height: max-content; }</pre>
 
     <p class="hint">
       取巧的地方在于 <code>inactive</code> 的时间轴不覆盖任何东西：把遮罩和按钮的基础态设成隐藏，
       "有没有溢出"就压缩成"scroll range 是不是 0"，一行 JS 都不用写。
+      按钮是绝对定位、本就不占布局空间，隐藏用 <code>visibility</code> 就够了；
+      而 <code>visibility: hidden</code> 的元素照样生成盒子、照样跑动画，
+      所以"显不显示"可以直接由按钮自己演。
     </p>
   </section>
 </main>
