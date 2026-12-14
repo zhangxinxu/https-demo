@@ -1027,17 +1027,14 @@
       <input class="clamp-switch" type="checkbox" id="clampSwitch" aria-label="展开或收起更多内容">
     </div>
 
-    <pre class="snippet">/* 一条动画同时改遮罩长度、按钮占位、按钮显隐 */
-.clamp {
+    <pre class="snippet">.clamp {
   position: relative;
-  timeline-scope: --clamp;              /* 父级才引用得到子级的时间轴 */
+  timeline-scope: --clamp;
   transition: padding-bottom .4s;
   animation: overflow-state linear both;
   animation-timeline: --clamp;
 }
 
-/* 溢出 ⇒ 时间轴 active 且停在 0% 帧；不溢出则整条不生效
-   padding-bottom 要直接写在里面，绕成 var() 过渡就读不到动画值了 */
 @keyframes overflow-state {
   0%   { --clamp-fade: 26px; --more-show: visible; padding-bottom: 34px; }
   100% { --clamp-fade: 0px;  --more-show: hidden;  padding-bottom: 0;    }
