@@ -318,6 +318,17 @@
     to { translate: calc(-100% + 100cqw) 0; }
   }
 
+  /* 钉住期间常驻左上角，跟着 pin 一起被钉住，不参与横向位移 */
+  .hscroll-title {
+    position: absolute;
+    top: 22px;
+    left: 0;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+
   .hscroll-note {
     position: absolute;
     left: 50%;
@@ -352,51 +363,76 @@
     animation-range: 25% 75%;
   }
 
-  /* 超宽表格：宽度由内容决定，永远比视口宽 */
-  .sheet {
+  /* 水平时间轴：宽度由内容决定，永远比视口宽。
+     轴线是一条绝对定位的横线；节点用 grid 的 1fr/auto/1fr 三行
+     把自己的圆点压在这条线上，年份在上、说明在下 */
+  .timeline {
+    position: relative;
+    display: flex;
     width: max-content;
-    min-width: 1400px;
-    border-collapse: collapse;
+    margin: 0;
+    padding: 44px 56px;
+    list-style: none;
+  }
+
+  .timeline::before {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 2px;
+    translate: 0 -1px;
+    background: linear-gradient(90deg, transparent, var(--line) 3%, var(--line) 97%, transparent);
+  }
+
+  .timeline-node {
+    flex: none;
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    justify-items: center;
+    box-sizing: border-box;
+    width: 248px;
+    padding: 0 10px;
+    text-align: center;
+  }
+
+  .node-year {
+    align-self: end;
+    margin-bottom: 14px;
+    color: var(--brand);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .02em;
     font-variant-numeric: tabular-nums;
   }
 
-  .sheet th,
-  .sheet td {
-    padding: 13px 18px;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    font-size: 13px;
-    text-align: left;
-    white-space: nowrap;
+  .node-dot {
+    box-sizing: border-box;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--brand);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(22, 119, 255, .08);
   }
 
-  .sheet th {
-    background: #f2f5fd;
-    color: var(--text-2);
-    font-size: 12px;
-    font-weight: 600;
+  .node-body {
+    align-self: start;
+    margin-top: 14px;
   }
 
-  .sheet td:first-child,
-  .sheet th:first-child {
+  .node-body h3 {
+    margin: 0 0 6px;
     color: var(--text);
-    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.5;
   }
 
-  .sheet tbody tr:nth-child(even) {
-    background: #fafbff;
+  .node-body p {
+    margin: 0;
+    color: var(--text-3);
+    font-size: 12px;
+    line-height: 1.65;
   }
-
-  .sheet tbody tr:hover {
-    background: #eef4ff;
-  }
-
-  .sheet tbody tr:last-child td {
-    border-bottom: 0;
-  }
-
-  .up { color: #2f8b46; }
-  .down { color: #c93a3a; }
 
   /* =========================================================
    * 五、自动感知溢出的折叠与提示（纯 CSS）
@@ -868,8 +904,8 @@
   <section class="block">
     <h2>四、纵向滚动驱动横向滚动</h2>
     <p>
-      下面这段先把页面"定住"整整两屏，你继续往下滚，横向表格就会平滑左移，滑完才放你继续往下走。
-      平时这种超宽表格只能各滚各的，这里把纵向的滚动量换算成了横向的位移量。
+      下面这段先把页面"定住"整整两屏，你继续往下滚，这条横着排的时间轴就会平滑左移，滑完才放你继续往下走。
+      平时这种超宽的横向内容只能自己拖滚动条，这里把纵向的滚动量换算成了横向的位移量。
     </p>
     <p class="hint">
       结构是三层：外层 <code>300vh</code> 只当计时器；中间的 <code>sticky</code> 层把画面钉在视口里；
@@ -879,111 +915,90 @@
 
 <div class="hscroll">
   <div class="hscroll-pin">
+    <h3 class="hscroll-title">张鑫旭 · 生平与著作</h3>
     <div class="hscroll-track">
-      <table class="sheet" aria-label="各产品线季度经营数据">
-        <thead>
-          <tr>
-            <th scope="col">产品线</th>
-            <th scope="col">Q1 收入</th>
-            <th scope="col">Q2 收入</th>
-            <th scope="col">Q3 收入</th>
-            <th scope="col">Q4 收入</th>
-            <th scope="col">同比</th>
-            <th scope="col">毛利率</th>
-            <th scope="col">订单量</th>
-            <th scope="col">客单价</th>
-            <th scope="col">退货率</th>
-            <th scope="col">转化率</th>
-            <th scope="col">负责人</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>企业协作套件</td>
-            <td>1,284 万</td>
-            <td>1,392 万</td>
-            <td>1,516 万</td>
-            <td>1,744 万</td>
-            <td class="up">+36.2%</td>
-            <td>61.4%</td>
-            <td>18,420</td>
-            <td>¥ 856</td>
-            <td>1.8%</td>
-            <td>4.7%</td>
-            <td>陈思远</td>
-          </tr>
-          <tr>
-            <td>数据中台</td>
-            <td>962 万</td>
-            <td>1,048 万</td>
-            <td>1,022 万</td>
-            <td>1,196 万</td>
-            <td class="up">+24.3%</td>
-            <td>58.1%</td>
-            <td>9,860</td>
-            <td>¥ 1,320</td>
-            <td>0.9%</td>
-            <td>3.2%</td>
-            <td>林嘉怡</td>
-          </tr>
-          <tr>
-            <td>边缘计算节点</td>
-            <td>744 万</td>
-            <td>702 万</td>
-            <td>836 万</td>
-            <td>928 万</td>
-            <td class="up">+24.7%</td>
-            <td>44.6%</td>
-            <td>6,412</td>
-            <td>¥ 2,180</td>
-            <td>2.4%</td>
-            <td>2.8%</td>
-            <td>周铭</td>
-          </tr>
-          <tr>
-            <td>智能客服</td>
-            <td>1,120 万</td>
-            <td>1,186 万</td>
-            <td>1,204 万</td>
-            <td>1,158 万</td>
-            <td class="up">+3.4%</td>
-            <td>67.8%</td>
-            <td>26,140</td>
-            <td>¥ 448</td>
-            <td>3.6%</td>
-            <td>6.1%</td>
-            <td>许安然</td>
-          </tr>
-          <tr>
-            <td>移动端 SDK</td>
-            <td>486 万</td>
-            <td>512 万</td>
-            <td>468 万</td>
-            <td>498 万</td>
-            <td class="down">−2.1%</td>
-            <td>72.2%</td>
-            <td>41,880</td>
-            <td>¥ 128</td>
-            <td>5.2%</td>
-            <td>8.4%</td>
-            <td>高远</td>
-          </tr>
-          <tr>
-            <td>安全审计服务</td>
-            <td>638 万</td>
-            <td>694 万</td>
-            <td>782 万</td>
-            <td>906 万</td>
-            <td class="up">+41.8%</td>
-            <td>55.9%</td>
-            <td>3,204</td>
-            <td>¥ 3,560</td>
-            <td>0.4%</td>
-            <td>1.9%</td>
-            <td>罗清</td>
-          </tr>
-        </tbody>
-      </table>
+      <ol class="timeline" aria-label="张鑫旭的生平与著作时间轴">
+        <li class="timeline-node">
+          <span class="node-year">2007</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>接触前端</h3>
+            <p>大学期间开始写 HTML 和 CSS，琢磨「样式到底是怎么生效的」。</p>
+          </div>
+        </li>
+        <li class="timeline-node">
+          <span class="node-year">2009</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>博客开张</h3>
+            <p>「鑫空间-鑫生活」开始更新原创技术文章，一写就再没断过。</p>
+          </div>
+        </li>
+        <li class="timeline-node">
+          <span class="node-year">2010</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>正式入行</h3>
+            <p>毕业后再闭关补 JS，这一年正式做前端，后来进了腾讯 ISUX。</p>
+          </div>
+        </li>
+        <li class="timeline-node">
+          <span class="node-year">2016</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>加入阅文</h3>
+            <p>转入阅文集团用户体验设计部（YUX），一直做到现在。</p>
+          </div>
+        </li>
+        <li class="timeline-node">
+          <span class="node-year">2017</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>《CSS 世界》</h3>
+            <p>以「流」为主线讲透 CSS 2.1，次年成为人邮技术类书籍销量第一。</p>
+          </div>
+        </li>
+        <li class="timeline-node">
+          <span class="node-year">2019</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>《CSS 选择器世界》</h3>
+            <p>只讲稀缺干货的选择器进阶书，CSS Level 4 的新选择器也有覆盖。</p>
+          </div>
+        </li>
+        <li class="timeline-node">
+          <span class="node-year">2021</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>《CSS 新世界》</h3>
+            <p>三部曲终章，580 页讲完 CSS3 之后的上百个新特性。</p>
+          </div>
+        </li>
+        <li class="timeline-node">
+          <span class="node-year">2023</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>选择器第 2 版</h3>
+            <p>《CSS 选择器世界》增补修订，跟上规范的最新变化。</p>
+          </div>
+        </li>
+        <li class="timeline-node">
+          <span class="node-year">2024</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>《HTML 并不简单》</h3>
+            <p>跳出 CSS 系统讲 HTML，以元素为索引重刷一遍 Web 前端基础。</p>
+          </div>
+        </li>
+        <li class="timeline-node">
+          <span class="node-year">至今</span>
+          <span class="node-dot" aria-hidden="true"></span>
+          <div class="node-body">
+            <h3>仍在一线</h3>
+            <p>前端技术专家，博客累计 1000+ 篇原创技术文章。</p>
+          </div>
+        </li>
+      </ol>
     </div>
 
     <div class="hscroll-note">继续向下滚动 · 内容正在横向移动</div>
@@ -1012,12 +1027,12 @@
       两数之间正好是粘住的 200vh。想让横向滑得更慢，把外层加高、range 收窄即可。
     </p>
     <p class="hint">
-      终点用 <code>calc(-100% + 100cqw)</code>：<code>-100%</code> 取自 track 自己（表格实测宽度），
-      <code>100cqw</code> 取自 <code>container-type: inline-size</code> 的容器宽度，两者相减正好让表格右边缘贴住可视区右边缘，
-      和表格多少列、屏幕多宽都无关。
+      终点用 <code>calc(-100% + 100cqw)</code>：<code>-100%</code> 取自 track 自己的实际宽度（时间轴有多少个节点就多宽），
+      <code>100cqw</code> 取自 <code>container-type: inline-size</code> 的容器宽度，两者相减正好让时间轴右边缘贴住可视区右边缘，
+      和节点多少、屏幕多宽都无关。
     </p>
     <p class="hint">
-      不支持滚动时间轴的浏览器里，这一段会自动退化成普通的横向滚动容器：高度收回、<code>overflow-x: auto</code> 让表格自己滚，
+      不支持滚动时间轴的浏览器里，这一段会自动退化成普通的横向滚动容器：高度收回、<code>overflow-x: auto</code> 让时间轴自己滚，
       功能不丢，只是不再"纵滚驱动横滚"。
     </p>
   </section>
