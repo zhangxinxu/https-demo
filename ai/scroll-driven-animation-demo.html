@@ -149,12 +149,7 @@
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 18px;
-    background:
-      radial-gradient(120% 70% at 50% 0%, #eaf1ff, transparent 72%),
-      linear-gradient(180deg, #fbfcff, #f1f4fa);
-    box-shadow:
-      0 1px 2px rgba(16, 24, 40, .05),
-      0 20px 44px -34px rgba(16, 24, 40, .5);
+    background: #fbfcff;
   }
 
   .focus-list {
@@ -182,13 +177,14 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 8px;
+    margin-bottom: 12px;
     padding: 12px;
     border-radius: 14px;
     background: #fff;
     box-shadow:
+      inset 0 1px #3331,
       0 1px 2px rgba(16, 24, 40, .05),
-      0 12px 22px -18px rgba(16, 24, 40, .45);
+      0 4px 8px -6px rgba(16, 24, 40, .45);
 
     view-timeline: --focus block;
     animation: center-focus linear both;
