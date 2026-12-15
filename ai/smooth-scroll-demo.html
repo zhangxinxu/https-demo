@@ -68,7 +68,10 @@
     max-width: calc(100vw - 32px);
     padding: 6px 10px;
     border-radius: 6px;
-    background: rgba(0, 0, 0, .85);
+    --tip-bg: rgba(0, 0, 0, .85);
+    background: var(--tip-bg);
+    border-image: conic-gradient(from -45deg at 50% 100%, var(--tip-bg) 90deg, transparent 0)
+      0 0 6 / 0 0 6px / 0 0 6px;
     color: #fff;
     font-size: 12px;
     font-weight: 400;
