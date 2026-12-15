@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平滑滚动演示页面 - 第四章</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  /* =========================================================
+   * 一、本页框架
+   * 版式沿用公用 .block，这里只补编号标签与按钮样式
+   * =======================================================*/
+  body {
+    background:
+      radial-gradient(900px 460px at 50% -160px, #e8f1ff 0%, transparent 70%),
+      var(--bg);
+  }
+
+  .block > h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tag {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+
+  /* =========================================================
+   * 二、高亮备注与悬停提示
+   * 备注里的链接 hover 时在上方浮出黑色提示语
+   * =======================================================*/
+  .remark {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid #ffe58f;
+    border-radius: 10px;
+    background: #fffbe6;
+    color: #874d00;
+    font-size: 13px;
+    line-height: 1.75;
+  }
+
+  .remark b {
+    color: #ad6800;
+  }
+
+  .tip-link {
+    position: relative;
+    color: #0958d9;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* 黑色提示气泡：默认藏起来，hover / 键盘聚焦时出现 */
+  .tip-link::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 9px);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .85);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+    white-space: nowrap;
+    text-align: left;
+    text-decoration: none;
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    pointer-events: none;
+    transition: opacity .18s var(--ease), transform .18s var(--ease);
+  }
+
+  .tip-link:hover::after,
+  .tip-link:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* =========================================================
+   * 三、操作按钮
+   * =======================================================*/
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--brand);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 10px 24px -14px rgba(22, 119, 255, .85);
+    transition: background-color .2s var(--ease), translate .2s var(--ease);
+  }
+
+  .btn:hover,
+  .btn:focus-visible {
+    background: var(--brand-hover);
+    translate: 0 -1px;
+    outline: none;
+  }
+
+  .btn.is-active {
+    background: #0958d9;
+  }
+
+  /* =========================================================
+   * 四、点击后创建的返回顶部元素
+   * 两种方案共用右下角圆形按钮的样式
+   * =======================================================*/
+  .to-top {
+    position: fixed;
+    right: 24px;
+    bottom: 28px;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .92);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, .06),
+      0 10px 24px -16px rgba(16, 24, 40, .45);
+    color: var(--brand);
+    cursor: pointer;
+    user-select: none;
+    text-decoration: none;
+    transition:
+      background-color .2s var(--ease),
+      border-color .2s var(--ease),
+      color .2s var(--ease);
+    animation: to-top-in .22s var(--ease);
+  }
+
+  @keyframes to-top-in {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  .to-top:hover {
+    background: var(--brand);
+    border-color: transparent;
+    color: #fff;
+  }
+
+  .to-top svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+
+  /* focus 方案：label 后面的 checkbox 定位到页面顶部之外，聚焦时滚回顶部 */
+  .to-top + input {
+    position: absolute;
+    top: -100px;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* =========================================================
+   * 五、页面高度占位
+   * 方便先往下滚一段，再测试返回顶部
+   * =======================================================*/
+  .scroll-space {
+    display: grid;
+    place-items: center;
+    min-height: 90vh;
+    color: var(--text-3);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  @media (max-width: 860px) {
+    .to-top {
+      right: 16px;
+      bottom: 20px;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+
+<main class="page">
+  <header>
+    <h1>平滑滚动演示页面</h1>
+    <p class="lead">
+      两种不用一行 JS 的平滑返回顶部方案：<code>#top</code> 锚点定位与 <code>focus</code> 聚焦定位。
+      点击下方按钮创建返回顶部元素，再滚到页面下方点它试试。
+    </p>
+  </header>
+
+  <section class="block" id="case-01">
+    <h2><span class="tag">01</span>返回顶部最佳实现</h2>
+
+    <p class="remark">
+      本 demo 仅演示<b>无 JS 返回顶部</b>功能，纯 CSS 显隐控制见<a class="tip-link" href="./scroll-driven-animation-demo.html" data-tip="见目标页面右下角的返回顶部按钮">CSS滚动动画演示页面</a>。
+    </p>
+
+    <div class="actions">
+      <button class="btn" type="button" data-mode="anchor">#top锚定定位实现</button>
+      <button class="btn" type="button" data-mode="focus">focus聚焦定位实现</button>
+    </div>
+
+    <p class="hint">
+      两种方案都只需设置根元素 <code>scroll-behavior: smooth</code>：前者靠 <code>&lt;a href="#top"&gt;</code> 的锚点跳转，
+      后者把 checkbox 固定到页面顶部之外，点击 label 时聚焦它，借浏览器把焦点元素滚入视口的行为回到顶部。
+    </p>
+  </section>
+
+  <section class="scroll-space">
+    <p>向下滚动一段距离，再点击右下角出现的返回顶部按钮。</p>
+  </section>
+</main>
+
+<script type="module">
+  const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-7 7l7-7 7 7"/></svg>';
+
+  const root = document.documentElement;
+  const buttons = document.querySelectorAll('.actions .btn');
+  let widgets = [];
+
+  function clearWidgets() {
+    widgets.forEach((el) => el.remove());
+    widgets = [];
+  }
+
+  function createWidget(mode) {
+    clearWidgets();
+
+    if (mode === 'anchor') {
+      const link = document.createElement('a');
+      link.className = 'to-top';
+      link.href = '#top';
+      link.setAttribute('aria-label', '返回顶部');
+      link.innerHTML = ICON;
+      document.body.append(link);
+      widgets.push(link);
+    } else {
+      const label = document.createElement('label');
+      label.className = 'to-top';
+      label.htmlFor = 'toTopFocus';
+      label.innerHTML = ICON;
+
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.id = 'toTopFocus';
+      input.setAttribute('aria-label', '返回顶部');
+
+      document.body.append(label, input);
+      widgets.push(label, input);
+    }
+
+    // 滚动根元素设为平滑滚动，锚点跳转与聚焦定位都会平滑滚动
+    root.style.scrollBehavior = 'smooth';
+
+    buttons.forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.mode === mode);
+    });
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => createWidget(btn.dataset.mode));
+  });
+</script>
+</body>
+</html>
