@@ -6,16 +6,6 @@
 <title>平滑滚动演示页面 - 第四章</title>
 <link rel="stylesheet" href="./assets/demo-shell.css">
 <style>
-  /* =========================================================
-   * 一、本页框架
-   * 版式沿用公用 .block，这里只补编号标签与按钮样式
-   * =======================================================*/
-  body {
-    background:
-      radial-gradient(900px 460px at 50% -160px, #e8f1ff 0%, transparent 70%),
-      var(--bg);
-  }
-
   .block > h2 {
     display: flex;
     align-items: center;
@@ -277,8 +267,8 @@
       label.innerHTML = ICON;
 
       const input = document.createElement('input');
-      input.type = 'checkbox';
       input.id = 'toTopFocus';
+      input.readOnly = 'readonly';
       input.setAttribute('aria-label', '返回顶部');
 
       document.body.append(label, input);
