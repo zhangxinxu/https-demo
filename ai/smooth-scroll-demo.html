@@ -12,10 +12,6 @@
     gap: 8px;
   }
 
-  html, body {
-    scroll-behavior: smooth;
-  }
-
   .tag {
     flex: none;
     padding: 2px 7px;
@@ -176,7 +172,7 @@
   /* focus 方案：label 后面的普通 input 定位到页面顶部之外，聚焦时滚回顶部 */
   .to-top + input {
     position: absolute;
-    top: -100px;
+    top: -10px;
     left: 0;
     width: 1px;
     height: 1px;
@@ -244,6 +240,7 @@
 <script type="module">
   const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-7 7l7-7 7 7"/></svg>';
 
+  const root = document.documentElement;
   const buttons = document.querySelectorAll('.actions .btn');
   let widgets = [];
 
@@ -277,6 +274,9 @@
       document.body.append(label, input);
       widgets.push(label, input);
     }
+
+    // 滚动根元素设为平滑滚动，锚点跳转与聚焦定位都会平滑滚动
+    root.style.scrollBehavior = 'smooth';
 
     buttons.forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.mode === mode);
