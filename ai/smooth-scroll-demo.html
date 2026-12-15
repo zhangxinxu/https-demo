@@ -181,17 +181,29 @@
     pointer-events: none;
   }
 
+  /* scrollIntoView 目标是页首 header，补给 body 上内边距的偏移，对齐到真正的顶部 */
+  #pageTop {
+    scroll-margin-top: 60px;
+  }
+
   /* =========================================================
-   * 五、页面高度占位
-   * 方便先往下滚一段，再测试返回顶部
+   * 五、JS API 代码示意
    * =======================================================*/
-  .scroll-space {
+  .api-codes {
     display: grid;
-    place-items: center;
-    min-height: 90vh;
-    color: var(--text-3);
-    font-size: 13px;
-    text-align: center;
+    gap: 14px;
+    margin-top: 16px;
+  }
+
+  .api-name {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .api-codes .snippet {
+    margin-top: 6px;
   }
 
   @media (max-width: 860px) {
@@ -206,7 +218,7 @@
 <a class="back-home" href="../index.html">返回首页</a>
 
 <main class="page">
-  <header>
+  <header id="pageTop">
     <h1>平滑滚动演示页面</h1>
   </header>
 
@@ -232,8 +244,50 @@
     </p>
   </section>
 
-  <section class="scroll-space">
-    <p>向下滚动一段距离，再点击右下角出现的返回顶部按钮。</p>
+  <!-- ================= 02 JS API 实现平滑滚动 ================= -->
+  <section class="block" id="case-02">
+    <h2><span class="tag">02</span>JS API 实现平滑滚动</h2>
+    <p>
+      三个原生滚动 API 都支持在参数里指定 <code>behavior: 'smooth'</code>。点击按钮时会先移除根元素上的
+      <code>scroll-behavior: smooth</code>，避免 CSS 的平滑设置干扰 API 参数，再分别执行各自的调用。
+    </p>
+
+    <div class="actions">
+      <button class="btn" type="button" data-api="intoView">scrollIntoView平滑滚动</button>
+      <button class="btn" type="button" data-api="to">scrollTo平滑滚动</button>
+      <button class="btn" type="button" data-api="by">scrollBy平滑滚动</button>
+    </div>
+
+    <div class="api-codes">
+      <div class="api-code">
+        <p class="api-name">scrollIntoView：滚动到页首元素</p>
+        <pre class="snippet">document.querySelector('#pageTop').scrollIntoView({
+  behavior: 'smooth',
+  block: 'start'
+});</pre>
+      </div>
+
+      <div class="api-code">
+        <p class="api-name">scrollTo：滚动到指定位置</p>
+        <pre class="snippet">window.scrollTo({
+  top: 0,
+  behavior: 'smooth'
+});</pre>
+      </div>
+
+      <div class="api-code">
+        <p class="api-name">scrollBy：相对当前位置偏移</p>
+        <pre class="snippet">window.scrollBy({
+  top: -400,
+  behavior: 'smooth'
+});</pre>
+      </div>
+    </div>
+
+    <p class="hint">
+      <code>scrollIntoView</code> 滚动指定元素进入视口，<code>scrollTo</code> 滚动到绝对位置，
+      <code>scrollBy</code> 在当前位置基础上按偏移量滚动；三者都传入 <code>behavior: 'smooth'</code> 即平滑滚动。
+    </p>
   </section>
 </main>
 
@@ -241,7 +295,7 @@
   const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-7 7l7-7 7 7"/></svg>';
 
   const root = document.documentElement;
-  const buttons = document.querySelectorAll('.actions .btn');
+  const modeButtons = document.querySelectorAll('[data-mode]');
   let widgets = [];
 
   function clearWidgets() {
@@ -278,13 +332,42 @@
     // 滚动根元素设为平滑滚动，锚点跳转与聚焦定位都会平滑滚动
     root.style.scrollBehavior = 'smooth';
 
-    buttons.forEach((btn) => {
+    modeButtons.forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.mode === mode);
     });
   }
 
-  buttons.forEach((btn) => {
+  modeButtons.forEach((btn) => {
     btn.addEventListener('click', () => createWidget(btn.dataset.mode));
+  });
+
+  // ========== 02 JS API 实现平滑滚动 ==========
+  const apiHandlers = {
+    intoView() {
+      document.querySelector('#pageTop').scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    },
+    to() {
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    },
+    by() {
+      window.scrollBy({
+        top: -400,
+        behavior: 'smooth'
+      });
+    }
+  };
+
+  document.querySelectorAll('[data-api]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      root.style.removeProperty('scroll-behavior');
+      apiHandlers[btn.dataset.api]();
+    });
   });
 </script>
 </body>
