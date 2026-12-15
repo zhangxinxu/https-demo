@@ -6,6 +6,10 @@
 <title>平滑滚动演示页面 - 第四章</title>
 <link rel="stylesheet" href="./assets/demo-shell.css">
 <style>
+  html, body {
+    scroll-behavior: smooth;
+  }
+
   .block > h2 {
     display: flex;
     align-items: center;
@@ -50,8 +54,12 @@
     text-underline-offset: 3px;
   }
 
+  [data-tip] {
+    position: relative;
+  }
+
   /* 黑色提示气泡：默认藏起来，hover / 键盘聚焦时出现 */
-  .tip-link::after {
+  [data-tip]::after {
     content: attr(data-tip);
     position: absolute;
     left: 50%;
@@ -74,8 +82,8 @@
     transition: opacity .18s var(--ease), transform .18s var(--ease);
   }
 
-  .tip-link:hover::after,
-  .tip-link:focus-visible::after {
+  [data-tip]:hover::after,
+  [data-tip]:focus-visible::after {
     opacity: 1;
     transform: translate(-50%, 0);
   }
@@ -130,6 +138,7 @@
     place-items: center;
     width: 46px;
     height: 46px;
+    padding: 0;
     box-sizing: border-box;
     border: 1px solid var(--line);
     border-radius: 50%;
@@ -223,22 +232,27 @@
   </header>
 
   <section class="block" id="case-01">
-    <h2><span class="tag">01</span>返回顶部最佳实现</h2>
+    <h2><span class="tag">01</span>返回顶部平滑滚动</h2>
 
     <p class="remark">
       本 demo 仅演示<b>无 JS 返回顶部</b>功能，纯 CSS 显隐控制见<a class="tip-link" href="./scroll-driven-animation-demo.html" data-tip="见目标页面右下角的返回顶部按钮">CSS滚动动画演示页面</a>。
     </p>
 
     <div class="actions">
-      <button class="btn" type="button" data-mode="anchor">#top锚定定位实现</button>
-      <button class="btn" type="button" data-mode="focus">focus聚焦定位实现</button>
+      <button class="btn" type="button" data-mode="anchor" data-tip="点击右下角的返回顶部按钮">#top锚定定位实现</button>
+      <button class="btn" type="button" data-mode="focus" data-tip="点击右下角的返回顶部按钮">focus聚焦定位实现</button>
+      <button class="btn" type="button" data-mode="scrollTop" data-tip="点击右下角的返回顶部按钮">scrollTop=0实现</button>
     </div>
 
     <p class="hint">
-      两种方案都依赖 <code>scroll-behavior: smooth</code>：前者靠 <code>&lt;a href="#top"&gt;</code> 锚点跳转；
-      后者创建 <code>&lt;label for="toTopFocus"&gt;</code> 和紧跟其后的普通 <code>&lt;input readonly&gt;</code>，
-      把 input 定位到页面顶部之外，点击 label 时聚焦它，借浏览器把焦点元素滚入视口的行为回到顶部。
+      三种方案都依赖 <code>scroll-behavior: smooth</code>：
     </p>
+    <ul class="hint">
+      <li>第一种靠 <code>&lt;a href="#top"&gt;</code> 锚点跳转；</li>
+      <li>第二种创建 <code>&lt;label for="xxx"&gt;</code> 和 <code>&lt;input id="xxx" readonly&gt;</code>，把 input 定位到页面顶部之外，点击 label 时聚焦它，借浏览器把焦点元素滚入视口的行为回到顶部；</li>
+      <li>第三种走 JS：创建固定定位的 <code>&lt;button&gt;</code>，点击时直接把根元素的 <code>scrollTop</code> 设为 0，
+      同样依赖根元素上的 <code>scroll-behavior: smooth</code> 得到平滑滚动。</li>
+    </ul>
     <p class="hint">
       注意浏览器差异：Safari 和 Firefox 下 focus 触发的跳转是直接跳转，并无平滑滚动。
     </p>
@@ -314,7 +328,7 @@
       link.innerHTML = ICON;
       document.body.append(link);
       widgets.push(link);
-    } else {
+    } else if (mode === 'focus') {
       const label = document.createElement('label');
       label.className = 'to-top';
       label.htmlFor = 'toTopFocus';
@@ -327,10 +341,16 @@
 
       document.body.append(label, input);
       widgets.push(label, input);
+    } else {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'to-top';
+      btn.setAttribute('aria-label', '返回顶部');
+      btn.setAttribute('onclick', 'document.documentElement.scrollTop = 0');
+      btn.innerHTML = ICON;
+      document.body.append(btn);
+      widgets.push(btn);
     }
-
-    // 滚动根元素设为平滑滚动，锚点跳转与聚焦定位都会平滑滚动
-    root.style.scrollBehavior = 'smooth';
 
     modeButtons.forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.mode === mode);
@@ -365,8 +385,12 @@
 
   document.querySelectorAll('[data-api]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      root.style.removeProperty('scroll-behavior');
+      root.style.scrollBehavior = 'auto';
       apiHandlers[btn.dataset.api]();
+
+      setTimeout(() => {
+        root.style.scrollBehavior = '';
+      }, 800);
     });
   });
 </script>
