@@ -12,6 +12,10 @@
     gap: 8px;
   }
 
+  html, body {
+    scroll-behavior: smooth;
+  }
+
   .tag {
     flex: none;
     padding: 2px 7px;
@@ -169,7 +173,7 @@
     height: 20px;
   }
 
-  /* focus 方案：label 后面的 checkbox 定位到页面顶部之外，聚焦时滚回顶部 */
+  /* focus 方案：label 后面的普通 input 定位到页面顶部之外，聚焦时滚回顶部 */
   .to-top + input {
     position: absolute;
     top: -100px;
@@ -208,10 +212,6 @@
 <main class="page">
   <header>
     <h1>平滑滚动演示页面</h1>
-    <p class="lead">
-      两种不用一行 JS 的平滑返回顶部方案：<code>#top</code> 锚点定位与 <code>focus</code> 聚焦定位。
-      点击下方按钮创建返回顶部元素，再滚到页面下方点它试试。
-    </p>
   </header>
 
   <section class="block" id="case-01">
@@ -227,8 +227,12 @@
     </div>
 
     <p class="hint">
-      两种方案都只需设置根元素 <code>scroll-behavior: smooth</code>：前者靠 <code>&lt;a href="#top"&gt;</code> 的锚点跳转，
-      后者把 checkbox 固定到页面顶部之外，点击 label 时聚焦它，借浏览器把焦点元素滚入视口的行为回到顶部。
+      两种方案都依赖 <code>scroll-behavior: smooth</code>：前者靠 <code>&lt;a href="#top"&gt;</code> 锚点跳转；
+      后者创建 <code>&lt;label for="toTopFocus"&gt;</code> 和紧跟其后的普通 <code>&lt;input readonly&gt;</code>，
+      把 input 定位到页面顶部之外，点击 label 时聚焦它，借浏览器把焦点元素滚入视口的行为回到顶部。
+    </p>
+    <p class="hint">
+      注意浏览器差异：Safari 和 Firefox 下 focus 触发的跳转是直接跳转，并无平滑滚动。
     </p>
   </section>
 
@@ -240,7 +244,6 @@
 <script type="module">
   const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-7 7l7-7 7 7"/></svg>';
 
-  const root = document.documentElement;
   const buttons = document.querySelectorAll('.actions .btn');
   let widgets = [];
 
@@ -274,9 +277,6 @@
       document.body.append(label, input);
       widgets.push(label, input);
     }
-
-    // 滚动根元素设为平滑滚动，锚点跳转与聚焦定位都会平滑滚动
-    root.style.scrollBehavior = 'smooth';
 
     buttons.forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.mode === mode);
