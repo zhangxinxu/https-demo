@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部分音视频开发场景演示页面 - 第三章</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  .page {
+    max-width: 780px;
+  }
+
+  .block h4 {
+    margin: 18px 0 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  /* ===== 混合模式演示：素材 + 素材 → 最终效果 ===== */
+  .blend-flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .shot {
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    min-width: 0;
+  }
+
+  /* 素材是 270×480 的竖屏画面，按同一比例裁切 */
+  .frame {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #0b0d12;
+    overflow: hidden;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, .05),
+      0 14px 28px -22px rgba(0, 0, 0, .55);
+  }
+
+  .shot {
+    width: 176px;
+  }
+
+  .frame img,
+  .frame video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 滤色：把视频叠在背景图上，暗部透明、亮部提亮 */
+  .frame--screen {
+    isolation: isolate;
+    border-color: var(--brand);
+    box-shadow:
+      0 0 0 3px var(--brand-soft),
+      0 14px 28px -22px rgba(22, 119, 255, .6);
+  }
+
+  .frame--screen video {
+    position: absolute;
+    inset: 0;
+    mix-blend-mode: screen;
+  }
+
+  .shot figcaption {
+    color: var(--text-2);
+    font-size: 12.5px;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* 箭头：上方是混合模式声明，下方是箭头本身 */
+  .blend-arrow {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-3);
+  }
+
+  .blend-arrow code {
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .blend-arrow .arrow-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 14px;
+  }
+
+  .blend-arrow svg {
+    display: block;
+    width: 52px;
+    height: 14px;
+    color: #98a2b3;
+    transition: transform .2s var(--ease);
+  }
+
+  /* 背景素材与视频素材之间用加号连接，不带文字 */
+  .blend-plus {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #98a2b3;
+  }
+
+  .blend-plus svg {
+    display: block;
+    width: 26px;
+    height: 26px;
+  }
+
+  /* 移动端：第一行「背景素材 + 视频素材」占满整行，
+     箭头朝下，最终效果单独换行并保持 270px 宽 */
+  @media (max-width: 720px) {
+    .blend-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      justify-items: center;
+      gap: 10px;
+    }
+
+    .shot--bg,
+    .shot--video {
+      width: 100%;
+    }
+
+    .blend-plus {
+      flex: none;
+    }
+
+    .blend-arrow {
+      grid-column: 1 / -1;
+    }
+
+    .blend-arrow .arrow-box {
+      width: 40px;
+      height: 52px;
+    }
+
+    .blend-arrow svg {
+      transform: rotate(90deg);
+    }
+
+    .shot--result {
+      grid-column: 1 / -1;
+      width: 270px;
+      max-width: 100%;
+      flex: none;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+
+<main class="page">
+  <header>
+    <h1>部分音视频开发场景演示页面</h1>
+    <p class="lead">
+      记录音视频相关的开发场景与实现方式，每个案例都会把素材、处理方式和最终效果直接摆在一起。
+    </p>
+  </header>
+
+  <!-- ========== 一、CSS 滤色混合模式视频特效 ========== -->
+  <section class="block">
+    <h2 id="f1">一、CSS 滤色混合模式实现视频特效</h2>
+    <p>
+      视频本身只有 270×480 的雨滴画面，叠在阴天教学楼背景图上时，给 <code>&lt;video&gt;</code>
+      设置 <code>mix-blend-mode: screen</code>：黑色雨夜背景被滤掉，只留下雨丝和亮部，和底图自然融为一体。
+      给结果容器加 <code>isolation: isolate</code>，让混合只发生在框内，不会透到页面白底上。
+    </p>
+
+    <div class="blend-flow">
+      <figure class="shot shot--bg">
+        <div class="frame">
+          <img src="./assets/school-overcast.jpg" width="270" height="480" alt="阴天教学楼的背景素材">
+        </div>
+        <figcaption>背景素材</figcaption>
+      </figure>
+
+      <div class="blend-plus" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M12 4v16M4 12h16"></path>
+        </svg>
+      </div>
+
+      <figure class="shot shot--video">
+        <div class="frame">
+          <video src="./assets/rains.mp4" autoplay muted loop playsinline preload="auto" aria-label="雨滴视频素材"></video>
+        </div>
+        <figcaption>视频素材</figcaption>
+      </figure>
+
+      <div class="blend-arrow" aria-hidden="true">
+        <code>mix-blend-mode: screen</code>
+        <span class="arrow-box">
+          <svg viewBox="0 0 64 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 8h58"></path>
+            <path d="M50 2l10 6-10 6"></path>
+          </svg>
+        </span>
+      </div>
+
+      <figure class="shot shot--result">
+        <div class="frame frame--screen">
+          <img src="./assets/school-overcast.jpg" width="270" height="480" alt="">
+          <video src="./assets/rains.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+        </div>
+        <figcaption>最终效果</figcaption>
+      </figure>
+    </div>
+
+    <p class="hint">
+      <code>mix-blend-mode: screen</code> 的公式是 <code>1 - (1 - A) × (1 - B)</code>，任意一层的黑色都会保持另一层原样，
+      因此雨夜视频里的黑底等于透明，亮色雨滴则叠加在背景上。
+    </p>
+  </section>
+</main>
+</body>
+</html>
