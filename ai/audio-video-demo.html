@@ -10,6 +10,10 @@
     max-width: 780px;
   }
 
+  video:not([controls]) {
+    cursor: pointer;
+  }
+
   .block h4 {
     margin: 18px 0 8px;
     font-size: 13.5px;
@@ -536,6 +540,18 @@
   const avStatus = document.querySelector('#avStatus');
 
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+  /* 部分浏览器可能拦截自动播放：点击页面内任意 video 切换播放 / 暂停 */
+  document.addEventListener('click', (event) => {
+    const video = event.target instanceof Element ? event.target.closest('video') : null;
+    if (!video) return;
+
+    if (video.paused) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  });
 
   let mbPromise = null;
   let currentUrl = '';
