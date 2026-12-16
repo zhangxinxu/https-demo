@@ -175,6 +175,175 @@
       flex: none;
     }
   }
+
+  /* ===== 二、透明通道编解码演示 ===== */
+  .btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 15px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .2s, border-color .2s, background-color .2s, box-shadow .2s, opacity .2s;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--brand);
+    color: var(--brand);
+  }
+
+  .btn.primary {
+    border-color: transparent;
+    background: var(--brand);
+    color: #fff;
+    box-shadow: 0 10px 20px -12px rgba(22, 119, 255, .9);
+  }
+
+  .btn.primary:hover:not(:disabled) {
+    background: var(--brand-hover);
+    color: #fff;
+  }
+
+  .btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .av-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .file-pick {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .file-pick input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .file-pick:focus-within .btn {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .file-info {
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.6;
+    word-break: break-all;
+  }
+
+  .av-status {
+    margin: 12px 0 0;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: #f6f8fc;
+    color: var(--text-2);
+    font-size: 12.5px;
+    line-height: 1.65;
+    word-break: break-word;
+  }
+
+  .av-status.is-error {
+    background: #fff2f0;
+    color: #cf1322;
+  }
+
+  .av-status.is-ok {
+    background: #f6ffed;
+    color: #389e0d;
+  }
+
+  .av-empty {
+    margin-top: 14px;
+    padding: 26px 16px;
+    border: 1px dashed #d9dde5;
+    border-radius: 12px;
+    background: #fbfcfe;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.8;
+    text-align: center;
+  }
+
+  .av-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .av-preview[hidden],
+  .av-result[hidden] {
+    display: none;
+  }
+
+  .av-video {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 320px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #0b0d12;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, .05),
+      0 14px 28px -22px rgba(0, 0, 0, .55);
+  }
+
+  .av-caption {
+    margin: 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.65;
+    text-align: center;
+  }
+
+  .av-result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 4px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .av-canvas {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 420px;
+    border: 1px solid var(--brand);
+    border-radius: 12px;
+    background: #0b0d12;
+    box-shadow:
+      0 0 0 3px var(--brand-soft),
+      0 14px 28px -22px rgba(22, 119, 255, .6);
+  }
 </style>
 </head>
 <body>
@@ -242,6 +411,520 @@
       因此雨夜视频里的黑底等于透明，亮色雨滴则叠加在背景上。
     </p>
   </section>
+
+  <!-- ========== 二、自定义算法编解码透明通道 ========== -->
+
+  <section class="block">
+    <h2 id="f2">二、自定义算法编解码透明通道</h2>
+    <p>
+      MP4（H.264）只有 YUV 没有透明通道，所以这里把每一帧重新排布成一张加宽的画面：
+      左侧是原图 RGB，右侧并排贴一张同尺寸的黑白灰阶图，用 R/G/B 三个通道一起保存 Alpha 值。
+      整组 PNG 序列交给 <code>mediabunny</code> 通过 WebCodecs 编码成 MP4；
+      点击「解码并播放」后，再从 MP4 逐帧解码，把右侧灰阶图的亮度还原成 Alpha，得到原来的透明素材，
+      最后把它叠在 <code>school-overcast.jpg</code> 示意图背景上循环播放。
+    </p>
+
+    <div class="av-toolbar">
+      <label class="file-pick">
+        <input id="pngFiles" type="file" accept="image/png" multiple>
+        <span class="btn">选择透明 PNG 序列</span>
+      </label>
+      <span class="file-info" id="fileInfo">未选择文件；可多选一组 PNG 序列帧</span>
+    </div>
+
+    <div class="av-empty" id="avEmpty">
+      选择带透明通道的 PNG 序列后，会自动按文件名排序并合成 MP4，<br>
+      预览视频里左侧是 RGB、右侧是用于保存 Alpha 的灰阶图。
+    </div>
+
+    <div class="av-preview" id="avPreview" hidden>
+      <video class="av-video" id="packedVideo" controls muted loop playsinline preload="metadata"></video>
+      <p class="av-caption" id="packedCaption"></p>
+      <button class="btn primary" id="decodeBtn" type="button" disabled>解码并播放</button>
+
+      <div class="av-result" id="avResult" hidden>
+        <canvas class="av-canvas" id="resultCanvas" aria-label="解码还原透明通道后叠加在背景图上的播放效果"></canvas>
+        <p class="av-caption">
+          Canvas：从 MP4 解码还原出的透明 PNG 序列，叠加在 <code>school-overcast.jpg</code> 背景示意图上
+        </p>
+      </div>
+    </div>
+
+    <div class="av-status" id="avStatus" role="status" aria-live="polite">
+      编解码依赖 <code>mediabunny</code> 与浏览器 WebCodecs，请使用支持 H.264 编码的现代浏览器。
+    </div>
+
+    <p class="hint">
+      打包格式：每帧画布宽 = 原图宽 × 2、高 = 原图高，左边 RGB 区域强制不透明，右边 Alpha 区域写
+      <code>R = G = B = alpha</code> 的灰阶图；帧率固定 12fps，宽度超过 1280px 时等比缩小。
+      解码时取左侧像素的 RGB 与右侧像素的 R 通道拼回 <code>RGBA</code>，就是带透明通道的原始素材。
+    </p>
+    <p class="hint">
+      H.264 是有损压缩，Alpha 灰阶边缘会带一点编码噪点；这里用较高码率把它压到不明显。
+      这个思路和 VAP 等透明视频方案一致：不改变视频格式，而是把透明度作为额外画面区域和主画面一起编码。
+    </p>
+  </section>
 </main>
+
+<script type="module">
+  /* 透明通道编解码演示：mediabunny + WebCodecs 打包/解包 RGB + Alpha 视频 */
+  const MB_URL = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/+esm';
+  const FPS = 12;
+  const MAX_FRAMES = 120;
+  const MAX_VIDEO_WIDTH = 1280;
+  const MAX_VIDEO_HEIGHT = 720;
+  const BG_URL = './assets/school-overcast.jpg';
+
+  const pngInput = document.querySelector('#pngFiles');
+  const fileInfo = document.querySelector('#fileInfo');
+  const avEmpty = document.querySelector('#avEmpty');
+  const avPreview = document.querySelector('#avPreview');
+  const packedVideo = document.querySelector('#packedVideo');
+  const packedCaption = document.querySelector('#packedCaption');
+  const decodeBtn = document.querySelector('#decodeBtn');
+  const avResult = document.querySelector('#avResult');
+  const resultCanvas = document.querySelector('#resultCanvas');
+  const avStatus = document.querySelector('#avStatus');
+
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+  let mbPromise = null;
+  let currentUrl = '';
+  let encodedBlob = null;
+  let meta = null;
+  let decodedFrames = null;
+  let bgImage = null;
+  let bgImagePromise = null;
+  let playing = false;
+  let rafId = 0;
+  let playStart = 0;
+  let currentFrame = 0;
+  let busy = false;
+
+  function setStatus(text, tone = '') {
+    avStatus.textContent = text;
+    avStatus.className = 'av-status' + (tone ? ' is-' + tone : '');
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+  }
+
+  function loadMediabunny() {
+    if (!mbPromise) {
+      mbPromise = import(MB_URL).catch(() => {
+        mbPromise = null;
+        throw new Error('mediabunny 加载失败，请检查网络后重试。');
+      });
+    }
+    return mbPromise;
+  }
+
+  function stopPlayback() {
+    playing = false;
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+
+  function resetPreview() {
+    stopPlayback();
+    decodedFrames = null;
+    meta = null;
+    encodedBlob = null;
+    avEmpty.hidden = false;
+    avPreview.hidden = true;
+    avResult.hidden = true;
+    decodeBtn.disabled = true;
+    decodeBtn.textContent = '解码并播放';
+    packedCaption.textContent = '';
+    if (currentUrl) {
+      URL.revokeObjectURL(currentUrl);
+      currentUrl = '';
+    }
+    packedVideo.removeAttribute('src');
+    packedVideo.load();
+  }
+
+  /* 把一帧 PNG 画成「左侧 RGB + 右侧 Alpha 灰阶图」的打包画面 */
+  function drawPackedFrame(ctx, bitmap, drawW, drawH) {
+    const videoW = drawW * 2;
+    const videoH = drawH;
+
+    ctx.clearRect(0, 0, videoW, videoH);
+    ctx.drawImage(bitmap, 0, 0, drawW, drawH);
+
+    const src = ctx.getImageData(0, 0, drawW, drawH).data;
+    const packed = ctx.createImageData(videoW, videoH);
+    const dst = packed.data;
+
+    for (let y = 0; y < drawH; y++) {
+      const srcRow = y * drawW * 4;
+      const dstRow = y * videoW * 4;
+
+      for (let x = 0; x < drawW; x++) {
+        const si = srcRow + x * 4;
+        const di = dstRow + x * 4;
+        const r = src[si];
+        const g = src[si + 1];
+        const b = src[si + 2];
+        const a = src[si + 3];
+
+        // 左侧：保留原 RGB，强制不透明
+        dst[di] = r;
+        dst[di + 1] = g;
+        dst[di + 2] = b;
+        dst[di + 3] = 255;
+
+        // 右侧：R = G = B = Alpha，写成黑白灰阶图
+        const ai = dstRow + (x + drawW) * 4;
+        dst[ai] = a;
+        dst[ai + 1] = a;
+        dst[ai + 2] = a;
+        dst[ai + 3] = 255;
+      }
+    }
+
+    ctx.putImageData(packed, 0, 0);
+  }
+
+  async function encodeSequence(files) {
+    setStatus('正在读取序列帧…');
+
+    let firstBitmap;
+    try {
+      firstBitmap = await createImageBitmap(files[0]);
+    } catch (err) {
+      throw new Error(`无法读取第 1 帧「${files[0].name}」，请确认是有效的 PNG 图片。`);
+    }
+
+    const sourceW = firstBitmap.width;
+    const sourceH = firstBitmap.height;
+
+    // 打包后画面宽是原图两倍，超限时整体等比缩小
+    const scale = Math.min(1, MAX_VIDEO_WIDTH / (sourceW * 2), MAX_VIDEO_HEIGHT / sourceH);
+    let drawW = Math.max(1, Math.round(sourceW * scale));
+    let drawH = Math.max(1, Math.round(sourceH * scale));
+
+    // H.264 通常要求宽高为偶数
+    if (drawW % 2) drawW += 1;
+    if (drawH % 2) drawH += 1;
+
+    const videoW = drawW * 2;
+    const videoH = drawH;
+
+    const mb = await loadMediabunny();
+
+    if (typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined') {
+      firstBitmap.close();
+      throw new Error('当前浏览器不支持 WebCodecs，请使用新版 Chrome / Edge / Safari 打开。');
+    }
+
+    const canEncode = await mb.canEncodeVideo('avc', { width: videoW, height: videoH });
+    if (!canEncode) {
+      firstBitmap.close();
+      throw new Error('当前浏览器无法编码 H.264 (avc) 视频，请更换支持 WebCodecs 的浏览器再试。');
+    }
+
+    const packCanvas = document.createElement('canvas');
+    packCanvas.width = videoW;
+    packCanvas.height = videoH;
+    const packCtx = packCanvas.getContext('2d', { willReadFrequently: true });
+
+    const bitrate = Math.min(12_000_000, Math.max(3_000_000, videoW * videoH * 8));
+    const videoSource = new mb.CanvasSource(packCanvas, {
+      codec: 'avc',
+      quality: new mb.Quality({ bitrate }),
+    });
+
+    const output = new mb.Output({
+      format: new mb.Mp4OutputFormat(),
+      target: new mb.BufferTarget(),
+    });
+    output.addVideoTrack(videoSource, { frameRate: FPS });
+    await output.start();
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        let bitmap = i === 0 ? firstBitmap : null;
+        try {
+          if (!bitmap) {
+            try {
+              bitmap = await createImageBitmap(files[i]);
+            } catch (err) {
+              throw new Error(`无法读取第 ${i + 1} 帧「${files[i].name}」，请确认是有效的 PNG 图片。`);
+            }
+          }
+
+          drawPackedFrame(packCtx, bitmap, drawW, drawH);
+          await videoSource.add(i / FPS, 1 / FPS);
+        } finally {
+          if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+        }
+
+        setStatus(`正在合成 MP4：第 ${i + 1} / ${files.length} 帧`);
+        if (i % 4 === 0) await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+
+      await output.finalize();
+    } catch (err) {
+      try { await output.cancel(); } catch (_) {}
+      throw err;
+    }
+
+    const buffer = output.target.buffer;
+    if (!buffer) throw new Error('MP4 合成失败：没有得到视频数据。');
+
+    encodedBlob = new Blob([buffer], { type: 'video/mp4' });
+    meta = {
+      drawW,
+      drawH,
+      videoW,
+      videoH,
+      sourceW,
+      sourceH,
+      fps: FPS,
+      frameCount: files.length,
+    };
+
+    currentUrl = URL.createObjectURL(encodedBlob);
+    packedVideo.src = currentUrl;
+    packedVideo.load();
+    packedVideo.play().catch(() => {});
+
+    avEmpty.hidden = true;
+    avPreview.hidden = false;
+    packedCaption.textContent =
+      `MP4 预览：${videoW}×${videoH} · ${files.length} 帧 @ ${FPS}fps · 左侧 RGB 画面 / 右侧 Alpha 灰阶图`;
+    decodeBtn.disabled = false;
+
+    const scaleNote = drawW !== sourceW || drawH !== sourceH
+      ? `（原素材 ${sourceW}×${sourceH}，已按 ${drawW}×${drawH} 编码）`
+      : `（${sourceW}×${sourceH}）`;
+
+    setStatus(`MP4 合成完成 ${formatBytes(encodedBlob.size)}${scaleNote}。点击「解码并播放」从视频还原透明通道。`, 'ok');
+  }
+
+  /* 从 MP4 逐帧解码，把左侧 RGB 和右侧 R 通道拼回 RGBA */
+  async function decodeSequence(blob, info) {
+    const mb = await loadMediabunny();
+    const input = new mb.Input({
+      formats: mb.ALL_FORMATS,
+      source: new mb.BlobSource(blob),
+    });
+
+    try {
+      const track = await input.getPrimaryVideoTrack();
+      if (!track) throw new Error('MP4 中没有可用的视频轨道。');
+
+      const width = await track.getDisplayWidth();
+      const height = await track.getDisplayHeight();
+      if (width < info.drawW * 2 || height < info.drawH) {
+        throw new Error('视频尺寸与编码信息不匹配，无法还原透明通道。');
+      }
+
+      const sink = new mb.VideoSampleSink(track);
+      const tmpCanvas = document.createElement('canvas');
+      tmpCanvas.width = width;
+      tmpCanvas.height = height;
+      const tmpCtx = tmpCanvas.getContext('2d', { willReadFrequently: true });
+      const frames = [];
+
+      for await (const sample of sink.samples()) {
+        try {
+          tmpCtx.clearRect(0, 0, width, height);
+          sample.draw(tmpCtx, 0, 0, width, height);
+          const packed = tmpCtx.getImageData(0, 0, width, height).data;
+
+          const frameCanvas = document.createElement('canvas');
+          frameCanvas.width = info.drawW;
+          frameCanvas.height = info.drawH;
+          const frameCtx = frameCanvas.getContext('2d');
+          const out = frameCtx.createImageData(info.drawW, info.drawH);
+          const dst = out.data;
+          const packedRow = width * 4;
+
+          for (let y = 0; y < info.drawH; y++) {
+            const srcRow = y * packedRow;
+            const dstRow = y * info.drawW * 4;
+
+            for (let x = 0; x < info.drawW; x++) {
+              const si = srcRow + x * 4;
+              const ai = srcRow + (x + info.drawW) * 4;
+              const di = dstRow + x * 4;
+
+              dst[di] = packed[si];
+              dst[di + 1] = packed[si + 1];
+              dst[di + 2] = packed[si + 2];
+              dst[di + 3] = packed[ai];
+            }
+          }
+
+          frameCtx.putImageData(out, 0, 0);
+          frames.push(frameCanvas);
+          setStatus(`正在解码 MP4：已还原 ${frames.length} 帧…`);
+        } finally {
+          if (typeof sample.close === 'function') sample.close();
+        }
+      }
+
+      if (!frames.length) throw new Error('解码未得到任何视频帧。');
+      return frames;
+    } finally {
+      input.dispose();
+    }
+  }
+
+  function ensureBackground() {
+    if (bgImage) return Promise.resolve(bgImage);
+    if (!bgImagePromise) {
+      bgImagePromise = new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          bgImage = img;
+          resolve(img);
+        };
+        img.onerror = () => resolve(null);
+        img.src = BG_URL;
+      });
+    }
+    return bgImagePromise;
+  }
+
+  /* Canvas 底层铺背景示意图，上层画解码还原出的透明帧 */
+  function drawComposite(index) {
+    if (!meta) return;
+
+    const ctx = resultCanvas.getContext('2d');
+    const W = resultCanvas.width;
+    const H = resultCanvas.height;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, W, H);
+
+    if (bgImage) {
+      const scale = Math.max(W / bgImage.naturalWidth, H / bgImage.naturalHeight);
+      const dw = bgImage.naturalWidth * scale;
+      const dh = bgImage.naturalHeight * scale;
+      ctx.drawImage(bgImage, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
+
+    const frame = decodedFrames && decodedFrames[index];
+    if (frame) ctx.drawImage(frame, 0, 0, W, H);
+
+    ctx.restore();
+  }
+
+  function startPlayback(fromFrame = 0) {
+    if (!decodedFrames || !decodedFrames.length || !meta) return;
+
+    playing = true;
+    const msPerFrame = 1000 / meta.fps;
+    playStart = performance.now() - fromFrame * msPerFrame;
+    cancelAnimationFrame(rafId);
+
+    const tick = (now) => {
+      if (!playing) return;
+      const total = decodedFrames.length;
+      const index = Math.floor((now - playStart) / msPerFrame) % total;
+      currentFrame = index;
+      drawComposite(index);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  pngInput.addEventListener('change', async () => {
+    if (busy) return;
+
+    const picked = Array.from(pngInput.files || []);
+    if (!picked.length) return;
+
+    const files = picked
+      .filter((file) => file.type === 'image/png' || /\.png$/i.test(file.name))
+      .sort((a, b) => collator.compare(a.name, b.name));
+
+    if (!files.length) {
+      setStatus('未找到 PNG 文件，请选择带透明通道的 PNG 序列帧。', 'error');
+      return;
+    }
+
+    if (files.length > MAX_FRAMES) {
+      setStatus(`一次最多支持 ${MAX_FRAMES} 帧，当前选择了 ${files.length} 帧。`, 'error');
+      return;
+    }
+
+    busy = true;
+    pngInput.disabled = true;
+    resetPreview();
+    fileInfo.textContent = `${files.length} 帧 · ${files[0].name} → ${files[files.length - 1].name}`;
+
+    try {
+      await encodeSequence(files);
+    } catch (err) {
+      console.error(err);
+      setStatus(`合成失败：${err && err.message ? err.message : err}`, 'error');
+    } finally {
+      busy = false;
+      pngInput.disabled = false;
+    }
+  });
+
+  decodeBtn.addEventListener('click', async () => {
+    if (!encodedBlob || !meta || busy) return;
+
+    if (decodedFrames) {
+      if (playing) {
+        stopPlayback();
+        decodeBtn.textContent = '继续播放';
+      } else {
+        startPlayback(currentFrame);
+        decodeBtn.textContent = '暂停播放';
+      }
+      return;
+    }
+
+    const info = meta;
+    const blob = encodedBlob;
+    busy = true;
+    pngInput.disabled = true;
+    decodeBtn.disabled = true;
+    decodeBtn.textContent = '正在解码…';
+
+    try {
+      const frames = await decodeSequence(blob, info);
+      if (blob !== encodedBlob) return;
+
+      decodedFrames = frames;
+      await ensureBackground();
+
+      resultCanvas.width = info.drawW;
+      resultCanvas.height = info.drawH;
+      avResult.hidden = false;
+
+      currentFrame = 0;
+      drawComposite(0);
+      startPlayback(0);
+      decodeBtn.textContent = '暂停播放';
+
+      const scaleNote = info.drawW !== info.sourceW || info.drawH !== info.sourceH
+        ? `（素材按 ${info.drawW}×${info.drawH} 编码）`
+        : `（${info.drawW}×${info.drawH}）`;
+
+      setStatus(`解码完成：从 MP4 还原出 ${frames.length} 帧带透明通道的素材${scaleNote}，已叠加到背景示意图上循环播放。`, 'ok');
+    } catch (err) {
+      console.error(err);
+      decodeBtn.textContent = '解码并播放';
+      setStatus(`解码失败：${err && err.message ? err.message : err}`, 'error');
+    } finally {
+      busy = false;
+      pngInput.disabled = false;
+      decodeBtn.disabled = false;
+    }
+  });
+</script>
 </body>
 </html>
