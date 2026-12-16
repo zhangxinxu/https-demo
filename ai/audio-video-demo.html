@@ -213,6 +213,21 @@
     color: #fff;
   }
 
+  .btn.success {
+    border-color: transparent;
+    background: var(--success);
+    color: #fff;
+    box-shadow: 0 10px 20px -12px rgba(82, 196, 26, .9);
+    transition: color .2s, border-color .2s, background-color .2s, box-shadow .2s, opacity .2s, filter .2s;
+  }
+
+  .btn.success:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--success);
+    color: #fff;
+    filter: brightness(.95);
+  }
+
   .btn:disabled {
     opacity: .5;
     cursor: not-allowed;
@@ -227,21 +242,42 @@
     margin-top: 14px;
   }
 
-  .file-pick {
-    position: relative;
-    display: inline-flex;
+  /* 原生 file 输入框：按钮用蓝色主色，文件名区域跟随正文色 */
+  .file-input {
+    box-sizing: border-box;
+    max-width: 100%;
+    color: var(--text-3);
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.6;
   }
 
-  .file-pick input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+  .file-input::file-selector-button {
+    box-sizing: border-box;
+    height: 36px;
+    margin-right: 10px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--brand);
+    color: #fff;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 10px 20px -12px rgba(22, 119, 255, .9);
+    transition: .2s;
   }
 
-  .file-pick:focus-within .btn {
+  .file-input:hover::file-selector-button {
+    filter: brightness(1.08);
+  }
+
+  .file-input:focus-visible {
+    outline: none;
+  }
+
+  .file-input:focus-visible::file-selector-button {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
@@ -318,6 +354,23 @@
     font-size: 12.5px;
     line-height: 1.65;
     text-align: center;
+  }
+
+  .av-caption-size {
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .av-size-change {
+    font-weight: 600;
+  }
+
+  .av-size-change.is-down {
+    color: #389e0d;
+  }
+
+  .av-size-change.is-up {
+    color: #cf1322;
   }
 
   .av-result {
@@ -425,10 +478,7 @@
     </p>
 
     <div class="av-toolbar">
-      <label class="file-pick">
-        <input id="pngFiles" type="file" accept="image/png" multiple>
-        <span class="btn">选择透明 PNG 序列</span>
-      </label>
+      <input class="file-input" id="pngFiles" type="file" accept="image/png" multiple>
       <span class="file-info" id="fileInfo">未选择文件；可多选一组 PNG 序列帧</span>
     </div>
 
@@ -440,7 +490,7 @@
     <div class="av-preview" id="avPreview" hidden>
       <video class="av-video" id="packedVideo" controls muted loop playsinline preload="metadata"></video>
       <p class="av-caption" id="packedCaption"></p>
-      <button class="btn primary" id="decodeBtn" type="button" disabled>解码并播放</button>
+      <button class="btn success" id="decodeBtn" type="button" disabled>解码并播放</button>
 
       <div class="av-result" id="avResult" hidden>
         <canvas class="av-canvas" id="resultCanvas" aria-label="解码还原透明通道后叠加在背景图上的播放效果"></canvas>
@@ -698,6 +748,21 @@
     packedCaption.textContent =
       `MP4 预览：${videoW}×${videoH} · ${files.length} 帧 @ ${FPS}fps · 左侧 RGB 画面 / 右侧 Alpha 灰阶图`;
     decodeBtn.disabled = false;
+
+    const sourceBytes = files.reduce((sum, file) => sum + file.size, 0);
+    const reduction = sourceBytes > 0 ? (1 - encodedBlob.size / sourceBytes) * 100 : 0;
+    const isDown = reduction >= 0;
+    const reductionText = isDown
+      ? `下降 ${reduction.toFixed(1)}%`
+      : `增加 ${Math.abs(reduction).toFixed(1)}%`;
+    const sizeLine = document.createElement('span');
+    sizeLine.className = 'av-caption-size';
+    sizeLine.append(`原始 PNG 序列 ${formatBytes(sourceBytes)} → 合成 MP4 ${formatBytes(encodedBlob.size)}（尺寸`);
+    const changeTag = document.createElement('strong');
+    changeTag.className = 'av-size-change ' + (isDown ? 'is-down' : 'is-up');
+    changeTag.textContent = reductionText;
+    sizeLine.append(changeTag, '）');
+    packedCaption.append(document.createElement('br'), sizeLine);
 
     const scaleNote = drawW !== sourceW || drawH !== sourceH
       ? `（原素材 ${sourceW}×${sourceH}，已按 ${drawW}×${drawH} 编码）`
