@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>滚动锚定影响用户体验场景演示页面 - 第四章</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  body {
+    background:
+      radial-gradient(900px 460px at 50% -160px, #e8f1ff 0%, transparent 70%),
+      var(--bg);
+  }
+
+  .page {
+    max-width: 780px;
+  }
+
+  .block > h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tag {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+
+  /* =========================================================
+   * 案例 1：向上加载历史记录的位置补偿
+   * =======================================================*/
+  .anchor-demo {
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    margin-top: 16px;
+  }
+
+  .anchor-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .2s, border-color .2s, background-color .2s, box-shadow .2s, opacity .2s, filter .2s;
+  }
+
+  .btn.primary {
+    background: var(--brand);
+    color: #fff;
+    box-shadow: 0 10px 20px -12px rgba(22, 119, 255, .9);
+  }
+
+  .btn.primary:hover {
+    background: var(--brand-hover);
+  }
+
+  .btn.primary:active {
+    filter: brightness(.95);
+  }
+
+  .btn.ghost {
+    height: 32px;
+    border-color: var(--line);
+    background: #fff;
+    color: var(--text-2);
+    font-size: 12.5px;
+  }
+
+  .btn.ghost:hover {
+    border-color: #c9cdd4;
+    color: var(--text);
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .anchor-tip {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #d6e4ff;
+    border-radius: 10px;
+    background: #f0f5ff;
+    color: #1d39c4;
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  .anchor-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    color: var(--text-3);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .anchor-metrics b {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  /* 历史记录滚动区 */
+  .history {
+    height: 340px;
+    box-sizing: border-box;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fbfcfe;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .history-item {
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .03);
+  }
+
+  .history-item.is-new {
+    border-color: #91caff;
+    background: #f0f7ff;
+  }
+
+  .history-item-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .history-item-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .history-item-time {
+    flex: none;
+    color: var(--text-3);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .history-item-meta {
+    margin-top: 3px;
+    color: var(--text-3);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* =========================================================
+   * 案例 2：占位
+   * =======================================================*/
+  .empty-slot {
+    margin-top: 14px;
+    padding: 26px 16px;
+    border: 1px dashed #d9dde5;
+    border-radius: 12px;
+    background: #fbfcfe;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.8;
+    text-align: center;
+  }
+
+  @media (max-width: 640px) {
+    .anchor-demo {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .anchor-controls {
+      gap: 10px;
+    }
+
+    .history {
+      height: 300px;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+
+<main class="page">
+  <header>
+    <h1>滚动锚定影响用户体验场景演示页面</h1>
+    <p class="lead">
+      滚动锚定（Scroll Anchoring）是浏览器在内容尺寸变化时自动微调滚动位置的机制，
+      用来避免用户正在阅读的内容突然跳动。下面用“向上加载历史记录”的场景，
+      观察在已有滚动位置时新增记录是否可见，以及重新滚动定位后的表现。
+    </p>
+  </header>
+
+  <!-- ========== 案例 1 ========== -->
+  <section class="block" id="case-01">
+    <h2><span class="tag">01</span>向上加载历史记录的位置补偿</h2>
+    <p>
+      右侧是一个可滚动的历史记录列表，每次点击左侧按钮都会在列表最上方插入一条新记录。
+      当记录足够多、列表已经可以滚动时，观察新增记录是否会出现在可视区域内。
+    </p>
+
+    <div class="anchor-demo">
+      <aside class="anchor-controls">
+        <button class="btn primary" id="addBtn" type="button">添加历史记录</button>
+
+        <button class="btn primary" id="repositionBtn" type="button">添加历史记录并滚动重定位</button>
+
+        <p class="anchor-tip" id="anchorTip">
+          先滚动一段距离，然后点击“添加历史记录”，观察新添加的历史记录是否可见。
+        </p>
+
+        <div class="anchor-metrics">
+          <span>共 <b id="countVal">12</b> 条记录</span>
+          <span>scrollTop：<b id="scrollTopVal">0</b> px</span>
+        </div>
+
+        <button class="btn ghost" id="resetBtn" type="button">重置列表</button>
+      </aside>
+
+      <div class="history" id="historyPanel" aria-label="历史记录列表">
+        <ul class="history-list" id="historyList"></ul>
+      </div>
+    </div>
+
+    <p class="hint">
+      先向下滚动列表一段距离，再点击“添加历史记录”：新记录插在顶部，浏览器会通过滚动锚定补偿
+      <code>scrollTop</code>，让当前看到的内容保持不动，因此新增记录留在可视区上方，看不到。
+      点击“添加历史记录并滚动重定位”会在插入后把 <code>scrollTop</code> 平滑设回 0，直接展示最新记录。
+    </p>
+  </section>
+
+  <!-- ========== 案例 2 ========== -->
+  <section class="block" id="case-02">
+    <h2><span class="tag">02</span>列表重排与滚动锚定（Scroll Anchoring）对比测试</h2>
+    <div class="empty-slot">案例内容待补充</div>
+  </section>
+</main>
+
+<script>
+  (function () {
+    const INITIAL_COUNT = 12;
+
+    const addBtn = document.querySelector('#addBtn');
+    const repositionBtn = document.querySelector('#repositionBtn');
+    const resetBtn = document.querySelector('#resetBtn');
+    const historyPanel = document.querySelector('#historyPanel');
+    const historyList = document.querySelector('#historyList');
+    const countVal = document.querySelector('#countVal');
+    const scrollTopVal = document.querySelector('#scrollTopVal');
+
+    const TITLES = [
+      '滚动锚定与滚动位置补偿',
+      '加载历史消息时的视口稳定',
+      'IM 聊天记录向上翻页',
+      '列表头部插入内容的位置保持',
+      'overflow-anchor 的使用场景',
+    ];
+
+    let seq = INITIAL_COUNT;
+    let baseTime = Date.now();
+
+    function pad(num) {
+      return String(num).padStart(2, '0');
+    }
+
+    function formatTime(date) {
+      return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    }
+
+    function createItem(id, isNew, time) {
+      const li = document.createElement('li');
+      li.className = 'history-item' + (isNew ? ' is-new' : '');
+
+      const head = document.createElement('div');
+      head.className = 'history-item-head';
+
+      const title = document.createElement('span');
+      title.className = 'history-item-title';
+      title.textContent = `${TITLES[(id - 1) % TITLES.length]} #${String(id).padStart(4, '0')}`;
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'history-item-time';
+      timeEl.textContent = formatTime(time);
+
+      const meta = document.createElement('div');
+      meta.className = 'history-item-meta';
+      meta.textContent = `历史记录 · 会话片段 ${String(id).padStart(4, '0')}`;
+
+      head.append(title, timeEl);
+      li.append(head, meta);
+      return li;
+    }
+
+    function updateMetrics() {
+      countVal.textContent = historyList.children.length;
+      scrollTopVal.textContent = Math.round(historyPanel.scrollTop);
+    }
+
+    function resetList() {
+      historyList.textContent = '';
+      const fragment = document.createDocumentFragment();
+
+      /* 从旧到新依次构建，最新的排在最上面 */
+      for (let id = INITIAL_COUNT; id >= 1; id--) {
+        const time = new Date(baseTime - id * 60000);
+        fragment.append(createItem(id, false, time));
+      }
+
+      historyList.append(fragment);
+      historyPanel.scrollTop = 0;
+      seq = INITIAL_COUNT;
+      updateMetrics();
+    }
+
+    function appendRecord() {
+      seq += 1;
+
+      /* 只高亮最新一条：先清掉旧记录上的高亮状态 */
+      const prevNew = historyList.querySelector('.history-item.is-new');
+      if (prevNew) prevNew.classList.remove('is-new');
+
+      const item = createItem(seq, true, new Date());
+
+      /* 在列表最上方插入一条新记录；不手动改 scrollTop，交给浏览器处理 */
+      historyList.prepend(item);
+      updateMetrics();
+      requestAnimationFrame(updateMetrics);
+    }
+
+    addBtn.addEventListener('click', appendRecord);
+
+    repositionBtn.addEventListener('click', () => {
+      appendRecord();
+
+      /* 等插入完成（含滚动锚定补偿）后，把 scrollTop 平滑滚回 0 */
+      void historyPanel.offsetHeight;
+      historyPanel.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      baseTime = Date.now();
+      resetList();
+    });
+
+    historyPanel.addEventListener('scroll', updateMetrics, { passive: true });
+
+    resetList();
+  })();
+</script>
+</body>
+</html>
