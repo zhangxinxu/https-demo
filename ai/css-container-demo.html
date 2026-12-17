@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS容器查询家族演示页面 - 第四章</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  body {
+    background:
+      radial-gradient(900px 460px at 50% -160px, #e8f1ff 0%, transparent 70%),
+      var(--bg);
+  }
+
+  .page {
+    max-width: 780px;
+  }
+
+  .block > h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .block h4 {
+    margin: 22px 0 6px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .block h4:first-of-type {
+    margin-top: 18px;
+  }
+
+  .tag {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+
+  /* =========================================================
+   * 案例 1：容器查询响应式图文卡片
+   * =======================================================*/
+  .cq-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid #d6e4ff;
+    border-radius: 10px;
+    background: #f0f5ff;
+  }
+
+  .cq-control-label {
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .cq-range {
+    flex: 1 1 150px;
+    min-width: 120px;
+    accent-color: var(--brand);
+    cursor: pointer;
+  }
+
+  .cq-width {
+    min-width: 50px;
+    color: var(--text-2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .cq-state {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* 尺寸查询容器：宽度由滑块控制 */
+  .cq-stage {
+    container-type: inline-size;
+    container-name: cq-card;
+    width: 720px;
+    max-width: 100%;
+    margin: 14px auto 0;
+  }
+
+  .cq-card {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, .04),
+      0 18px 36px -28px rgba(0, 0, 0, .38);
+  }
+
+  .cq-media {
+    position: relative;
+    min-height: 260px;
+    background: #eef2f7;
+  }
+
+  .cq-media img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cq-body {
+    min-width: 0;
+    padding: 20px;
+  }
+
+  .cq-kicker {
+    margin: 0 0 5px;
+    color: var(--brand);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .03em;
+  }
+
+  .cq-title {
+    margin: 0 0 8px;
+    font-size: 17px;
+    line-height: 1.45;
+    letter-spacing: -.01em;
+  }
+
+  .cq-text {
+    margin: 0 0 14px;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.75;
+  }
+
+  .cq-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cq-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+    padding: 9px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fbfcfe;
+  }
+
+  .cq-item img {
+    flex: none;
+    display: block;
+    width: 44px;
+    height: 44px;
+    border-radius: 7px;
+    object-fit: cover;
+  }
+
+  .cq-item-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .cq-item-text strong {
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .cq-item-text span {
+    color: var(--text-3);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  /* 容器宽度变窄：图文卡片改为上下排列 */
+  @container cq-card (max-width: 600px) {
+    .cq-card {
+      grid-template-columns: 1fr;
+    }
+
+    .cq-media {
+      min-height: 0;
+      aspect-ratio: 16 / 9;
+    }
+  }
+
+  /* 再窄：列表一行只放一个，条目内部仍然水平排列 */
+  @container cq-card (max-width: 480px) {
+    .cq-list {
+      grid-template-columns: 1fr;
+    }
+
+    .cq-item {
+      align-items: center;
+    }
+  }
+
+  /* 移动端尺寸：全部竖排，布局也垂直 */
+  @container cq-card (max-width: 340px) {
+    .cq-body {
+      padding: 14px;
+    }
+
+    .cq-title {
+      font-size: 16px;
+    }
+
+    .cq-item {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .cq-item img {
+      width: 100%;
+      height: 72px;
+    }
+  }
+
+  /* =========================================================
+   * 案例 2：滚动状态容器查询
+   * =======================================================*/
+  .scrollstate-warn {
+    display: none;
+    margin: 10px 0 0;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: #fff2f0;
+    color: #cf1322;
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+
+  @supports not (container-type: scroll-state) {
+    .scrollstate-warn {
+      display: block;
+    }
+  }
+
+  /* ---------- 其一：粘性表头与首列 ---------- */
+  .sticky-table-wrap {
+    container-type: scroll-state;
+    container-name: sticky-table-scroll;
+    max-height: 248px;
+    margin-top: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    overflow: auto;
+    overscroll-behavior: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+  }
+
+  .sticky-table {
+    width: 792px;
+    border-collapse: collapse;
+    border-spacing: 0;
+    table-layout: fixed;
+    color: var(--text-2);
+    font-size: 12.5px;
+  }
+
+  .sticky-table th,
+  .sticky-table td {
+    box-sizing: border-box;
+    width: 132px;
+    height: 40px;
+    padding: 0 12px;
+    font-weight: 400;
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .sticky-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f4f7fc;
+    transition: border-color .18s;
+  }
+
+  .sticky-table tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #f8fafc;
+    transition: border-color .18s;
+  }
+
+  /* 左上角同时吸顶、吸左 */
+  .sticky-table thead th:first-child {
+    left: 0;
+    z-index: 3;
+  }
+
+  .sticky-table td {
+    border-bottom: 1px solid #eef0f3;
+    color: var(--text);
+  }
+
+  /* 已向下滚动：表头吸顶，给所有 th 加底部边框 */
+  @container sticky-table-scroll scroll-state(scrollable: top) {
+    .sticky-table thead th {
+      box-shadow: inset 0 -1px #3331;
+    }
+  }
+
+  /* 已向右滚动：首列吸左，给首列 th（含左上角）加右侧边框 */
+  @container sticky-table-scroll scroll-state(scrollable: left) {
+    .sticky-table thead th:first-child,
+    .sticky-table tbody th {
+      box-shadow: inset -1px 0 #3331;
+    }
+  }
+
+  .sticky-table-note {
+    margin: 10px 0 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  /* ---------- 其二：阅读到底部解锁下一步 ---------- */
+  .doc-scroller {
+    container-type: scroll-state;
+    container-name: doc-scroller;
+    max-height: 320px;
+    margin-top: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+  }
+
+  .doc-content {
+    padding: 16px 16px 12px;
+    color: var(--text-2);
+    font-size: 12.5px;
+    line-height: 1.85;
+  }
+
+  .doc-content h5 {
+    margin: 0 0 8px;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .doc-content p {
+    margin: 0 0 10px;
+  }
+
+  .doc-content .doc-end {
+    margin: 14px 0 6px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    color: var(--text-3);
+    text-align: center;
+  }
+
+  .doc-footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--line);
+    background: rgba(255, 255, 255, .95);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 -8px 18px -14px rgba(15, 23, 42, .4);
+  }
+
+  .doc-hint {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .doc-hint-reading {
+    display: none;
+    color: var(--text-3);
+  }
+
+  .doc-hint-done {
+    display: inline;
+    color: #389e0d;
+  }
+
+  .doc-next {
+    box-sizing: border-box;
+    flex: none;
+    height: 34px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--brand);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 10px 20px -12px rgba(22, 119, 255, .9);
+    transition: background-color .2s, color .2s, box-shadow .2s, filter .2s;
+  }
+
+  .doc-next:hover {
+    filter: brightness(1.08);
+  }
+
+  .doc-next:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* 还能向下滚动（尚未读完）：提示继续阅读，按钮呈禁用态 */
+  @container doc-scroller scroll-state(scrollable: bottom) {
+    .doc-hint-reading {
+      display: inline;
+    }
+
+    .doc-hint-done {
+      display: none;
+    }
+
+    .doc-next {
+      background: #e5e8ee;
+      color: #9aa3b2;
+      box-shadow: none;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+  }
+
+  .doc-message {
+    margin: 10px 0 0;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: #f6f8fc;
+    color: var(--text-2);
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+
+  .doc-message.is-ok {
+    background: #f6ffed;
+    color: #389e0d;
+  }
+
+  .doc-message.is-warn {
+    background: #fff2f0;
+    color: #cf1322;
+  }
+
+  @media (max-width: 640px) {
+    .doc-hint {
+      font-size: 11.5px;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+
+<main class="page">
+  <header>
+    <h1>CSS容器查询家族演示页面</h1>
+    <p class="lead">
+      <code>@container</code> 让组件根据自身所在容器的尺寸或滚动状态来调整样式：
+      尺寸查询解决“组件放在不同宽度的容器里如何自适应”，滚动状态查询解决“粘性定位是否卡住、容器是否已经滚到底”。
+    </p>
+  </header>
+
+  <!-- ========== 01 ========== -->
+  <section class="block" id="case-01">
+    <h2><span class="tag">01</span>布局响应式布局</h2>
+    <p>
+      下面是一张使用 <code>@container</code> 驱动的图文卡片，列表部分包含“作用、语法、使用场景、cqw 单位”四项说明。
+      拖动滑块改变容器宽度——注意这里变化的是组件容器，而不是浏览器视口，同一页面里就能看到四个阶段的布局切换。
+    </p>
+
+    <div class="cq-controls">
+      <label class="cq-control-label" for="cqRange">拖动调整容器宽度</label>
+      <input class="cq-range" id="cqRange" type="range" min="280" max="720" step="10" value="720">
+      <output class="cq-width" id="cqWidth" for="cqRange">720px</output>
+      <span class="cq-state" id="cqState">图文卡片 · 水平排列</span>
+    </div>
+
+    <div class="cq-stage" id="cqStage">
+      <article class="cq-card">
+        <div class="cq-media">
+          <img src="./assets/ps1.jpg" width="500" height="375" alt="图文卡片配图示例">
+        </div>
+        <div class="cq-body">
+          <p class="cq-kicker">@container / container-type: inline-size</p>
+          <h3 class="cq-title">组件响应的是容器宽度，而不是视口宽度</h3>
+          <p class="cq-text">
+            <code>@container</code> 让组件根据最近一个查询容器的尺寸变化来切换布局。
+            相比媒体查询，同一个卡片放进侧栏、弹窗或主内容区时，都能按自己拥有的空间呈现合适的排版。
+          </p>
+          <ul class="cq-list">
+            <li class="cq-item">
+              <img src="./assets/ps2.jpg" width="44" height="44" alt="">
+              <div class="cq-item-text">
+                <strong>作用</strong>
+                <span>按父容器宽度适配组件，而不是只看浏览器窗口宽度。</span>
+              </div>
+            </li>
+            <li class="cq-item">
+              <img src="./assets/ps3.jpg" width="44" height="44" alt="">
+              <div class="cq-item-text">
+                <strong>语法</strong>
+                <span>容器声明 container-type，再用 @container (max-width: …) 写内部样式。</span>
+              </div>
+            </li>
+            <li class="cq-item">
+              <img src="./assets/ps4.jpg" width="44" height="44" alt="">
+              <div class="cq-item-text">
+                <strong>最佳场景</strong>
+                <span>侧栏、弹窗、富文本卡片等会被复用到不同宽度区域的模块。</span>
+              </div>
+            </li>
+            <li class="cq-item">
+              <img src="./assets/ps1.jpg" width="44" height="44" alt="">
+              <div class="cq-item-text">
+                <strong>单位 cqw</strong>
+                <span>容器宽度的 1%，100cqw 就是容器内容宽度，字号和间距也能跟着容器缩放。</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </article>
+    </div>
+
+    <p class="hint">
+      默认容器较宽，图文卡片左右水平排列；缩小到 600px 以下时图片与文字上下垂直排列；
+      480px 以下列表变成一行一个，但条目内部仍是左图右文的水平排列；
+      340px 以下（接近移动端尺寸）所有内容都改为竖排，布局方向也完全垂直。
+    </p>
+  </section>
+
+  <!-- ========== 02 ========== -->
+  <section class="block" id="case-02">
+    <h2><span class="tag">02</span>滚动容器查询最佳实践</h2>
+    <p>
+      滚动状态容器查询（<code>container-type: scroll-state</code>）可以读取 <code>position: sticky</code>
+      元素是否卡在边缘，以及滚动容器在当前方向上是否还能继续滚动。
+      下面两个例子分别展示粘性表头的层叠提示，和“阅读到底部才能下一步”的交互。
+    </p>
+
+    <p class="scrollstate-warn">
+      当前浏览器可能不支持 <code>container-type: scroll-state</code>，粘性定位仍然有效，
+      但自动加边框和按钮状态切换需要较新版本的 Chrome / Edge / Safari。
+    </p>
+
+    <h4>其一、粘性表头与首列：卡住时呈现层叠关系</h4>
+    <p>
+      表格向下滚动时表头吸顶，横向滚动时首列吸左。滚动容器 <code>.sticky-table-wrap</code> 设置
+      <code>container-type: scroll-state</code>，通过 <code>scroll-state(scrollable: top)</code> 和
+      <code>scroll-state(scrollable: left)</code> 判断容器是否已经偏离顶部或左侧，
+      再给处在粘性状态的 <code>th</code> 加上分隔边框。
+    </p>
+
+    <div class="sticky-table-wrap" tabindex="0" aria-label="粘性表头与首列示例表格，可横向和纵向滚动">
+      <table class="sticky-table" aria-label="各产品月度销售额">
+        <thead>
+          <tr>
+            <th scope="col">产品 / 月份</th>
+            <th scope="col">1 月</th>
+            <th scope="col">2 月</th>
+            <th scope="col">3 月</th>
+            <th scope="col">4 月</th>
+            <th scope="col">5 月</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">产品 A</th>
+            <td>¥128,000</td>
+            <td>¥136,500</td>
+            <td>¥142,300</td>
+            <td>¥151,800</td>
+            <td>¥160,200</td>
+          </tr>
+          <tr>
+            <th scope="row">产品 B</th>
+            <td>¥98,200</td>
+            <td>¥104,700</td>
+            <td>¥99,600</td>
+            <td>¥112,400</td>
+            <td>¥118,900</td>
+          </tr>
+          <tr>
+            <th scope="row">产品 C</th>
+            <td>¥76,400</td>
+            <td>¥81,900</td>
+            <td>¥88,300</td>
+            <td>¥92,100</td>
+            <td>¥97,500</td>
+          </tr>
+          <tr>
+            <th scope="row">产品 D</th>
+            <td>¥65,100</td>
+            <td>¥69,800</td>
+            <td>¥72,600</td>
+            <td>¥78,400</td>
+            <td>¥83,200</td>
+          </tr>
+          <tr>
+            <th scope="row">产品 E</th>
+            <td>¥54,300</td>
+            <td>¥58,900</td>
+            <td>¥61,200</td>
+            <td>¥66,800</td>
+            <td>¥70,500</td>
+          </tr>
+          <tr>
+            <th scope="row">产品 F</th>
+            <td>¥43,700</td>
+            <td>¥46,500</td>
+            <td>¥49,800</td>
+            <td>¥53,100</td>
+            <td>¥57,900</td>
+          </tr>
+          <tr>
+            <th scope="row">产品 G</th>
+            <td>¥37,200</td>
+            <td>¥39,600</td>
+            <td>¥42,800</td>
+            <td>¥45,300</td>
+            <td>¥48,700</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sticky-table-note">
+      向下滚动表格观察表头底部的边框，横向滚动观察首列右侧的边框；
+      左上角“产品 / 月份”同时吸顶和吸左时，底部和右侧两条边框会同时出现。
+    </p>
+
+    <h4>其二、局部滚动阅读：到底部解锁下一步</h4>
+    <p>
+      底部粘性操作栏模拟保险、合同等文档的确认流程。滚动容器设置了 <code>container-type: scroll-state</code>，
+      当 <code>scroll-state(scrollable: bottom)</code> 为真（下面还有可滚内容）时，“下一步”按钮保持禁用态；
+      滚动到底部后查询条件不再成立，按钮自动恢复为可点击的蓝色主按钮。
+    </p>
+
+    <div class="doc-scroller" id="docScroller" tabindex="0" aria-label="保险条款阅读滚动区">
+      <article class="doc-content">
+        <h5>电子保险服务协议（演示文档）</h5>
+        <p>第一条　本演示文档用于模拟保险、合同等需要完整阅读后才能进入下一步的场景。请向下滚动阅读全部条款，阅读到底部后底部操作栏的“下一步”按钮会自动解锁。</p>
+        <p>第二条　投保人应当如实告知与保险标的有关的重要事实。对于足以影响承保决定的重要事实，投保人故意或因重大过失未履行如实告知义务的，保险人有权依法处理。</p>
+        <p>第三条　保险合同的成立、生效、变更与解除，应当遵循相关法律法规及本合同条款的约定。合同生效后，双方应按照约定行使权利、履行义务。</p>
+        <p>第四条　保险费按照费率表及承保条件计算。投保人应按照约定期限和方式支付保险费，保险人按照约定承担保险责任。</p>
+        <p>第五条　在保险责任开始前，投保人可以申请解除合同；保险责任开始后申请解除的，保险人按照合同约定退还相应保险费。</p>
+        <p>第六条　发生保险事故后，投保人、被保险人应当及时通知保险人，并尽可能采取措施防止损失扩大，同时保留相关证明和资料。</p>
+        <p>第七条　被保险人请求赔偿或者给付保险金时，应当向保险人提供与确认保险事故性质、原因及损失程度有关的证明和资料，并对所提供材料的真实性负责。</p>
+        <p>第八条　保险人收到赔偿或者给付保险金的请求后，应当及时作出核定；情形复杂的，应当在合同约定的期限内作出核定，并将核定结果通知被保险人。</p>
+        <p>第九条　本合同项下的争议解决方式、送达地址及其他未尽事宜，按照合同附则及相关法律法规执行。本演示文档所有条款仅用于界面交互展示，不构成实际保险约定。</p>
+        <p class="doc-end">— 以上为全部演示条款，已阅读到底部 —</p>
+      </article>
+
+      <div class="doc-footer">
+        <span class="doc-hint">
+          <span class="doc-hint-reading">请继续向下滚动阅读全部条款</span>
+          <span class="doc-hint-done">已阅读全部条款，可以点击下一步</span>
+        </span>
+        <button class="doc-next" id="docNext" type="button">下一步</button>
+      </div>
+    </div>
+
+    <p class="doc-message" id="docMessage" role="status">滚动到文档底部后，“下一步”按钮会自动恢复为可点击状态。</p>
+  </section>
+</main>
+
+<script>
+  (function () {
+    const slider = document.querySelector('#cqRange');
+    const stage = document.querySelector('#cqStage');
+    const widthOut = document.querySelector('#cqWidth');
+    const stateOut = document.querySelector('#cqState');
+
+    function getState(width) {
+      if (width > 600) return '图文卡片 · 水平排列';
+      if (width > 480) return '图文卡片 · 垂直排列';
+      if (width > 340) return '列表 · 一行一个水平排列';
+      return '全部竖排 · 布局垂直';
+    }
+
+    function syncWidth() {
+      const width = stage.clientWidth;
+      widthOut.textContent = Math.round(width) + 'px';
+      stateOut.textContent = getState(width);
+    }
+
+    function applyWidth() {
+      stage.style.width = slider.value + 'px';
+      syncWidth();
+    }
+
+    slider.addEventListener('input', applyWidth);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(syncWidth).observe(stage);
+    } else {
+      window.addEventListener('resize', syncWidth);
+    }
+
+    applyWidth();
+  })();
+
+  (function () {
+    const scroller = document.querySelector('#docScroller');
+    const nextBtn = document.querySelector('#docNext');
+    const message = document.querySelector('#docMessage');
+
+    nextBtn.addEventListener('click', () => {
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+
+      if (!atBottom) {
+        message.textContent = '请先向下滚动阅读全部条款，再点击下一步。';
+        message.className = 'doc-message is-warn';
+        return;
+      }
+
+      message.textContent = '已确认阅读全部条款，进入下一步（演示反馈）。';
+      message.className = 'doc-message is-ok';
+    });
+  })();
+</script>
+</body>
+</html>
