@@ -189,7 +189,7 @@ code {
  * 排除 .hint：提示文字有自己的字号和上边距，
  * 用 :not() 让两条规则各管各的，页面不必再写 .block > .hint 去提权重。
  */
-.block > p:not(.hint) {
+.block > :where(p:not(.hint)) {
   margin: 0 0 18px;
   color: var(--text-2);
   font-size: 13.5px;
