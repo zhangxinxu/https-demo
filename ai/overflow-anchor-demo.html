@@ -188,18 +188,208 @@
   }
 
   /* =========================================================
-   * 案例 2：占位
+   * 案例 2：列表重排与滚动锚定对比测试
    * =======================================================*/
-  .empty-slot {
-    margin-top: 14px;
-    padding: 26px 16px;
-    border: 1px dashed #d9dde5;
+  .reorder-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 10px 0 16px;
+    padding-left: 20px;
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.85;
+  }
+
+  .reorder-steps li::marker {
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  .reorder-steps strong {
+    color: var(--text);
+  }
+
+  .reorder-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    margin: 14px 0 12px;
+    padding: 10px 12px;
+    border: 1px solid #d6e4ff;
+    border-radius: 10px;
+    background: #f0f5ff;
+  }
+
+  .reorder-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    color: var(--text-2);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  .reorder-badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    transition: background-color .2s, color .2s;
+  }
+
+  .reorder-badge.is-auto {
+    background: #fff2f0;
+    color: #cf1322;
+  }
+
+  .reorder-badge.is-none {
+    background: #f6ffed;
+    color: #389e0d;
+  }
+
+  .reorder-scroll {
+    color: var(--text-3);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reorder-scroll b {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  .reorder-toggle {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  /* 核心滚动容器：默认 overflow-anchor: auto，可切换为 none */
+  .reorder-container {
+    box-sizing: border-box;
+    height: 380px;
+    padding: 10px;
+    border: 1px solid var(--line);
     border-radius: 12px;
     background: #fbfcfe;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .reorder-container.no-anchor,
+  .reorder-container.no-anchor * {
+    overflow-anchor: none;
+  }
+
+  .reorder-item {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .03);
+    cursor: grab;
+    user-select: none;
+    transition: opacity .15s, background-color .15s, border-color .15s, box-shadow .15s;
+  }
+
+  .reorder-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .reorder-item:active {
+    cursor: grabbing;
+  }
+
+  .reorder-item.is-tall {
+    padding-block: 18px;
+  }
+
+  .reorder-item.is-dragging {
+    opacity: .45;
+    border-color: var(--brand);
+    background: #e8f1ff;
+  }
+
+  .reorder-item.is-test {
+    border-color: #ffe58f;
+    background: #fffbe6;
+  }
+
+  .reorder-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .reorder-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .reorder-flag {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #fff1b8;
+    color: #874d00;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .reorder-desc {
     color: var(--text-3);
-    font-size: 12.5px;
-    line-height: 1.8;
-    text-align: center;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .reorder-actions {
+    flex: none;
+    display: flex;
+    gap: 6px;
+  }
+
+  .move-btn {
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background-color .15s;
+  }
+
+  .move-btn:hover {
+    border-color: #91caff;
+    background: #f0f7ff;
+    color: var(--brand);
+  }
+
+  .move-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   @media (max-width: 640px) {
@@ -214,6 +404,22 @@
 
     .history {
       height: 300px;
+    }
+
+    .reorder-container {
+      height: 320px;
+    }
+
+    .reorder-toggle {
+      width: 100%;
+    }
+
+    .reorder-item {
+      padding: 10px 12px;
+    }
+
+    .reorder-item.is-tall {
+      padding-block: 14px;
     }
   }
 </style>
@@ -272,7 +478,36 @@
   <!-- ========== 案例 2 ========== -->
   <section class="block" id="case-02">
     <h2><span class="tag">02</span>列表重排与滚动锚定（Scroll Anchoring）对比测试</h2>
-    <div class="empty-slot">案例内容待补充</div>
+
+    <p>
+      列表条目高度略有差异，并支持按钮上移、下移以及原生拖拽排序。重排时浏览器重新选择滚动锚点，
+      在默认开启滚动锚定的情况下，可能让整个滚动容器跟着移动的元素一起跳动。
+    </p>
+
+    <ol class="reorder-steps">
+      <li>保持默认状态（<code>overflow-anchor: auto</code>）。</li>
+      <li>向下滚动列表，找到黄色背景的 <strong>项目 #09</strong>，让它处于容器<strong>顶部边缘附近</strong>（半露出时效果最明显）。</li>
+      <li>连续点击它的“下移 ↓”按钮，或按住它直接向下拖拽。</li>
+      <li>观察现象：浏览器把被移动的元素或相邻元素当成滚动锚点，导致<strong>列表和滚动位置跟着跳动</strong>。</li>
+      <li>点击控制栏按钮切换为 <code>overflow-anchor: none</code> 后再试一次，视口将保持不动。</li>
+    </ol>
+
+    <div class="reorder-controls">
+      <div class="reorder-meta">
+        <span>当前容器属性：</span>
+        <span class="reorder-badge is-auto" id="reorderStatus">overflow-anchor: auto（默认开启）</span>
+        <span class="reorder-scroll">scrollTop：<b id="reorderScrollTop">0</b> px</span>
+      </div>
+      <button class="btn primary reorder-toggle" id="reorderToggle" type="button">切换为 overflow-anchor: none</button>
+    </div>
+
+    <div class="reorder-container" id="reorderContainer" aria-label="可拖动排序的演示列表"></div>
+
+    <p class="hint">
+      <code>overflow-anchor: auto</code> 时，重排触发重新选择锚点，视口可能被带着跳动；
+      给滚动容器及其子元素设置 <code>overflow-anchor: none</code> 后，滚动位置不会再被自动调整。
+      移动端没有原生拖拽，可用“上移 / 下移”按钮完成同样的重排操作。
+    </p>
   </section>
 </main>
 
@@ -385,6 +620,173 @@
     historyPanel.addEventListener('scroll', updateMetrics, { passive: true });
 
     resetList();
+  })();
+</script>
+
+<script>
+  /* =========================================================
+   * 案例 2：列表重排与滚动锚定对比测试
+   * =======================================================*/
+  (function () {
+    const TOTAL = 20;
+    const TEST_IDS = new Set([9, 10]);
+
+    const container = document.querySelector('#reorderContainer');
+    const toggleBtn = document.querySelector('#reorderToggle');
+    const statusBadge = document.querySelector('#reorderStatus');
+    const scrollTopVal = document.querySelector('#reorderScrollTop');
+
+    let anchorDisabled = false;
+    let draggedItem = null;
+
+    function updateScrollTop() {
+      scrollTopVal.textContent = Math.round(container.scrollTop);
+    }
+
+    function syncToggle() {
+      container.classList.toggle('no-anchor', anchorDisabled);
+
+      if (anchorDisabled) {
+        statusBadge.textContent = 'overflow-anchor: none（已关闭）';
+        statusBadge.className = 'reorder-badge is-none';
+        toggleBtn.textContent = '恢复默认（auto）';
+      } else {
+        statusBadge.textContent = 'overflow-anchor: auto（默认开启）';
+        statusBadge.className = 'reorder-badge is-auto';
+        toggleBtn.textContent = '切换为 overflow-anchor: none';
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      anchorDisabled = !anchorDisabled;
+      syncToggle();
+    });
+
+    function createReorderItem(id) {
+      const item = document.createElement('div');
+      item.className = 'reorder-item'
+        + (TEST_IDS.has(id) ? ' is-test' : '')
+        + (id % 3 === 0 ? ' is-tall' : '');
+      item.draggable = true;
+      item.dataset.id = String(id);
+
+      const info = document.createElement('div');
+      info.className = 'reorder-info';
+
+      const title = document.createElement('span');
+      title.className = 'reorder-title';
+      title.textContent = `项目 #${String(id).padStart(2, '0')}`;
+
+      if (TEST_IDS.has(id)) {
+        const flag = document.createElement('span');
+        flag.className = 'reorder-flag';
+        flag.textContent = '测试项';
+        title.append(flag);
+      }
+
+      const desc = document.createElement('span');
+      desc.className = 'reorder-desc';
+      desc.textContent = id === 9
+        ? '推荐滚到容器顶部边缘测试此项，按住可拖拽或点按钮移动'
+        : '按住可上下拖拽排序，或点击右侧按钮移动位置';
+
+      const actions = document.createElement('div');
+      actions.className = 'reorder-actions';
+      actions.innerHTML =
+        '<button class="move-btn" type="button" data-dir="up">上移 ↑</button>'
+        + '<button class="move-btn" type="button" data-dir="down">下移 ↓</button>';
+
+      info.append(title, desc);
+      item.append(info, actions);
+      return item;
+    }
+
+    const fragment = document.createDocumentFragment();
+    for (let id = 1; id <= TOTAL; id++) {
+      fragment.append(createReorderItem(id));
+    }
+    container.append(fragment);
+
+    /* 按钮上移 / 下移，直接移动 DOM 节点，不手动改 scrollTop */
+    container.addEventListener('click', (event) => {
+      const btn = event.target.closest('.move-btn');
+      if (!btn) return;
+
+      const item = btn.closest('.reorder-item');
+      if (!item) return;
+
+      const dir = btn.dataset.dir;
+      if (dir === 'up' && item.previousElementSibling) {
+        container.insertBefore(item, item.previousElementSibling);
+      } else if (dir === 'down' && item.nextElementSibling) {
+        container.insertBefore(item.nextElementSibling, item);
+      }
+
+      requestAnimationFrame(updateScrollTop);
+    });
+
+    /* 原生拖拽排序 */
+    container.addEventListener('dragstart', (event) => {
+      const item = event.target.closest('.reorder-item');
+      if (!item) return;
+
+      draggedItem = item;
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', item.dataset.id || '');
+      }
+
+      setTimeout(() => {
+        if (draggedItem) draggedItem.classList.add('is-dragging');
+      }, 0);
+    });
+
+    container.addEventListener('dragend', () => {
+      if (!draggedItem) return;
+      draggedItem.classList.remove('is-dragging');
+      draggedItem = null;
+      requestAnimationFrame(updateScrollTop);
+    });
+
+    function getDragAfterElement(list, y) {
+      const items = Array.from(list.querySelectorAll('.reorder-item:not(.is-dragging)'));
+
+      return items.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+
+        if (offset < 0 && offset > closest.offset) {
+          return { offset, element: child };
+        }
+        return closest;
+      }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
+    }
+
+    container.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      if (!draggedItem) return;
+
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+
+      const afterElement = getDragAfterElement(container, event.clientY);
+
+      if (afterElement === null) {
+        if (draggedItem !== container.lastElementChild) {
+          container.append(draggedItem);
+        }
+      } else if (afterElement !== draggedItem && draggedItem.nextElementSibling !== afterElement) {
+        container.insertBefore(draggedItem, afterElement);
+      }
+    });
+
+    container.addEventListener('drop', (event) => {
+      event.preventDefault();
+    });
+
+    container.addEventListener('scroll', updateScrollTop, { passive: true });
+
+    syncToggle();
+    updateScrollTop();
   })();
 </script>
 </body>
