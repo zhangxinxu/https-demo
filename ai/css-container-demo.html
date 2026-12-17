@@ -709,6 +709,20 @@
 </main>
 
 <script>
+  /* 不支持尺寸容器查询的浏览器动态加载 polyfill（只覆盖 @container 尺寸查询） */
+  (function () {
+    const supportsContainer = typeof CSS !== 'undefined'
+      && typeof CSS.supports === 'function'
+      && CSS.supports('container-type', 'inline-size');
+
+    if (supportsContainer) return;
+
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/container-query-polyfill@1/dist/container-query-polyfill.modern.js';
+    script.async = true;
+    document.head.append(script);
+  })();
+
   (function () {
     const slider = document.querySelector('#cqRange');
     const stage = document.querySelector('#cqStage');
