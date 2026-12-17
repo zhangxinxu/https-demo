@@ -329,14 +329,14 @@
     color: var(--text);
   }
 
-  /* 已向下滚动：表头吸顶，给所有 th 加底部边框 */
+  /* 已向下滚动：表头吸顶，给所有 th 加底部模拟边框 */
   @container sticky-table-scroll scroll-state(scrollable: top) {
     .sticky-table thead th {
       box-shadow: inset 0 -1px #3331;
     }
   }
 
-  /* 已向右滚动：首列吸左，给首列 th（含左上角）加右侧边框 */
+  /* 已向右滚动：首列吸左，给首列 th（含左上角）加右侧模拟边框 */
   @container sticky-table-scroll scroll-state(scrollable: left) {
     .sticky-table thead th:first-child,
     .sticky-table tbody th {
@@ -487,6 +487,133 @@
     color: #cf1322;
   }
 
+  /* =========================================================
+   * 滚动状态查询降级：用 CSS 滚动驱动动画 scroll() 模拟
+   * 仅在不支持 scroll-state、但支持 animation-timeline 时生效
+   * =======================================================*/
+  @supports (animation-timeline: scroll()) {
+    @supports not (container-type: scroll-state) {
+      /* 其一：滚动偏离起始位置后，滚动进度走完 1px 即用 box-shadow 显示模拟边框 */
+      .sticky-table thead th,
+      .sticky-table tbody th {
+        box-shadow:
+          var(--table-line-bottom, 0 0 0 transparent),
+          var(--table-line-right, 0 0 0 transparent);
+      }
+
+      .sticky-table thead th {
+        animation: table-line-bottom linear both;
+        animation-duration: auto;
+        animation-timeline: scroll(nearest block);
+        animation-range: 0 1px;
+      }
+
+      .sticky-table tbody th {
+        animation: table-line-right linear both;
+        animation-duration: auto;
+        animation-timeline: scroll(nearest inline);
+        animation-range: 0 1px;
+      }
+
+      .sticky-table thead th:first-child {
+        animation-name: table-line-bottom, table-line-right;
+        animation-duration: auto, auto;
+        animation-timeline: scroll(nearest block), scroll(nearest inline);
+        animation-range: 0 1px, 0 1px;
+      }
+
+      /* 其二：默认呈禁用态，滚动进度到末尾时恢复按钮为可点击态 */
+      .doc-hint {
+        display: grid;
+      }
+
+      .doc-hint-reading,
+      .doc-hint-done {
+        display: inline;
+        grid-area: 1 / 1;
+      }
+
+      .doc-hint-reading {
+        animation: doc-hint-reading-fallback linear both;
+        animation-duration: auto;
+        animation-timeline: scroll(nearest block);
+      }
+
+      .doc-hint-done {
+        animation: doc-hint-done-fallback linear both;
+        animation-duration: auto;
+        animation-timeline: scroll(nearest block);
+      }
+
+      .doc-next {
+        animation: doc-next-unlock-fallback linear both;
+        animation-duration: auto;
+        animation-timeline: scroll(nearest block);
+      }
+    }
+  }
+
+  @keyframes table-line-bottom {
+    from {
+      --table-line-bottom: 0 0 0 transparent;
+    }
+
+    to {
+      --table-line-bottom: inset 0 -1px #3331;
+    }
+  }
+
+  @keyframes table-line-right {
+    from {
+      --table-line-right: 0 0 0 transparent;
+    }
+
+    to {
+      --table-line-right: inset -1px 0 #3331;
+    }
+  }
+
+  @keyframes doc-hint-reading-fallback {
+    0%,
+    99.5% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes doc-hint-done-fallback {
+    0%,
+    99.5% {
+      opacity: 0;
+    }
+
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes doc-next-unlock-fallback {
+    0%,
+    99.5% {
+      background-color: #e5e8ee;
+      color: #9aa3b2;
+      box-shadow: 0 0 0 rgba(22, 119, 255, 0);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    100% {
+      background-color: var(--brand);
+      color: #fff;
+      box-shadow: 0 10px 20px -12px rgba(22, 119, 255, .9);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+  }
+
   @media (max-width: 640px) {
     .doc-hint {
       font-size: 11.5px;
@@ -584,8 +711,9 @@
     </p>
 
     <p class="scrollstate-warn">
-      当前浏览器可能不支持 <code>container-type: scroll-state</code>，粘性定位仍然有效，
-      但自动加边框和按钮状态切换需要较新版本的 Chrome / Edge / Safari。
+      当前浏览器不支持 <code>container-type: scroll-state</code>。若同时支持 CSS 滚动驱动动画，
+      页面会自动用 <code>animation-timeline: scroll()</code> 模拟边框与按钮状态；
+      两者都不支持时，只有粘性定位本身生效。
     </p>
 
     <h4>其一、粘性表头与首列：卡住时呈现层叠关系</h4>
@@ -705,6 +833,13 @@
     </div>
 
     <p class="doc-message" id="docMessage" role="status">滚动到文档底部后，“下一步”按钮会自动恢复为可点击状态。</p>
+
+    <p class="hint">
+      降级方案：不支持 <code>container-type: scroll-state</code> 但支持 <code>animation-timeline</code>
+      的浏览器，会自动改用滚动驱动动画模拟效果——表格用 <code>scroll(nearest block)</code> 和
+      <code>scroll(nearest inline)</code> 的滚动进度在滚离起点 1px 后显示对应边框；
+      文档用 <code>scroll(nearest block)</code> 的滚动进度，在到达底部时将“下一步”从禁用态切换为可点击态。
+    </p>
   </section>
 </main>
 
