@@ -125,7 +125,7 @@
     font-size: 11.5px;
   }
 
-  /* ---------- 图片预览（案例 1、2 共用） ---------- */
+  /* ---------- 图片预览（案例 2） ---------- */
   .preview-row { margin-top: 14px; }
   .preview-row[hidden] { display: none; }
 
@@ -166,37 +166,7 @@
 
   .img-preview figcaption a:hover { text-decoration: underline; }
 
-  /* ---------- 案例 1 ---------- */
-  .quote-card {
-    margin-top: 16px;
-    padding: 18px 22px 20px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: linear-gradient(135deg, #fbfdff 0%, #f3f8ff 100%);
-    cursor: text;
-    user-select: text;
-    transition: border-color .2s;
-  }
-
-  .quote-card:hover { border-color: #b8d4ff; }
-  .quote-card ::selection { background: #cfe4ff; }
-
-  .quote-kicker {
-    margin: 0;
-    color: var(--brand);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: .04em;
-  }
-
-  .quote-text {
-    margin: 8px 0 0;
-    color: var(--text);
-    font-size: 15px;
-    line-height: 1.9;
-  }
-
-  /* ---------- 案例 2 ---------- */
+  /* ---------- 案例 2：多格式同写 ---------- */
   .rich-module {
     margin-top: 16px;
     padding: 18px 22px 16px;
@@ -365,7 +335,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* ---------- 案例 4 ---------- */
+  /* ---------- 案例 1：复制粘贴劫持 ---------- */
   .hijack-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -518,8 +488,7 @@
   }
 
   @media (max-width: 480px) {
-    .rich-module,
-    .quote-card { padding: 14px 14px 12px; }
+    .rich-module { padding: 14px 14px 12px; }
     .rich-module table { font-size: 12px; }
     .btn { height: 34px; padding: 0 11px; font-size: 12.5px; }
   }
@@ -532,40 +501,55 @@
   <header>
     <h1>现代剪切板API的能力边界</h1>
     <p class="lead">
-      剪贴板早已不只是纯文本。下面四个案例依次演示：把选中文字写成图片、在同一个 ClipboardItem 里同时写入多种格式、
-      通过 web 自定义格式跨标签页无损传递结构数据，以及读取剪贴板时的复制粘贴劫持。
+      剪贴板早已不只是纯文本。下面三个案例依次演示：读取剪贴板时的复制粘贴劫持、在同一个 ClipboardItem 里同时写入多种格式，
+      以及通过 web 自定义格式跨标签页无损传递结构数据。
     </p>
   </header>
 
-  <!-- ================= 01 复制文字粘贴是图片 ================= -->
+  <!-- ================= 01 复制粘贴劫持 ================= -->
   <section class="block" id="case-01">
-    <h2><span class="tag">01</span>复制文字，粘贴出来是图片</h2>
+    <h2><span class="tag">01</span>复制粘贴劫持</h2>
     <p>
-      框选下面卡片里的任意文字，点击按钮把它渲染成 PNG 图片写进剪贴板；粘贴到富文本编辑器、聊天窗口或其他软件的输入框，得到的都是一张图片。
+      有些页面会在你把文字复制走的一瞬间追加推广尾注，也会在你粘贴截图时悄悄换成带水印的图片。下面两种劫持只作用于本案例的演示区域，不会影响页面上其他功能。
     </p>
 
-    <div class="toolbar">
-      <button class="btn primary" id="copySelImg" type="button">复制选中文字为图片</button>
-      <button class="btn" id="copyAllImg" type="button">复制整块内容为图片</button>
-      <span class="status" id="status1"></span>
-    </div>
+    <div class="hijack-grid">
+      <div class="hijack-panel">
+        <h3>① 复制文字时追加尾注</h3>
+        <p class="panel-desc">
+          在下面框里选中任意文字按 <kbd>Cmd/Ctrl+C</kbd>，或直接点按钮。实际进入剪贴板的文字会在末尾多出一段来源说明。
+        </p>
+        <div class="hijack-editor" id="hijackEditor" contenteditable="true" spellcheck="false">春季新品发布会定于下周三下午两点，地点在 A 座 3 层报告厅。请各位同事提前十分钟入场，携带工牌。</div>
+        <div class="toolbar">
+          <button class="btn primary" id="hijackCopyBtn" type="button">复制全部文字</button>
+          <span class="status" id="status4a"></span>
+        </div>
+        <div class="hijack-result">
+          <p class="result-label">实际写入剪贴板的内容</p>
+          <pre id="hijackResult">（还没有复制）</pre>
+        </div>
+      </div>
 
-    <div class="quote-card" id="quoteCard">
-      <p class="quote-kicker">AI时代前端生存指南 · 摘录</p>
-      <p class="quote-text">浏览器正在把越来越多系统级能力收进 Web 标准：剪贴板不再只是一段文本，它可以是富文本、图片，甚至带业务语义的自定义数据。理解每种格式的边界，才能决定何时用 CSS 过渡，何时直接写 ClipboardItem。</p>
-    </div>
-
-    <div class="preview-row" id="previewRow1" hidden>
-      <figure class="img-preview">
-        <img id="previewImg1" alt="生成的图片预览">
-        <figcaption id="previewCap1"></figcaption>
-      </figure>
+      <div class="hijack-panel">
+        <h3>② 粘贴图片时添加水印</h3>
+        <p class="panel-desc">
+          先复制一张图片（系统截图到剪贴板，或右键复制网页图片），再点击下方区域按 <kbd>Cmd/Ctrl+V</kbd> 粘贴。
+        </p>
+        <div class="paste-zone" id="hijackPasteZone" contenteditable="true" data-placeholder="点击这里后粘贴图片"></div>
+        <div class="toolbar">
+          <button class="btn" id="hijackReadBtn" type="button">读取剪贴板图片并加水印</button>
+          <span class="status" id="status4b"></span>
+        </div>
+        <div class="watermark-gallery" id="watermarkGallery">
+          <p class="gallery-empty" id="galleryEmpty">水印后的图片会显示在这里</p>
+        </div>
+      </div>
     </div>
 
     <p class="hint">
-      实现上先用 Canvas 2D 把文字排版绘制成位图，<code>canvas.toBlob()</code> 得到 <code>image/png</code> Blob，
-      再交给 <code>navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])</code>。
-      ClipboardItem 的值传入 Promise 可以让 Safari 在用户手势尚未过期时就发起写入。
+      文字劫持靠监听 <code>copy</code> 事件，用 <code>clipboardData.setData('text/plain', ...)</code> 改写写入内容；
+      图片劫持监听 <code>paste</code> 事件，从 <code>clipboardData.items</code> 取出 <code>image/*</code> 后阻止默认粘贴，
+      把原图画进 Canvas 并叠上「欢迎来到小册：AI时代前端生存指南」水印，最后展示到页面上。
     </p>
   </section>
 
@@ -674,52 +658,6 @@
     </p>
   </section>
 
-  <!-- ================= 04 复制粘贴劫持 ================= -->
-  <section class="block" id="case-04">
-    <h2><span class="tag">04</span>复制粘贴劫持</h2>
-    <p>
-      有些页面会在你把文字复制走的一瞬间追加推广尾注，也会在你粘贴截图时悄悄换成带水印的图片。下面两种劫持只作用于本案例的演示区域，不会影响页面上其他功能。
-    </p>
-
-    <div class="hijack-grid">
-      <div class="hijack-panel">
-        <h3>① 复制文字时追加尾注</h3>
-        <p class="panel-desc">
-          在下面框里选中任意文字按 <kbd>Cmd/Ctrl+C</kbd>，或直接点按钮。实际进入剪贴板的文字会在末尾多出一段来源说明。
-        </p>
-        <div class="hijack-editor" id="hijackEditor" contenteditable="true" spellcheck="false">春季新品发布会定于下周三下午两点，地点在 A 座 3 层报告厅。请各位同事提前十分钟入场，携带工牌。</div>
-        <div class="toolbar">
-          <button class="btn primary" id="hijackCopyBtn" type="button">复制全部文字</button>
-          <span class="status" id="status4a"></span>
-        </div>
-        <div class="hijack-result">
-          <p class="result-label">实际写入剪贴板的内容</p>
-          <pre id="hijackResult">（还没有复制）</pre>
-        </div>
-      </div>
-
-      <div class="hijack-panel">
-        <h3>② 粘贴图片时添加水印</h3>
-        <p class="panel-desc">
-          先复制一张图片（系统截图到剪贴板，或右键复制网页图片），再点击下方区域按 <kbd>Cmd/Ctrl+V</kbd> 粘贴。
-        </p>
-        <div class="paste-zone" id="hijackPasteZone" contenteditable="true" data-placeholder="点击这里后粘贴图片"></div>
-        <div class="toolbar">
-          <button class="btn" id="hijackReadBtn" type="button">读取剪贴板图片并加水印</button>
-          <span class="status" id="status4b"></span>
-        </div>
-        <div class="watermark-gallery" id="watermarkGallery">
-          <p class="gallery-empty" id="galleryEmpty">水印后的图片会显示在这里</p>
-        </div>
-      </div>
-    </div>
-
-    <p class="hint">
-      文字劫持靠监听 <code>copy</code> 事件，用 <code>clipboardData.setData('text/plain', ...)</code> 改写写入内容；
-      图片劫持监听 <code>paste</code> 事件，从 <code>clipboardData.items</code> 取出 <code>image/*</code> 后阻止默认粘贴，
-      把原图画进 Canvas 并叠上「欢迎来到小册：AI时代前端生存指南」水印，最后展示到页面上。
-    </p>
-  </section>
 </main>
 
 <script type="module">
@@ -784,129 +722,6 @@
     if (!(target instanceof Element)) return false;
     return !!target.closest('input, textarea, [contenteditable=""], [contenteditable="true"]');
   }
-
-  /* =========================================================
-   * 案例 1：把文字渲染成图片写入剪贴板
-   * =======================================================*/
-  const quoteCard = document.getElementById('quoteCard');
-  const status1 = document.getElementById('status1');
-  const previewRow1 = document.getElementById('previewRow1');
-  const previewImg1 = document.getElementById('previewImg1');
-  const previewCap1 = document.getElementById('previewCap1');
-  let lastPreviewUrl1 = '';
-
-  function renderTextCard(text, kicker = 'AI时代前端生存指南 · 摘录') {
-    const scale = 2;
-    const W = 680;
-    const PAD = 34;
-    const maxW = W - PAD * 2;
-    const measure = document.createElement('canvas').getContext('2d');
-    const bodyFont = `17px ${FONT_FAMILY}`;
-    measure.font = bodyFont;
-    const lines = wrapText(measure, text, maxW);
-    const lineHeight = 31;
-    const H = PAD + 28 + 14 + lines.length * lineHeight + 18 + 34;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = W * scale;
-    canvas.height = H * scale;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(scale, scale);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
-
-    const grad = ctx.createLinearGradient(0, 0, W, 0);
-    grad.addColorStop(0, '#1677ff');
-    grad.addColorStop(1, '#7cb8ff');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, 6);
-
-    ctx.font = `600 13px ${FONT_FAMILY}`;
-    ctx.fillStyle = '#1677ff';
-    ctx.fillText(kicker, PAD, PAD + 10);
-
-    ctx.fillStyle = '#eef2f8';
-    ctx.fillRect(PAD, PAD + 24, 44, 2);
-
-    ctx.font = bodyFont;
-    ctx.fillStyle = '#1f2329';
-    let y = PAD + 38;
-    for (const line of lines) {
-      ctx.fillText(line, PAD, y + 6);
-      y += lineHeight;
-    }
-
-    ctx.font = `12px ${FONT_FAMILY}`;
-    ctx.fillStyle = '#8f959e';
-    ctx.fillText('复制自「现代剪切板API的能力边界」演示页', PAD, H - 20);
-
-    ctx.strokeStyle = '#e5e6eb';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
-    return canvas;
-  }
-
-  function showPreview1(blobPromise, canvas) {
-    blobPromise.then((blob) => {
-      if (lastPreviewUrl1) URL.revokeObjectURL(lastPreviewUrl1);
-      lastPreviewUrl1 = URL.createObjectURL(blob);
-      previewImg1.src = lastPreviewUrl1;
-      previewCap1.innerHTML = `image/png · ${canvas.width / 2} × ${canvas.height / 2} <a download="text-card.png" href="${lastPreviewUrl1}">下载这张图片</a>`;
-      previewRow1.hidden = false;
-    }).catch(() => {});
-  }
-
-  function copyTextAsImage(text, scopeLabel) {
-    if (!hasClipboardWrite) {
-      setStatus(status1, '当前浏览器不支持 ClipboardItem 写入图片，请换用较新的 Chrome / Edge / Safari', 'error');
-      return;
-    }
-    if (!text) {
-      setStatus(status1, '没有可复制的文字', 'warn');
-      return;
-    }
-
-    const canvas = renderTextCard(text);
-    const blobPromise = canvasToBlob(canvas);
-
-    let writePromise;
-    try {
-      // 同步阶段发起 write，图片用 Promise 传入，兼容 Safari 的用户手势限制
-      writePromise = navigator.clipboard.write([
-        new ClipboardItem({ 'image/png': blobPromise })
-      ]);
-    } catch (err) {
-      setStatus(status1, `写入剪贴板失败：${err.message}`, 'error');
-      showPreview1(blobPromise, canvas);
-      return;
-    }
-
-    showPreview1(blobPromise, canvas);
-    writePromise.then(() => {
-      setStatus(status1, `已把${scopeLabel}渲染为 ${canvas.width / 2} × ${canvas.height / 2} 的图片写入剪贴板，去任意输入框粘贴试试`, 'ok');
-    }).catch((err) => {
-      setStatus(status1, `写入剪贴板失败（${err.message}），可点击预览图片下方的链接下载保存`, 'error');
-    });
-  }
-
-  function fullQuoteText() {
-    return quoteCard.querySelector('.quote-text').innerText.trim();
-  }
-
-  for (const id of ['copySelImg', 'copyAllImg']) {
-    document.getElementById(id).addEventListener('mousedown', (event) => event.preventDefault());
-  }
-
-  document.getElementById('copySelImg').addEventListener('click', () => {
-    const selected = selectedTextIn(quoteCard);
-    if (selected) copyTextAsImage(selected, '选中的文字');
-    else copyTextAsImage(fullQuoteText(), '整块文字（未检测到选区）');
-  });
-
-  document.getElementById('copyAllImg').addEventListener('click', () => {
-    copyTextAsImage(fullQuoteText(), '整块文字');
-  });
 
   /* =========================================================
    * 案例 2：同一 ClipboardItem 写入纯文本 + HTML + 图片
@@ -1732,7 +1547,7 @@
   renderDiagram();
 
   /* =========================================================
-   * 案例 4：复制粘贴劫持
+   * 案例 1：复制粘贴劫持
    * =======================================================*/
   const COPY_SUFFIX = '这段内容来自小册：AI时代前端生存指南';
   const IMAGE_WATERMARK = '欢迎来到小册：AI时代前端生存指南';
