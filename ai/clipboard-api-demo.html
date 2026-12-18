@@ -99,6 +99,14 @@
   .status[data-state="warn"] { color: #ad6800; }
   .status[data-state="error"] { color: var(--danger); }
 
+  .inline-link {
+    color: var(--brand);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .inline-link:hover { text-decoration: underline; }
+
   .badge {
     display: inline-flex;
     align-items: center;
@@ -630,7 +638,7 @@
     <h2><span class="tag">03</span>web 自定义格式：跨标签页无损传递节点图</h2>
     <p>
       画布里的节点与连线带有完整结构数据。框选或点击选中节点后复制，内容会以 <code>web application/json</code> 写入剪贴板，
-      同时附带 <code>text/plain</code> 的 JSON 作为回退。在另一个标签页或另一个浏览器打开本页，直接按 <kbd>Cmd/Ctrl+V</kbd>
+      同时附带 <code>text/plain</code> 的 JSON 作为回退。在<a class="inline-link" href="./clipboard-api-demo.html" target="_blank" rel="noopener">另一个标签页</a>或另一个浏览器打开本页，直接按 <kbd>Cmd/Ctrl+V</kbd>
       或点击“读取剪贴板粘贴”，节点和连线就能原样还原。
     </p>
 
@@ -669,6 +677,12 @@
 
   function setStatus(el, text, state = '') {
     el.textContent = text;
+    if (state) el.dataset.state = state;
+    else delete el.dataset.state;
+  }
+
+  function setStatusHtml(el, html, state = '') {
+    el.innerHTML = html;
     if (state) el.dataset.state = state;
     else delete el.dataset.state;
   }
@@ -1381,7 +1395,7 @@
     }
 
     if (wroteCustom) {
-      setStatus(status3, `已复制 ${count} 个节点：${CUSTOM_TYPE} + text/plain，去新标签页粘贴试试`, 'ok');
+      setStatusHtml(status3, `已复制 ${count} 个节点：${CUSTOM_TYPE} + text/plain，去<a class="inline-link" href="./clipboard-api-demo.html" target="_blank" rel="noopener">新标签页</a>粘贴试试`, 'ok');
       setSupportBadge('ok', `支持 ${CUSTOM_TYPE}`);
     } else {
       setStatus(status3, `当前浏览器不支持 web 自定义格式，已复制 ${count} 个节点（text/plain JSON 回退）`, 'warn');
