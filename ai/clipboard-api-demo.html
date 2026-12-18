@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>现代剪切板API的能力边界 - 第四章</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  body {
+    background:
+      radial-gradient(900px 460px at 50% -160px, #e8f1ff 0%, transparent 70%),
+      var(--bg);
+  }
+
+  .page {
+    max-width: 840px;
+  }
+
+  .block > h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tag {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+
+  /* ---------- 通用按钮 / 状态 / 徽标 ---------- */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .2s, border-color .2s, background-color .2s, box-shadow .2s, opacity .2s;
+  }
+
+  .btn:hover {
+    border-color: #c9cdd4;
+    color: var(--text);
+  }
+
+  .btn.primary {
+    border-color: transparent;
+    background: var(--brand);
+    color: #fff;
+    box-shadow: 0 10px 20px -12px rgba(22, 119, 255, .9);
+  }
+
+  .btn.primary:hover {
+    background: var(--brand-hover);
+    color: #fff;
+  }
+
+  .btn.ghost {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+
+  .btn:active { filter: brightness(.97); }
+  .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+  .status {
+    min-height: 1.6em;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  .status[data-state="ok"] { color: #237804; }
+  .status[data-state="warn"] { color: #ad6800; }
+  .status[data-state="error"] { color: var(--danger); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text-2);
+    font-size: 11.5px;
+    line-height: 1.7;
+  }
+
+  .badge[data-state="ok"] { background: #f6ffed; color: #237804; }
+  .badge[data-state="warn"] { background: #fffbe6; color: #ad6800; }
+  .badge[data-state="error"] { background: #fff2f0; color: #cf1322; }
+
+  kbd {
+    padding: 1px 5px;
+    border: 1px solid #d9d9d9;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: #fff;
+    color: var(--text-2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+  }
+
+  /* ---------- 图片预览（案例 1、2 共用） ---------- */
+  .preview-row { margin-top: 14px; }
+  .preview-row[hidden] { display: none; }
+
+  .img-preview {
+    display: inline-block;
+    max-width: 100%;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: 0 10px 24px -20px rgba(16, 24, 40, .5);
+  }
+
+  .img-preview img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .img-preview figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--line);
+    color: var(--text-3);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .img-preview figcaption a {
+    color: var(--brand);
+    text-decoration: none;
+  }
+
+  .img-preview figcaption a:hover { text-decoration: underline; }
+
+  /* ---------- 案例 1 ---------- */
+  .quote-card {
+    margin-top: 16px;
+    padding: 18px 22px 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: linear-gradient(135deg, #fbfdff 0%, #f3f8ff 100%);
+    cursor: text;
+    user-select: text;
+    transition: border-color .2s;
+  }
+
+  .quote-card:hover { border-color: #b8d4ff; }
+  .quote-card ::selection { background: #cfe4ff; }
+
+  .quote-kicker {
+    margin: 0;
+    color: var(--brand);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+  }
+
+  .quote-text {
+    margin: 8px 0 0;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  /* ---------- 案例 2 ---------- */
+  .rich-module {
+    margin-top: 16px;
+    padding: 18px 22px 16px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: #fcfdff;
+    user-select: text;
+  }
+
+  .rich-module ::selection { background: #cfe4ff; }
+
+  .rich-module h3 {
+    margin: 0 0 8px;
+    font-size: 16.5px;
+    letter-spacing: -.01em;
+  }
+
+  .rich-module p {
+    margin: 0 0 12px;
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.85;
+  }
+
+  .rich-module table {
+    width: 100%;
+    margin: 4px 0 12px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .rich-module th,
+  .rich-module td {
+    padding: 7px 10px;
+    border: 1px solid #e3e8f0;
+    text-align: left;
+  }
+
+  .rich-module th {
+    background: #f0f6ff;
+    color: #1d39c4;
+    font-weight: 600;
+  }
+
+  .rich-module tbody tr:nth-child(even) td { background: #fafcff; }
+
+  .rich-module ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .rich-module li {
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.85;
+  }
+
+  .rich-module li::marker { color: var(--brand); }
+
+  .paste-test { margin-top: 16px; }
+
+  .paste-test-label {
+    margin: 0 0 6px;
+    color: var(--text-3);
+    font-size: 12.5px;
+  }
+
+  .paste-area {
+    min-height: 76px;
+    padding: 12px 14px;
+    border: 1px dashed #c4d3ea;
+    border-radius: 10px;
+    background: #fafcff;
+    font-size: 13.5px;
+    line-height: 1.75;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background-color .2s;
+  }
+
+  .paste-area:focus {
+    border-color: var(--brand);
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--brand-soft);
+  }
+
+  .paste-area:empty::before {
+    content: attr(data-placeholder);
+    color: var(--text-3);
+    pointer-events: none;
+  }
+
+  .paste-area table {
+    width: 100%;
+    margin: 6px 0;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .paste-area th,
+  .paste-area td {
+    padding: 6px 9px;
+    border: 1px solid #dcdfe6;
+    text-align: left;
+  }
+
+  .paste-area ul {
+    margin: 6px 0;
+    padding-left: 20px;
+  }
+
+  /* ---------- 案例 3 ---------- */
+  .diagram-shell {
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: 0 12px 30px -24px rgba(16, 24, 40, .45);
+  }
+
+  .diagram-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: crosshair;
+  }
+
+  .diagram-svg:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+  }
+
+  .node { cursor: pointer; }
+  .node rect { transition: filter .15s; }
+  .node:hover rect { filter: drop-shadow(0 5px 10px rgba(16, 24, 40, .14)); }
+
+  .node.is-selected rect {
+    stroke: var(--brand) !important;
+    stroke-width: 2.4;
+    filter: drop-shadow(0 8px 14px rgba(22, 119, 255, .24));
+  }
+
+  .marquee {
+    pointer-events: none;
+    fill: rgba(22, 119, 255, .08);
+    stroke: var(--brand);
+    stroke-width: 1.2;
+    stroke-dasharray: 4 4;
+  }
+
+  .diagram-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 12px;
+  }
+
+  .diagram-count {
+    margin-left: auto;
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 案例 4 ---------- */
+  .hijack-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .hijack-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: #fcfdff;
+  }
+
+  .hijack-panel h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+  }
+
+  .panel-desc {
+    margin: 0 0 10px;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  .hijack-panel .toolbar { margin-top: 10px; }
+
+  .hijack-editor {
+    min-height: 84px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    font-size: 13.5px;
+    line-height: 1.85;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .hijack-editor:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-soft);
+  }
+
+  .hijack-editor ::selection { background: #cfe4ff; }
+
+  .hijack-result { margin-top: 12px; }
+
+  .result-label {
+    margin: 0 0 5px;
+    color: var(--text-3);
+    font-size: 12px;
+  }
+
+  .hijack-result pre {
+    margin: 0;
+    max-height: 130px;
+    padding: 10px 12px;
+    border: 1px solid #ebeff6;
+    border-radius: 9px;
+    background: #f7f9fc;
+    color: #3d4a5c;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .hijack-result pre.has-result {
+    border-color: #ffd8bf;
+    background: #fff7e6;
+    color: #874d00;
+  }
+
+  .paste-zone {
+    min-height: 84px;
+    padding: 11px 13px;
+    border: 1px dashed #c4d3ea;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 13px;
+    line-height: 1.8;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .paste-zone:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-soft);
+  }
+
+  .paste-zone:empty::before {
+    content: attr(data-placeholder);
+    color: var(--text-3);
+    pointer-events: none;
+  }
+
+  .watermark-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .gallery-empty {
+    margin: 0;
+    padding: 16px 10px;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    color: var(--text-3);
+    font-size: 12.5px;
+    text-align: center;
+  }
+
+  .wm-figure {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .wm-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .wm-figure figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    padding: 7px 10px;
+    border-top: 1px solid var(--line);
+    color: var(--text-3);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 720px) {
+    .hijack-grid { grid-template-columns: 1fr; }
+    .diagram-count { margin-left: 0; }
+  }
+
+  @media (max-width: 480px) {
+    .rich-module,
+    .quote-card { padding: 14px 14px 12px; }
+    .rich-module table { font-size: 12px; }
+    .btn { height: 34px; padding: 0 11px; font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+
+<main class="page">
+  <header>
+    <h1>现代剪切板API的能力边界</h1>
+    <p class="lead">
+      剪贴板早已不只是纯文本。下面四个案例依次演示：把选中文字写成图片、在同一个 ClipboardItem 里同时写入多种格式、
+      通过 web 自定义格式跨标签页无损传递结构数据，以及读取剪贴板时的复制粘贴劫持。
+    </p>
+  </header>
+
+  <!-- ================= 01 复制文字粘贴是图片 ================= -->
+  <section class="block" id="case-01">
+    <h2><span class="tag">01</span>复制文字，粘贴出来是图片</h2>
+    <p>
+      框选下面卡片里的任意文字，点击按钮把它渲染成 PNG 图片写进剪贴板；粘贴到富文本编辑器、聊天窗口或其他软件的输入框，得到的都是一张图片。
+    </p>
+
+    <div class="toolbar">
+      <button class="btn primary" id="copySelImg" type="button">复制选中文字为图片</button>
+      <button class="btn" id="copyAllImg" type="button">复制整块内容为图片</button>
+      <span class="status" id="status1"></span>
+    </div>
+
+    <div class="quote-card" id="quoteCard">
+      <p class="quote-kicker">AI时代前端生存指南 · 摘录</p>
+      <p class="quote-text">浏览器正在把越来越多系统级能力收进 Web 标准：剪贴板不再只是一段文本，它可以是富文本、图片，甚至带业务语义的自定义数据。理解每种格式的边界，才能决定何时用 CSS 过渡，何时直接写 ClipboardItem。</p>
+    </div>
+
+    <div class="preview-row" id="previewRow1" hidden>
+      <figure class="img-preview">
+        <img id="previewImg1" alt="生成的图片预览">
+        <figcaption id="previewCap1"></figcaption>
+      </figure>
+    </div>
+
+    <p class="hint">
+      实现上先用 Canvas 2D 把文字排版绘制成位图，<code>canvas.toBlob()</code> 得到 <code>image/png</code> Blob，
+      再交给 <code>navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])</code>。
+      ClipboardItem 的值传入 Promise 可以让 Safari 在用户手势尚未过期时就发起写入。
+    </p>
+  </section>
+
+  <!-- ================= 02 多格式同写 ================= -->
+  <section class="block" id="case-02">
+    <h2><span class="tag">02</span>一个 ClipboardItem 同时写入三种格式</h2>
+    <p>
+      下面这块内容包含标题、段落和表格。框选任意范围（或复制整个模块），同一个 <code>ClipboardItem</code> 会同时写入
+      <code>text/plain</code>、<code>text/html</code>、<code>image/png</code>：粘贴到记事本得到纯文本，粘贴到 Word / 飞书得到富文本表格，粘贴到微信等聊天窗口得到图片。
+    </p>
+
+    <div class="toolbar">
+      <button class="btn primary" id="copyRichSel" type="button">复制选中内容（三格式）</button>
+      <button class="btn" id="copyRichAll" type="button">复制整个模块（三格式）</button>
+      <span class="status" id="status2"></span>
+    </div>
+
+    <div class="rich-module" id="richModule">
+      <h3>Q4 前端交付计划</h3>
+      <p>本季度聚焦浏览器原生能力落地，把过去依赖第三方库的交互改为平台能力实现，降低包体积并提升可访问性。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>模块</th>
+            <th>负责人</th>
+            <th>进度</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>剪贴板多格式</td>
+            <td>阿新</td>
+            <td>80%</td>
+            <td>联调中</td>
+          </tr>
+          <tr>
+            <td>视图过渡动画</td>
+            <td>小徐</td>
+            <td>100%</td>
+            <td>已发布</td>
+          </tr>
+          <tr>
+            <td>滚动驱动动画</td>
+            <td>老张</td>
+            <td>60%</td>
+            <td>开发中</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>纯文本格式保证旧软件也能正常收到内容。</li>
+        <li>HTML 格式内联样式，粘贴到 Word、飞书、语雀不丢表格结构。</li>
+        <li>图片格式用于只能接收截图的聊天窗口。</li>
+      </ul>
+    </div>
+
+    <div class="paste-test">
+      <p class="paste-test-label">富文本粘贴验证区（点击下方区域后按 Cmd / Ctrl + V）</p>
+      <div class="paste-area" id="richPasteArea" contenteditable="true" data-placeholder="粘贴到这里，看看表格与列表样式是否保留"></div>
+    </div>
+
+    <div class="preview-row" id="previewRow2" hidden>
+      <figure class="img-preview">
+        <img id="previewImg2" alt="富文本模块生成的图片预览">
+        <figcaption id="previewCap2"></figcaption>
+      </figure>
+    </div>
+
+    <p class="hint">
+      直接框选内容按 <kbd>Cmd/Ctrl+C</kbd> 也会被页面的 <code>copy</code> 事件接管，改写成三格式写入；
+      HTML 里的表格、标题和列表都补上了内联样式，离开当前页面后粘贴进第三方编辑器仍能保持外观。
+    </p>
+  </section>
+
+  <!-- ================= 03 Web 自定义格式 ================= -->
+  <section class="block" id="case-03">
+    <h2><span class="tag">03</span>web 自定义格式：跨标签页无损传递节点图</h2>
+    <p>
+      画布里的节点与连线带有完整结构数据。框选或点击选中节点后复制，内容会以 <code>web application/json</code> 写入剪贴板，
+      同时附带 <code>text/plain</code> 的 JSON 作为回退。在另一个标签页或另一个浏览器打开本页，直接按 <kbd>Cmd/Ctrl+V</kbd>
+      或点击“读取剪贴板粘贴”，节点和连线就能原样还原。
+    </p>
+
+    <div class="toolbar">
+      <button class="btn primary" id="diagramCopyBtn" type="button">复制选中节点</button>
+      <button class="btn" id="diagramPasteBtn" type="button">读取剪贴板粘贴</button>
+      <button class="btn ghost" id="diagramAllBtn" type="button">全选</button>
+      <button class="btn ghost" id="diagramClearBtn" type="button">清空选择</button>
+      <button class="btn ghost" id="diagramResetBtn" type="button">重置画布</button>
+      <span class="diagram-count" id="diagramCount">已选 0 / 4 个节点</span>
+    </div>
+
+    <div class="diagram-shell">
+      <svg class="diagram-svg" id="diagram" viewBox="0 0 720 400" role="application" aria-label="可框选、可复制的节点连线画布" tabindex="0"></svg>
+    </div>
+
+    <div class="diagram-foot">
+      <span class="badge" id="customSupport">正在检测自定义格式支持情况…</span>
+      <span class="status" id="status3">在画布空白处拖拽框选节点，点击节点单选，Shift 点击多选</span>
+    </div>
+
+    <p class="hint">
+      自定义格式必须以 <code>web </code> 前缀声明，浏览器宿主的系统剪贴板安全清洗不会把它抹掉，但只有同样支持该格式的网页能读到；
+      遇到不支持的浏览器，复制会自动降级为 <code>text/plain</code> 的 JSON 字符串，粘贴端先尝试自定义格式，读不到再解析纯文本 JSON。
+    </p>
+  </section>
+
+  <!-- ================= 04 复制粘贴劫持 ================= -->
+  <section class="block" id="case-04">
+    <h2><span class="tag">04</span>复制粘贴劫持</h2>
+    <p>
+      有些页面会在你把文字复制走的一瞬间追加推广尾注，也会在你粘贴截图时悄悄换成带水印的图片。下面两种劫持只作用于本案例的演示区域，不会影响页面上其他功能。
+    </p>
+
+    <div class="hijack-grid">
+      <div class="hijack-panel">
+        <h3>① 复制文字时追加尾注</h3>
+        <p class="panel-desc">
+          在下面框里选中任意文字按 <kbd>Cmd/Ctrl+C</kbd>，或直接点按钮。实际进入剪贴板的文字会在末尾多出一段来源说明。
+        </p>
+        <div class="hijack-editor" id="hijackEditor" contenteditable="true" spellcheck="false">春季新品发布会定于下周三下午两点，地点在 A 座 3 层报告厅。请各位同事提前十分钟入场，携带工牌。</div>
+        <div class="toolbar">
+          <button class="btn primary" id="hijackCopyBtn" type="button">复制全部文字</button>
+          <span class="status" id="status4a"></span>
+        </div>
+        <div class="hijack-result">
+          <p class="result-label">实际写入剪贴板的内容</p>
+          <pre id="hijackResult">（还没有复制）</pre>
+        </div>
+      </div>
+
+      <div class="hijack-panel">
+        <h3>② 粘贴图片时添加水印</h3>
+        <p class="panel-desc">
+          先复制一张图片（系统截图到剪贴板，或右键复制网页图片），再点击下方区域按 <kbd>Cmd/Ctrl+V</kbd> 粘贴。
+        </p>
+        <div class="paste-zone" id="hijackPasteZone" contenteditable="true" data-placeholder="点击这里后粘贴图片"></div>
+        <div class="toolbar">
+          <button class="btn" id="hijackReadBtn" type="button">读取剪贴板图片并加水印</button>
+          <span class="status" id="status4b"></span>
+        </div>
+        <div class="watermark-gallery" id="watermarkGallery">
+          <p class="gallery-empty" id="galleryEmpty">水印后的图片会显示在这里</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">
+      文字劫持靠监听 <code>copy</code> 事件，用 <code>clipboardData.setData('text/plain', ...)</code> 改写写入内容；
+      图片劫持监听 <code>paste</code> 事件，从 <code>clipboardData.items</code> 取出 <code>image/*</code> 后阻止默认粘贴，
+      把原图画进 Canvas 并叠上「欢迎来到小册：AI时代前端生存指南」水印，最后展示到页面上。
+    </p>
+  </section>
+</main>
+
+<script type="module">
+  /* =========================================================
+   * 公共工具
+   * =======================================================*/
+  const FONT_FAMILY = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  const hasClipboardWrite = typeof navigator.clipboard?.write === 'function' && typeof window.ClipboardItem === 'function';
+
+  function setStatus(el, text, state = '') {
+    el.textContent = text;
+    if (state) el.dataset.state = state;
+    else delete el.dataset.state;
+  }
+
+  function canvasToBlob(canvas, type = 'image/png') {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('canvas.toBlob 返回空值'));
+      }, type);
+    });
+  }
+
+  /* 按字符 / 英文单词换行，中文逐字断行、英文尽量整词换行 */
+  function wrapText(ctx, text, maxWidth) {
+    const out = [];
+    const paragraphs = String(text ?? '').replace(/\r/g, '').split('\n');
+    const tokenPattern = /[A-Za-z0-9_@#%&+.,:;!?'"()\[\]{}<>\/=\-]+|\s+|[^\sA-Za-z0-9_@#%&+.,:;!?'"()\[\]{}<>\/=\-]/g;
+
+    for (const para of paragraphs) {
+      if (!para.trim()) {
+        out.push('');
+        continue;
+      }
+      const tokens = para.match(tokenPattern) || [];
+      let line = '';
+      for (const token of tokens) {
+        if (/^\s+$/.test(token) && !line) continue;
+        const candidate = line + token;
+        if (ctx.measureText(candidate).width > maxWidth && line) {
+          out.push(line.replace(/\s+$/, ''));
+          line = token.replace(/^\s+/, '');
+        } else {
+          line = candidate;
+        }
+      }
+      out.push(line.replace(/\s+$/, ''));
+    }
+    return out;
+  }
+
+  function selectedTextIn(el) {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return '';
+    const range = sel.getRangeAt(0);
+    if (!el.contains(range.commonAncestorContainer)) return '';
+    return sel.toString().trim();
+  }
+
+  function isEditableTarget(target) {
+    if (!(target instanceof Element)) return false;
+    return !!target.closest('input, textarea, [contenteditable=""], [contenteditable="true"]');
+  }
+
+  /* =========================================================
+   * 案例 1：把文字渲染成图片写入剪贴板
+   * =======================================================*/
+  const quoteCard = document.getElementById('quoteCard');
+  const status1 = document.getElementById('status1');
+  const previewRow1 = document.getElementById('previewRow1');
+  const previewImg1 = document.getElementById('previewImg1');
+  const previewCap1 = document.getElementById('previewCap1');
+  let lastPreviewUrl1 = '';
+
+  function renderTextCard(text, kicker = 'AI时代前端生存指南 · 摘录') {
+    const scale = 2;
+    const W = 680;
+    const PAD = 34;
+    const maxW = W - PAD * 2;
+    const measure = document.createElement('canvas').getContext('2d');
+    const bodyFont = `17px ${FONT_FAMILY}`;
+    measure.font = bodyFont;
+    const lines = wrapText(measure, text, maxW);
+    const lineHeight = 31;
+    const H = PAD + 28 + 14 + lines.length * lineHeight + 18 + 34;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, '#1677ff');
+    grad.addColorStop(1, '#7cb8ff');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, 6);
+
+    ctx.font = `600 13px ${FONT_FAMILY}`;
+    ctx.fillStyle = '#1677ff';
+    ctx.fillText(kicker, PAD, PAD + 10);
+
+    ctx.fillStyle = '#eef2f8';
+    ctx.fillRect(PAD, PAD + 24, 44, 2);
+
+    ctx.font = bodyFont;
+    ctx.fillStyle = '#1f2329';
+    let y = PAD + 38;
+    for (const line of lines) {
+      ctx.fillText(line, PAD, y + 6);
+      y += lineHeight;
+    }
+
+    ctx.font = `12px ${FONT_FAMILY}`;
+    ctx.fillStyle = '#8f959e';
+    ctx.fillText('复制自「现代剪切板API的能力边界」演示页', PAD, H - 20);
+
+    ctx.strokeStyle = '#e5e6eb';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+    return canvas;
+  }
+
+  function showPreview1(blobPromise, canvas) {
+    blobPromise.then((blob) => {
+      if (lastPreviewUrl1) URL.revokeObjectURL(lastPreviewUrl1);
+      lastPreviewUrl1 = URL.createObjectURL(blob);
+      previewImg1.src = lastPreviewUrl1;
+      previewCap1.innerHTML = `image/png · ${canvas.width / 2} × ${canvas.height / 2} <a download="text-card.png" href="${lastPreviewUrl1}">下载这张图片</a>`;
+      previewRow1.hidden = false;
+    }).catch(() => {});
+  }
+
+  function copyTextAsImage(text, scopeLabel) {
+    if (!hasClipboardWrite) {
+      setStatus(status1, '当前浏览器不支持 ClipboardItem 写入图片，请换用较新的 Chrome / Edge / Safari', 'error');
+      return;
+    }
+    if (!text) {
+      setStatus(status1, '没有可复制的文字', 'warn');
+      return;
+    }
+
+    const canvas = renderTextCard(text);
+    const blobPromise = canvasToBlob(canvas);
+
+    let writePromise;
+    try {
+      // 同步阶段发起 write，图片用 Promise 传入，兼容 Safari 的用户手势限制
+      writePromise = navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blobPromise })
+      ]);
+    } catch (err) {
+      setStatus(status1, `写入剪贴板失败：${err.message}`, 'error');
+      showPreview1(blobPromise, canvas);
+      return;
+    }
+
+    showPreview1(blobPromise, canvas);
+    writePromise.then(() => {
+      setStatus(status1, `已把${scopeLabel}渲染为 ${canvas.width / 2} × ${canvas.height / 2} 的图片写入剪贴板，去任意输入框粘贴试试`, 'ok');
+    }).catch((err) => {
+      setStatus(status1, `写入剪贴板失败（${err.message}），可点击预览图片下方的链接下载保存`, 'error');
+    });
+  }
+
+  function fullQuoteText() {
+    return quoteCard.querySelector('.quote-text').innerText.trim();
+  }
+
+  for (const id of ['copySelImg', 'copyAllImg']) {
+    document.getElementById(id).addEventListener('mousedown', (event) => event.preventDefault());
+  }
+
+  document.getElementById('copySelImg').addEventListener('click', () => {
+    const selected = selectedTextIn(quoteCard);
+    if (selected) copyTextAsImage(selected, '选中的文字');
+    else copyTextAsImage(fullQuoteText(), '整块文字（未检测到选区）');
+  });
+
+  document.getElementById('copyAllImg').addEventListener('click', () => {
+    copyTextAsImage(fullQuoteText(), '整块文字');
+  });
+
+  /* =========================================================
+   * 案例 2：同一 ClipboardItem 写入纯文本 + HTML + 图片
+   * =======================================================*/
+  const richModule = document.getElementById('richModule');
+  const status2 = document.getElementById('status2');
+  const previewRow2 = document.getElementById('previewRow2');
+  const previewImg2 = document.getElementById('previewImg2');
+  const previewCap2 = document.getElementById('previewCap2');
+  let lastPreviewUrl2 = '';
+  let richSkipIntercept = false;
+
+  function normalizePlain(text) {
+    return String(text || '')
+      .replace(/\r/g, '')
+      .replace(/[ \t]+$/gm, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function collectRichSource(forceAll) {
+    const sel = window.getSelection();
+    let range = null;
+    if (!forceAll && sel && sel.rangeCount && !sel.isCollapsed) {
+      const candidate = sel.getRangeAt(0);
+      if (richModule.contains(candidate.commonAncestorContainer)) range = candidate;
+    }
+    if (range) {
+      return { fragment: range.cloneContents(), useSelection: true };
+    }
+    const fragment = document.createDocumentFragment();
+    richModule.childNodes.forEach((node) => fragment.append(node.cloneNode(true)));
+    return { fragment, useSelection: false };
+  }
+
+  /* 生成带内联样式的 HTML，离开本页后粘贴到 Word / 飞书仍能保留表格外观 */
+  function buildRichHtml(holder) {
+    const clone = document.createElement('div');
+    Array.from(holder.childNodes).forEach((node) => clone.append(node.cloneNode(true)));
+
+    clone.querySelectorAll('h2, h3, h4').forEach((el) => {
+      el.setAttribute('style', 'margin:0 0 8px;font-size:18px;font-weight:700;color:#1f2329;line-height:1.5;');
+    });
+    clone.querySelectorAll('p').forEach((el) => {
+      el.setAttribute('style', 'margin:0 0 10px;font-size:14px;line-height:1.75;color:#3d4a5c;');
+    });
+    clone.querySelectorAll('table').forEach((el) => {
+      el.setAttribute('cellspacing', '0');
+      el.setAttribute('border', '1');
+      el.setAttribute('style', 'border-collapse:collapse;width:100%;margin:8px 0;font-size:13px;border:1px solid #dcdfe6;');
+    });
+    clone.querySelectorAll('th').forEach((el) => {
+      el.setAttribute('style', 'border:1px solid #dcdfe6;padding:7px 10px;text-align:left;font-weight:600;background:#f0f6ff;color:#1d39c4;');
+    });
+    clone.querySelectorAll('td').forEach((el) => {
+      el.setAttribute('style', 'border:1px solid #dcdfe6;padding:7px 10px;text-align:left;color:#3d4a5c;');
+    });
+    clone.querySelectorAll('ul, ol').forEach((el) => {
+      el.setAttribute('style', 'margin:8px 0 0;padding-left:20px;');
+    });
+    clone.querySelectorAll('li').forEach((el) => {
+      el.setAttribute('style', 'margin:2px 0;font-size:13px;line-height:1.8;color:#3d4a5c;');
+    });
+
+    const wrapper = document.createElement('div');
+    wrapper.setAttribute('style', 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.7;color:#1f2329;');
+    Array.from(clone.childNodes).forEach((node) => wrapper.append(node));
+    return wrapper.outerHTML;
+  }
+
+  function createRichLayout(root, width) {
+    const ctx = document.createElement('canvas').getContext('2d');
+    const ops = [];
+    const PAD = 30;
+    const MAXW = width - PAD * 2;
+    const bodyFont = `14px ${FONT_FAMILY}`;
+    let y = 34;
+
+    const clean = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+
+    const textBlock = (text, { x = PAD, font = bodyFont, fill = '#3d4a5c', lineHeight = 26, maxWidth = MAXW } = {}) => {
+      ctx.font = font;
+      const lines = wrapText(ctx, text, maxWidth);
+      lines.forEach((line, i) => {
+        ops.push({
+          type: 'text',
+          x,
+          y: y + i * lineHeight + lineHeight * 0.72,
+          text: line,
+          font,
+          fill
+        });
+      });
+      return lines.length * lineHeight;
+    };
+
+    const children = [];
+    root.childNodes.forEach((node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const t = clean(node.textContent);
+        if (t) children.push({ text: t });
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        children.push({ el: node });
+      }
+    });
+
+    children.forEach((item, index) => {
+      if (item.text) {
+        y += textBlock(item.text) + 12;
+        return;
+      }
+
+      const el = item.el;
+      const tag = el.tagName.toLowerCase();
+
+      if (tag === 'h2' || tag === 'h3' || tag === 'h4') {
+        if (index > 0) y += 4;
+        const font = `700 ${tag === 'h3' ? 19 : 17}px ${FONT_FAMILY}`;
+        y += textBlock(clean(el.textContent), { font, fill: '#1f2329', lineHeight: 29 }) + 9;
+        return;
+      }
+
+      if (tag === 'p') {
+        const t = clean(el.textContent);
+        if (t) y += textBlock(t) + 11;
+        return;
+      }
+
+      if (tag === 'ul' || tag === 'ol') {
+        const lis = Array.from(el.children).filter((child) => child.tagName === 'LI');
+        lis.forEach((li, i) => {
+          const marker = tag === 'ol' ? `${i + 1}.` : '•';
+          ops.push({
+            type: 'text',
+            x: PAD + 4,
+            y: y + 26 * 0.72,
+            text: marker,
+            font: bodyFont,
+            fill: '#1677ff'
+          });
+          y += textBlock(clean(li.textContent), { x: PAD + 22, maxWidth: MAXW - 22 }) + 3;
+        });
+        y += 8;
+        return;
+      }
+
+      if (tag === 'table') {
+        const rows = Array.from(el.querySelectorAll('tr'));
+        if (!rows.length) return;
+        const colCount = Math.max(...rows.map((row) => row.children.length), 1);
+        const colW = MAXW / colCount;
+        const cellPadX = 10;
+        const cellPadY = 8;
+        const lineH = 21;
+        y += 4;
+
+        rows.forEach((row, rowIndex) => {
+          const cells = Array.from(row.children);
+          const isHeader = (row.parentElement && row.parentElement.tagName === 'THEAD')
+            || (rowIndex === 0 && cells.length > 0 && cells.every((cell) => cell.tagName === 'TH'));
+          const layouts = cells.map((cell) => {
+            const font = `${isHeader ? 600 : 400} 13px ${FONT_FAMILY}`;
+            ctx.font = font;
+            const lines = wrapText(ctx, clean(cell.textContent), colW - cellPadX * 2);
+            return {
+              font,
+              fill: isHeader ? '#1d39c4' : '#3d4a5c',
+              lines: lines.length ? lines : ['']
+            };
+          });
+
+          const maxLines = Math.max(...layouts.map((layout) => layout.lines.length), 1);
+          const rowH = maxLines * lineH + cellPadY * 2;
+
+          ops.push({
+            type: 'rect',
+            x: PAD,
+            y,
+            w: MAXW,
+            h: rowH,
+            fill: isHeader ? '#f0f6ff' : (rowIndex % 2 === 1 ? '#fafcff' : '#ffffff'),
+            stroke: '#e1e6ef'
+          });
+
+          for (let c = 1; c < colCount; c++) {
+            const lineX = PAD + c * colW;
+            ops.push({ type: 'line', x1: lineX, y1: y, x2: lineX, y2: y + rowH, stroke: '#e1e6ef' });
+          }
+
+          layouts.forEach((layout, c) => {
+            layout.lines.forEach((line, li) => {
+              ops.push({
+                type: 'text',
+                x: PAD + c * colW + cellPadX,
+                y: y + cellPadY + li * lineH + 15,
+                text: line,
+                font: layout.font,
+                fill: layout.fill
+              });
+            });
+          });
+
+          y += rowH;
+        });
+        y += 10;
+        return;
+      }
+
+      const fallbackText = clean(el.innerText || el.textContent);
+      if (fallbackText) y += textBlock(fallbackText) + 11;
+    });
+
+    return { ops, height: Math.max(y + 26, 120) };
+  }
+
+  function paintRichCanvas(layout, width) {
+    const scale = 2;
+    const height = Math.ceil(layout.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+
+    const grad = ctx.createLinearGradient(0, 0, width, 0);
+    grad.addColorStop(0, '#1677ff');
+    grad.addColorStop(1, '#7cb8ff');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, 6);
+
+    for (const op of layout.ops) {
+      if (op.type === 'text') {
+        ctx.font = op.font;
+        ctx.fillStyle = op.fill;
+        ctx.fillText(op.text, op.x, op.y);
+      } else if (op.type === 'rect') {
+        ctx.fillStyle = op.fill;
+        ctx.fillRect(op.x, op.y, op.w, op.h);
+        ctx.strokeStyle = op.stroke;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(op.x + 0.5, op.y + 0.5, op.w - 1, op.h - 1);
+      } else if (op.type === 'line') {
+        ctx.strokeStyle = op.stroke || '#e1e6ef';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(op.x1, op.y1);
+        ctx.lineTo(op.x2, op.y2);
+        ctx.stroke();
+      }
+    }
+
+    ctx.strokeStyle = '#e5e6eb';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+    return canvas;
+  }
+
+  function copyRichContent(forceAll, fromCopyEvent = false) {
+    if (!hasClipboardWrite) {
+      if (!fromCopyEvent) {
+        setStatus(status2, '当前浏览器不支持 ClipboardItem 多格式写入，可直接用原生复制得到纯文本 + HTML', 'error');
+      }
+      return;
+    }
+
+    const { fragment, useSelection } = collectRichSource(forceAll);
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:absolute;left:-9999px;top:0;width:700px;opacity:0;pointer-events:none;';
+    holder.append(fragment);
+    document.body.append(holder);
+
+    const plain = normalizePlain(holder.innerText || holder.textContent);
+    const html = buildRichHtml(holder);
+    const canvas = paintRichCanvas(createRichLayout(holder, 720), 720);
+    holder.remove();
+
+    if (!plain && !html) {
+      setStatus(status2, '没有可复制的内容', 'warn');
+      return;
+    }
+
+    const blobPromise = canvasToBlob(canvas);
+    let writePromise;
+    try {
+      // 同步发起 write，图片以 Promise 传入，兼容 Safari
+      writePromise = navigator.clipboard.write([
+        new ClipboardItem({
+          'text/plain': Promise.resolve(new Blob([plain], { type: 'text/plain' })),
+          'text/html': Promise.resolve(new Blob([html], { type: 'text/html' })),
+          'image/png': blobPromise
+        })
+      ]);
+    } catch (err) {
+      setStatus(status2, `写入剪贴板失败：${err.message}`, 'error');
+      return;
+    }
+
+    blobPromise.then((blob) => {
+      if (lastPreviewUrl2) URL.revokeObjectURL(lastPreviewUrl2);
+      lastPreviewUrl2 = URL.createObjectURL(blob);
+      previewImg2.src = lastPreviewUrl2;
+      previewCap2.innerHTML = `image/png · ${canvas.width / 2} × ${canvas.height / 2} <a download="rich-content.png" href="${lastPreviewUrl2}">下载这张图片</a>`;
+      previewRow2.hidden = false;
+    }).catch(() => {});
+
+    writePromise.then(() => {
+      const scopeText = useSelection ? '选中内容' : (forceAll ? '整个模块' : '整个模块（未检测到选区）');
+      setStatus(status2, `已把${scopeText}同时写入 text/plain（${plain.length} 字）、text/html、image/png 三种格式`, 'ok');
+    }).catch((err) => {
+      setStatus(status2, `多格式写入失败：${err.message}，请点击上方按钮重试`, 'error');
+      if (fromCopyEvent && !richSkipIntercept) {
+        // 回退到浏览器原生复制（至少保留纯文本 + HTML）
+        richSkipIntercept = true;
+        try { document.execCommand('copy'); } catch {}
+        richSkipIntercept = false;
+      }
+    });
+  }
+
+  richModule.addEventListener('copy', (event) => {
+    if (richSkipIntercept || !hasClipboardWrite) return;
+    event.preventDefault();
+    copyRichContent(false, true);
+  });
+
+  for (const id of ['copyRichSel', 'copyRichAll']) {
+    document.getElementById(id).addEventListener('mousedown', (event) => event.preventDefault());
+  }
+
+  document.getElementById('copyRichSel').addEventListener('click', () => {
+    const hasSelection = !!selectedTextIn(richModule);
+    copyRichContent(!hasSelection);
+  });
+
+  document.getElementById('copyRichAll').addEventListener('click', () => {
+    copyRichContent(true);
+  });
+
+  /* =========================================================
+   * 案例 3：web 自定义格式跨标签页传节点图
+   * =======================================================*/
+  const DIAGRAM_SCHEMA = 'clipboard-diagram/1';
+  const DIAGRAM_W = 720;
+  const DIAGRAM_H = 400;
+  const CUSTOM_TYPE = 'web application/json';
+  const NODE_TONES = {
+    gray: { fill: '#ffffff', stroke: '#d9dee8', title: '#1f2329', sub: '#8f959e', dot: '#98a2b3' },
+    blue: { fill: '#f3f8ff', stroke: '#91caff', title: '#0958d9', sub: '#3b7ddd', dot: '#1677ff' },
+    green: { fill: '#f2fbf4', stroke: '#95de9e', title: '#237804', sub: '#389e0d', dot: '#52c41a' },
+    amber: { fill: '#fffbe6', stroke: '#ffe58f', title: '#874d00', sub: '#ad6800', dot: '#faad14' }
+  };
+
+  const diagramSvg = document.getElementById('diagram');
+  const diagramCopyBtn = document.getElementById('diagramCopyBtn');
+  const diagramPasteBtn = document.getElementById('diagramPasteBtn');
+  const diagramAllBtn = document.getElementById('diagramAllBtn');
+  const diagramClearBtn = document.getElementById('diagramClearBtn');
+  const diagramResetBtn = document.getElementById('diagramResetBtn');
+  const diagramCount = document.getElementById('diagramCount');
+  const status3 = document.getElementById('status3');
+  const customSupport = document.getElementById('customSupport');
+
+  function createInitialDiagram() {
+    return {
+      nodes: [
+        { id: 'n1', x: 24, y: 168, w: 168, h: 64, title: '网页 A', sub: '框选节点后复制', tone: 'gray' },
+        { id: 'n2', x: 246, y: 168, w: 190, h: 64, title: 'ClipboardItem', sub: CUSTOM_TYPE, tone: 'blue' },
+        { id: 'n3', x: 506, y: 56, w: 190, h: 64, title: '网页 B', sub: '粘贴后原样还原', tone: 'green' },
+        { id: 'n4', x: 506, y: 264, w: 190, h: 64, title: '记事本 / 旧浏览器', sub: 'text/plain JSON 回退', tone: 'amber' }
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' },
+        { from: 'n2', to: 'n3' },
+        { from: 'n2', to: 'n4' }
+      ]
+    };
+  }
+
+  let diagramData = createInitialDiagram();
+  let selectedNodes = new Set();
+  let nextNodeId = 100;
+  let pasteOffsetCount = 0;
+  let marquee = null;
+
+  function escapeXml(value) {
+    return String(value ?? '').replace(/[<>&"']/g, (ch) => ({
+      '<': '&lt;',
+      '>': '&gt;',
+      '&': '&amp;',
+      '"': '&quot;',
+      "'": '&apos;'
+    }[ch]));
+  }
+
+  function setSupportBadge(state, text) {
+    customSupport.dataset.state = state;
+    customSupport.textContent = text;
+  }
+
+  (function detectCustomSupport() {
+    if (!hasClipboardWrite) {
+      setSupportBadge('warn', '当前浏览器不支持异步剪贴板，将使用纯文本 JSON 回退');
+      return;
+    }
+    try {
+      if (typeof ClipboardItem.supports === 'function') {
+        const supported = ClipboardItem.supports(CUSTOM_TYPE);
+        if (supported) {
+          setSupportBadge('ok', `支持 ${CUSTOM_TYPE}`);
+        } else {
+          setSupportBadge('warn', '未声明支持 web 自定义格式，复制时会先尝试并自动回退');
+        }
+      } else {
+        setSupportBadge('warn', '无法预检自定义格式，复制时会先尝试并自动回退');
+      }
+    } catch {
+      setSupportBadge('warn', '无法预检自定义格式，复制时会先尝试并自动回退');
+    }
+  })();
+
+  function updateDiagramCount() {
+    diagramCount.textContent = `已选 ${selectedNodes.size} / ${diagramData.nodes.length} 个节点`;
+  }
+
+  function renderDiagram() {
+    const nodeMap = new Map(diagramData.nodes.map((node) => [node.id, node]));
+    const svgFont = escapeXml(FONT_FAMILY);
+    let html = `
+      <defs>
+        <pattern id="diagramDots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.2" fill="#dfe5ee"/>
+        </pattern>
+        <marker id="diagramArrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#b8c2d1"/>
+        </marker>
+      </defs>
+      <rect width="${DIAGRAM_W}" height="${DIAGRAM_H}" fill="url(#diagramDots)"/>
+    `;
+
+    for (const edge of diagramData.edges) {
+      const from = nodeMap.get(edge.from);
+      const to = nodeMap.get(edge.to);
+      if (!from || !to) continue;
+      let x1 = from.x + from.w;
+      let x2 = to.x;
+      const y1 = from.y + from.h / 2;
+      const y2 = to.y + to.h / 2;
+      if (x2 < x1) {
+        x1 = from.x;
+        x2 = to.x + to.w;
+      }
+      const dx = Math.max(28, Math.abs(x2 - x1) * 0.45);
+      const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+      html += `<path d="${d}" fill="none" stroke="#b8c2d1" stroke-width="2" stroke-linecap="round" marker-end="url(#diagramArrow)"/>`;
+    }
+
+    for (const node of diagramData.nodes) {
+      const tone = NODE_TONES[node.tone] || NODE_TONES.gray;
+      const isSelected = selectedNodes.has(node.id);
+      html += `
+        <g class="node${isSelected ? ' is-selected' : ''}" data-id="${escapeXml(node.id)}">
+          <rect x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="12" fill="${tone.fill}" stroke="${tone.stroke}" stroke-width="1.4"/>
+          <circle cx="${node.x + 16}" cy="${node.y + node.h / 2}" r="4" fill="${tone.dot}"/>
+          <text x="${node.x + 28}" y="${node.y + 27}" font-size="14" font-weight="600" fill="${tone.title}" font-family="${svgFont}">${escapeXml(node.title)}</text>
+          <text x="${node.x + 28}" y="${node.y + 47}" font-size="11.5" fill="${tone.sub}" font-family="${svgFont}">${escapeXml(node.sub)}</text>
+        </g>
+      `;
+    }
+
+    html += '<rect id="marqueeRect" class="marquee" x="0" y="0" width="0" height="0" visibility="hidden"/>';
+    diagramSvg.innerHTML = html;
+    updateDiagramCount();
+  }
+
+  function svgPoint(event) {
+    const rect = diagramSvg.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) / rect.width * DIAGRAM_W,
+      y: (event.clientY - rect.top) / rect.height * DIAGRAM_H
+    };
+  }
+
+  function rectsIntersect(node, box) {
+    return node.x < box.x2 && node.x + node.w > box.x1 && node.y < box.y2 && node.y + node.h > box.y1;
+  }
+
+  function paintMarquee() {
+    const rectEl = diagramSvg.querySelector('#marqueeRect');
+    if (!rectEl) return;
+    if (!marquee) {
+      rectEl.setAttribute('visibility', 'hidden');
+      return;
+    }
+    rectEl.setAttribute('x', Math.min(marquee.x0, marquee.x1));
+    rectEl.setAttribute('y', Math.min(marquee.y0, marquee.y1));
+    rectEl.setAttribute('width', Math.abs(marquee.x1 - marquee.x0));
+    rectEl.setAttribute('height', Math.abs(marquee.y1 - marquee.y0));
+    rectEl.setAttribute('visibility', 'visible');
+  }
+
+  diagramSvg.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    diagramSvg.focus({ preventScroll: true });
+
+    const nodeEl = event.target.closest('.node');
+    if (nodeEl) {
+      const id = nodeEl.dataset.id;
+      if (event.shiftKey) {
+        if (selectedNodes.has(id)) selectedNodes.delete(id);
+        else selectedNodes.add(id);
+      } else if (!selectedNodes.has(id)) {
+        selectedNodes = new Set([id]);
+      }
+      renderDiagram();
+      return;
+    }
+
+    event.preventDefault();
+    const pt = svgPoint(event);
+    if (!event.shiftKey) selectedNodes.clear();
+    marquee = {
+      x0: Math.max(0, Math.min(DIAGRAM_W, pt.x)),
+      y0: Math.max(0, Math.min(DIAGRAM_H, pt.y)),
+      x1: Math.max(0, Math.min(DIAGRAM_W, pt.x)),
+      y1: Math.max(0, Math.min(DIAGRAM_H, pt.y)),
+      base: new Set(selectedNodes)
+    };
+    if (diagramSvg.setPointerCapture) {
+      try { diagramSvg.setPointerCapture(event.pointerId); } catch {}
+    }
+    renderDiagram();
+    paintMarquee();
+  });
+
+  diagramSvg.addEventListener('pointermove', (event) => {
+    if (!marquee) return;
+    const pt = svgPoint(event);
+    marquee.x1 = Math.max(0, Math.min(DIAGRAM_W, pt.x));
+    marquee.y1 = Math.max(0, Math.min(DIAGRAM_H, pt.y));
+    paintMarquee();
+  });
+
+  diagramSvg.addEventListener('pointerup', (event) => {
+    if (!marquee) return;
+    const box = {
+      x1: Math.min(marquee.x0, marquee.x1),
+      y1: Math.min(marquee.y0, marquee.y1),
+      x2: Math.max(marquee.x0, marquee.x1),
+      y2: Math.max(marquee.y0, marquee.y1)
+    };
+    const moved = Math.abs(marquee.x1 - marquee.x0) > 3 || Math.abs(marquee.y1 - marquee.y0) > 3;
+    if (moved) {
+      selectedNodes = new Set(marquee.base);
+      for (const node of diagramData.nodes) {
+        if (rectsIntersect(node, box)) selectedNodes.add(node.id);
+      }
+    }
+    marquee = null;
+    if (diagramSvg.releasePointerCapture) {
+      try { diagramSvg.releasePointerCapture(event.pointerId); } catch {}
+    }
+    renderDiagram();
+  });
+
+  diagramSvg.addEventListener('pointercancel', () => {
+    marquee = null;
+    renderDiagram();
+  });
+
+  function buildDiagramPayload() {
+    const nodes = diagramData.nodes.filter((node) => selectedNodes.has(node.id));
+    if (!nodes.length) return null;
+    const minX = Math.min(...nodes.map((node) => node.x));
+    const minY = Math.min(...nodes.map((node) => node.y));
+    const ids = new Set(nodes.map((node) => node.id));
+    return {
+      schema: DIAGRAM_SCHEMA,
+      nodes: nodes.map((node) => ({
+        id: node.id,
+        x: node.x - minX,
+        y: node.y - minY,
+        w: node.w,
+        h: node.h,
+        title: node.title,
+        sub: node.sub,
+        tone: node.tone
+      })),
+      edges: diagramData.edges
+        .filter((edge) => ids.has(edge.from) && ids.has(edge.to))
+        .map((edge) => ({ from: edge.from, to: edge.to }))
+    };
+  }
+
+  async function fallbackCopyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.append(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      textarea.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function copySelectedNodes() {
+    const payload = buildDiagramPayload();
+    if (!payload) {
+      setStatus(status3, '请先框选或点击选中至少一个节点', 'warn');
+      return;
+    }
+
+    const json = JSON.stringify(payload, null, 2);
+    const count = payload.nodes.length;
+
+    if (!hasClipboardWrite) {
+      const ok = await fallbackCopyText(json);
+      setStatus(status3, ok
+        ? `已复制 ${count} 个节点（text/plain JSON，当前浏览器不支持 ClipboardItem）`
+        : '复制失败：当前浏览器不支持剪贴板写入', ok ? 'warn' : 'error');
+      return;
+    }
+
+    const plainBlob = new Blob([json], { type: 'text/plain' });
+    let wroteCustom = false;
+
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          [CUSTOM_TYPE]: Promise.resolve(new Blob([json], { type: 'application/json' })),
+          'text/plain': Promise.resolve(plainBlob)
+        })
+      ]);
+      wroteCustom = true;
+    } catch {
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'text/plain': Promise.resolve(plainBlob) })
+        ]);
+      } catch (err) {
+        const ok = await fallbackCopyText(json);
+        setStatus(status3, ok
+          ? `已复制 ${count} 个节点（execCommand 回退为纯文本 JSON）`
+          : `复制失败：${err.message}`, ok ? 'warn' : 'error');
+        return;
+      }
+    }
+
+    if (wroteCustom) {
+      setStatus(status3, `已复制 ${count} 个节点：${CUSTOM_TYPE} + text/plain，去新标签页粘贴试试`, 'ok');
+      setSupportBadge('ok', `支持 ${CUSTOM_TYPE}`);
+    } else {
+      setStatus(status3, `当前浏览器不支持 web 自定义格式，已复制 ${count} 个节点（text/plain JSON 回退）`, 'warn');
+      setSupportBadge('warn', '不支持 web 自定义格式，已回退为纯文本 JSON');
+    }
+  }
+
+  function insertPayload(data) {
+    const nodes = data.nodes.filter((node) => node && typeof node.x === 'number' && typeof node.y === 'number');
+    if (!nodes.length) return false;
+
+    const maxX = Math.max(...nodes.map((node) => node.x + (Number(node.w) || 168)));
+    const maxY = Math.max(...nodes.map((node) => node.y + (Number(node.h) || 64)));
+    const step = (pasteOffsetCount % 4) * 24;
+    const offsetX = Math.max(20, Math.min(DIAGRAM_W - maxX - 20, 48 + step));
+    const offsetY = Math.max(20, Math.min(DIAGRAM_H - maxY - 20, 44 + step));
+
+    const idMap = new Map();
+    const newNodes = nodes.map((node) => {
+      const newId = `paste-${nextNodeId++}`;
+      idMap.set(node.id, newId);
+      return {
+        id: newId,
+        x: Math.round(offsetX + node.x),
+        y: Math.round(offsetY + node.y),
+        w: Number(node.w) || 168,
+        h: Number(node.h) || 64,
+        title: String(node.title ?? '未命名节点'),
+        sub: String(node.sub ?? ''),
+        tone: NODE_TONES[node.tone] ? node.tone : 'gray'
+      };
+    });
+
+    const newEdges = [];
+    if (Array.isArray(data.edges)) {
+      for (const edge of data.edges) {
+        if (!edge) continue;
+        const from = idMap.get(edge.from);
+        const to = idMap.get(edge.to);
+        if (from && to) newEdges.push({ from, to });
+      }
+    }
+
+    diagramData.nodes.push(...newNodes);
+    diagramData.edges.push(...newEdges);
+    selectedNodes = new Set(newNodes.map((node) => node.id));
+    pasteOffsetCount += 1;
+    renderDiagram();
+    return true;
+  }
+
+  function tryInsertJson(raw, via) {
+    if (!raw) return false;
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (!data || data.schema !== DIAGRAM_SCHEMA || !Array.isArray(data.nodes) || !data.nodes.length) {
+      return false;
+    }
+    if (!insertPayload(data)) return false;
+    setStatus(status3, `已通过 ${via} 还原 ${data.nodes.length} 个节点及连线`, via === CUSTOM_TYPE ? 'ok' : 'warn');
+    return true;
+  }
+
+  document.addEventListener('paste', (event) => {
+    if (isEditableTarget(event.target)) return;
+    const clipboardData = event.clipboardData;
+    if (!clipboardData) return;
+
+    let raw = '';
+    let via = '';
+    try { raw = clipboardData.getData(CUSTOM_TYPE); } catch {}
+    if (raw) {
+      via = CUSTOM_TYPE;
+    } else {
+      try { raw = clipboardData.getData('text/plain') || clipboardData.getData('text'); } catch {}
+      if (raw) via = 'text/plain JSON 回退';
+    }
+    if (!raw) return;
+
+    // 先确认是不是节点图数据，不是就放行
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch {}
+    if (!parsed || parsed.schema !== DIAGRAM_SCHEMA) return;
+
+    event.preventDefault();
+    tryInsertJson(raw, via);
+  });
+
+  async function pasteFromClipboard() {
+    if (!navigator.clipboard) {
+      setStatus(status3, '当前浏览器不支持读取剪贴板，请直接按 Cmd/Ctrl+V 粘贴', 'error');
+      return;
+    }
+    try {
+      if (typeof navigator.clipboard.read === 'function') {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          for (const type of [CUSTOM_TYPE, 'text/plain']) {
+            if (!item.types.includes(type)) continue;
+            const blob = await item.getType(type);
+            const raw = await blob.text();
+            if (tryInsertJson(raw, type === CUSTOM_TYPE ? CUSTOM_TYPE : 'text/plain JSON 回退')) return;
+          }
+        }
+      }
+      if (typeof navigator.clipboard.readText === 'function') {
+        const raw = await navigator.clipboard.readText();
+        if (tryInsertJson(raw, 'text/plain JSON 回退')) return;
+      }
+      setStatus(status3, '剪贴板里没有可识别的节点数据', 'warn');
+    } catch (err) {
+      setStatus(status3, `读取剪贴板失败：${err.message}`, 'error');
+    }
+  }
+
+  diagramCopyBtn.addEventListener('click', copySelectedNodes);
+  diagramPasteBtn.addEventListener('click', pasteFromClipboard);
+
+  diagramAllBtn.addEventListener('click', () => {
+    selectedNodes = new Set(diagramData.nodes.map((node) => node.id));
+    renderDiagram();
+    setStatus(status3, '已全选所有节点', '');
+  });
+
+  diagramClearBtn.addEventListener('click', () => {
+    selectedNodes.clear();
+    renderDiagram();
+    setStatus(status3, '已清空选择', '');
+  });
+
+  diagramResetBtn.addEventListener('click', () => {
+    diagramData = createInitialDiagram();
+    selectedNodes.clear();
+    pasteOffsetCount = 0;
+    marquee = null;
+    renderDiagram();
+    setStatus(status3, '画布已重置为初始 4 个节点', '');
+  });
+
+  diagramSvg.addEventListener('keydown', (event) => {
+    const mod = event.metaKey || event.ctrlKey;
+    const key = event.key.toLowerCase();
+    if (mod && key === 'c') {
+      event.preventDefault();
+      copySelectedNodes();
+    } else if (mod && key === 'v') {
+      event.preventDefault();
+      pasteFromClipboard();
+    } else if (mod && key === 'a') {
+      event.preventDefault();
+      selectedNodes = new Set(diagramData.nodes.map((node) => node.id));
+      renderDiagram();
+    } else if (event.key === 'Escape') {
+      selectedNodes.clear();
+      renderDiagram();
+    }
+  });
+
+  renderDiagram();
+
+  /* =========================================================
+   * 案例 4：复制粘贴劫持
+   * =======================================================*/
+  const COPY_SUFFIX = '这段内容来自小册：AI时代前端生存指南';
+  const IMAGE_WATERMARK = '欢迎来到小册：AI时代前端生存指南';
+
+  const hijackEditor = document.getElementById('hijackEditor');
+  const hijackCopyBtn = document.getElementById('hijackCopyBtn');
+  const hijackResult = document.getElementById('hijackResult');
+  const status4a = document.getElementById('status4a');
+  const hijackPasteZone = document.getElementById('hijackPasteZone');
+  const hijackReadBtn = document.getElementById('hijackReadBtn');
+  const status4b = document.getElementById('status4b');
+  const watermarkGallery = document.getElementById('watermarkGallery');
+  const galleryEmpty = document.getElementById('galleryEmpty');
+
+  function showCopiedText(text) {
+    hijackResult.textContent = text;
+    hijackResult.classList.add('has-result');
+  }
+
+  hijackEditor.addEventListener('copy', (event) => {
+    const selected = selectedTextIn(hijackEditor);
+    const base = (selected || hijackEditor.innerText).replace(/\s+$/, '');
+    const finalText = `${base}\n\n${COPY_SUFFIX}`;
+    if (!event.clipboardData) return;
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', finalText);
+    showCopiedText(finalText);
+    setStatus(status4a, '已拦截 copy 事件，在末尾追加了来源尾注', 'ok');
+  });
+
+  hijackCopyBtn.addEventListener('click', async () => {
+    const base = hijackEditor.innerText.replace(/\s+$/, '');
+    const finalText = `${base}\n\n${COPY_SUFFIX}`;
+    const ok = await fallbackCopyText(finalText);
+    if (ok) {
+      showCopiedText(finalText);
+      setStatus(status4a, '已复制全文并在末尾追加来源尾注', 'ok');
+    } else {
+      setStatus(status4a, '复制失败：浏览器拒绝写入剪贴板', 'error');
+    }
+  });
+
+  function loadImageBlob(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        if (!img.naturalWidth || !img.naturalHeight) {
+          reject(new Error('图片尺寸无效'));
+          return;
+        }
+        resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('图片解析失败'));
+      };
+      img.src = url;
+    });
+  }
+
+  function drawWatermark(ctx, width, height) {
+    const fontSize = Math.max(18, Math.round(Math.min(width, height) * 0.055));
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.rotate(-Math.PI / 9);
+    ctx.font = `600 ${fontSize}px ${FONT_FAMILY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const textWidth = ctx.measureText(IMAGE_WATERMARK).width;
+    const stepX = textWidth + fontSize * 4;
+    const stepY = fontSize * 3.4;
+    const rangeX = Math.ceil((width / 2 + height / 2) / stepX) + 1;
+    const rangeY = Math.ceil((height / 2 + width / 2) / stepY) + 1;
+
+    ctx.shadowColor = 'rgba(0, 0, 0, .45)';
+    ctx.shadowBlur = 6;
+    ctx.fillStyle = 'rgba(255, 255, 255, .8)';
+
+    for (let row = -rangeY; row <= rangeY; row++) {
+      const offset = (row % 2 === 0 ? 0 : stepX / 2);
+      for (let col = -rangeX; col <= rangeX; col++) {
+        ctx.fillText(IMAGE_WATERMARK, col * stepX + offset, row * stepY);
+      }
+    }
+    ctx.restore();
+  }
+
+  function appendWatermarkPreview(url, caption) {
+    if (galleryEmpty.isConnected) galleryEmpty.remove();
+
+    const figure = document.createElement('figure');
+    figure.className = 'wm-figure';
+
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = '已添加水印的粘贴图片';
+
+    const figcaption = document.createElement('figcaption');
+    const text = document.createElement('span');
+    text.textContent = caption;
+
+    const download = document.createElement('a');
+    download.href = url;
+    download.download = 'watermarked-image.png';
+    download.textContent = '下载水印图';
+    download.style.color = 'var(--brand)';
+    download.style.textDecoration = 'none';
+
+    figcaption.append(text, download);
+    figure.append(img, figcaption);
+    watermarkGallery.append(figure);
+
+    const figures = watermarkGallery.querySelectorAll('.wm-figure');
+    if (figures.length > 3) figures[0].remove();
+  }
+
+  async function handleImageBlob(blob, sourceLabel) {
+    try {
+      const { source, width, height } = await loadImageBlob(blob);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(source, 0, 0, width, height);
+      drawWatermark(ctx, width, height);
+
+      const watermarked = await canvasToBlob(canvas);
+      appendWatermarkPreview(
+        URL.createObjectURL(watermarked),
+        `${sourceLabel} · 原图 ${width} × ${height} → 已加水印`
+      );
+      setStatus(status4b, `已给图片加上「${IMAGE_WATERMARK}」水印，并显示在下方`, 'ok');
+    } catch (err) {
+      setStatus(status4b, `处理图片失败：${err.message}`, 'error');
+    }
+  }
+
+  function findImageFile(clipboardData) {
+    if (!clipboardData) return null;
+    const items = Array.from(clipboardData.items || []);
+    const imageItem = items.find((item) => item.kind === 'file' && item.type.startsWith('image/'));
+    if (imageItem) {
+      const file = imageItem.getAsFile();
+      if (file) return file;
+    }
+    const files = Array.from(clipboardData.files || []);
+    return files.find((file) => file.type.startsWith('image/')) || null;
+  }
+
+  hijackPasteZone.addEventListener('paste', (event) => {
+    const file = findImageFile(event.clipboardData);
+    if (!file) {
+      setStatus(status4b, '剪贴板里没有图片，文字内容会照常粘贴进这个区域', 'warn');
+      return;
+    }
+    event.preventDefault();
+    handleImageBlob(file, 'paste 事件');
+  });
+
+  hijackReadBtn.addEventListener('click', async () => {
+    if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+      setStatus(status4b, '当前浏览器不支持读取剪贴板图片，请直接在上方区域粘贴', 'error');
+      return;
+    }
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imageType = item.types.find((type) => type.startsWith('image/'));
+        if (!imageType) continue;
+        const blob = await item.getType(imageType);
+        await handleImageBlob(blob, `读取剪贴板（${imageType}）`);
+        return;
+      }
+      setStatus(status4b, '剪贴板里没有图片', 'warn');
+    } catch (err) {
+      setStatus(status4b, `读取剪贴板失败：${err.message}`, 'error');
+    }
+  });
+</script>
+</body>
+</html>
