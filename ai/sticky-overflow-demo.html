@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>局部粘性定位最佳实践演示页面 - 第四章</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  body {
+    background:
+      radial-gradient(900px 460px at 50% -160px, #e8f1ff 0%, transparent 70%),
+      var(--bg);
+  }
+
+  .page {
+    max-width: 860px;
+  }
+
+  .block > h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tag {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+
+  /* =========================================================
+   * 案例 1：局部粘性定位失效与修复
+   * =======================================================*/
+  .sticky-demo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .demo-side {
+    min-width: 0;
+  }
+
+  .side-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    min-height: 26px;
+  }
+
+  .side-badge {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  .side-badge.is-bad {
+    background: #fff2f0;
+    color: #cf1322;
+  }
+
+  .side-badge.is-good {
+    background: #f6ffed;
+    color: #389e0d;
+  }
+
+  .side-head code {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 每一列自己的滚动栏 */
+  .sticky-pane {
+    box-sizing: border-box;
+    height: 420px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fbfcfe;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sticky-pane::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .sticky-pane::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sticky-pane::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: #dbe1eb;
+  }
+
+  .sticky-article {
+    margin: 0;
+    background: #fff;
+  }
+
+  /* 核心：左列 overflow: hidden，右列 overflow: clip */
+  .sticky-section {
+    position: relative;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .is-fixed .sticky-section {
+    overflow: clip;
+  }
+
+  .is-broken .sticky-section {
+    overflow: hidden;
+  }
+
+  .sticky-section:last-child {
+    border-bottom: 0;
+  }
+
+  .sticky-section > h3 {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #f2f3f5;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .sticky-section > p {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    padding: 12px 16px 0;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .sticky-section > p:last-of-type {
+    padding-bottom: 20px;
+  }
+
+  /* 右下角圆形光晕：故意负偏移越界，用来说明 section 为何需要 overflow 剪裁 */
+  .sticky-section > .glow {
+    position: absolute;
+    right: -44px;
+    bottom: -44px;
+    z-index: 0;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 50%,
+        rgba(22, 119, 255, .32) 0%,
+        rgba(22, 119, 255, .12) 45%,
+        rgba(22, 119, 255, 0) 72%);
+    pointer-events: none;
+  }
+
+  .is-broken .sticky-section > .glow {
+    background:
+      radial-gradient(circle at 50% 50%,
+        rgba(255, 77, 79, .30) 0%,
+        rgba(255, 77, 79, .10) 45%,
+        rgba(255, 77, 79, 0) 72%);
+  }
+
+  @media (max-width: 640px) {
+    .sticky-demo {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .sticky-pane {
+      height: 340px;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+
+<main class="page">
+  <header>
+    <h1>局部粘性定位最佳实践演示页面</h1>
+    <p class="lead">
+      给分节容器设置 <code>overflow</code> 时，一个看似无害的裁剪属性可能悄悄让内部的
+      <code>position: sticky</code> 失效。下面左右两列是 HTML 结构完全相同的滚动栏，
+      对比 <code>overflow: hidden</code> 与 <code>overflow: clip</code> 下局部粘性定位的表现。
+    </p>
+  </header>
+
+  <!-- ========== 案例 1 ========== -->
+  <section class="block" id="case-01">
+    <h2><span class="tag">01</span>局部粘性定位失效与修复</h2>
+    <p>
+      左右两列各自是一个固定高度、可独立滚动的区域，内部是结构完全相同的
+      <code>&lt;article&gt;</code> + 多个 <code>&lt;section&gt;</code>，每个 <code>&lt;section&gt;</code>
+      自带一个 <code>position: sticky; top: 0</code> 的标题。请分别向下滚动两列，对比标题是否吸顶。
+    </p>
+
+    <div class="sticky-demo">
+      <!-- 左侧：失效 -->
+      <div class="demo-side is-broken">
+        <div class="side-head">
+          <span class="side-badge is-bad">失效</span>
+          <code>section { overflow: hidden }</code>
+        </div>
+
+        <div class="sticky-pane" aria-label="overflow: hidden 失效示例">
+          <article class="sticky-article">
+            <section class="sticky-section">
+              <h3>粘性定位标题1</h3>
+              <p>
+                向下滚动这一栏，标题会跟着内容一起滚出可视区，完全没有吸顶。尽管已经写了
+                <code>position: sticky; top: 0</code>，粘性定位却没有生效。
+              </p>
+              <p>
+                原因不在标题本身，而在外层的 <code>section</code>：它设置了
+                <code>overflow: hidden</code>。粘性定位的参照物是“最近的滚动容器”，
+                而 <code>overflow: hidden</code> 恰好会创建这样一个容器。
+              </p>
+              <p>
+                结果标题只知道相对自己的 <code>section</code> 吸顶；<code>section</code>
+                本身并不会滚动，所以标题看起来始终停在原地，也就无法吸附在滚动栏的顶部。
+              </p>
+              <span class="glow" aria-hidden="true"></span>
+            </section>
+
+            <section class="sticky-section">
+              <h3>粘性定位标题2</h3>
+              <p>
+                按照规范，只要 <code>overflow</code> 的计算值既不是 <code>visible</code>
+                也不是 <code>clip</code>，元素就会成为滚动容器，哪怕它实际上不能被用户滚动。
+              </p>
+              <p>
+                <code>overflow: hidden</code> 的本意只是把右下角溢出边界的圆形光晕裁掉，
+                却顺带改变了后代粘性定位的参照对象，这就是它容易“误伤” sticky 的地方。
+              </p>
+              <p>
+                另外 <code>overflow: hidden</code> 也常被用来清除浮动或创建 BFC，
+                如果它留在带有 sticky 后代的祖先上，就要留意同样的副作用，排查时建议逐层检查祖先的
+                <code>overflow</code>。
+              </p>
+              <span class="glow" aria-hidden="true"></span>
+            </section>
+
+            <section class="sticky-section">
+              <h3>粘性定位标题3</h3>
+              <p>
+                同理，<code>overflow: auto</code> 和 <code>overflow: scroll</code>
+                也会创建滚动容器；哪怕是 <code>overflow-x: hidden</code> 这种只写一个方向的裁剪，
+                也会让两个方向一起变成滚动容器。
+              </p>
+              <p>
+                如果元素确实需要滚动，标题就只能相对这个容器吸顶；
+                如果只是不想让装饰元素溢出，就不该为此引入一个滚动容器。
+              </p>
+              <p>
+                把 <code>section</code> 换成 <code>overflow: clip</code> 再试一次，
+                标题就会恢复正常的局部吸顶，裁剪与吸附都能保留。
+              </p>
+              <span class="glow" aria-hidden="true"></span>
+            </section>
+          </article>
+        </div>
+      </div>
+
+      <!-- 右侧：修复 -->
+      <div class="demo-side is-fixed">
+        <div class="side-head">
+          <span class="side-badge is-good">修复</span>
+          <code>section { overflow: clip }</code>
+        </div>
+
+        <div class="sticky-pane" aria-label="overflow: clip 修复示例">
+          <article class="sticky-article">
+            <section class="sticky-section">
+              <h3>粘性定位标题1</h3>
+              <p>
+                同样滚动这一栏，标题会稳稳吸附在栏的顶部；直到本节内容全部滚过，
+                才被下一节的标题顶走，这就是局部粘性定位想要的效果。
+              </p>
+              <p>
+                唯一的区别是 <code>section</code> 改用了 <code>overflow: clip</code>。
+                它同样会把超出 <code>section</code> 的部分裁掉，右下角的圆形光晕不会溢出，
+                裁剪得恰到好处。
+              </p>
+              <p>
+                关键在于 <code>overflow: clip</code> 不会创建滚动容器，标题的最近滚动容器仍然是外层这一栏，
+                <code>position: sticky; top: 0</code> 照常生效。
+              </p>
+              <span class="glow" aria-hidden="true"></span>
+            </section>
+
+            <section class="sticky-section">
+              <h3>粘性定位标题2</h3>
+              <p>
+                <code>overflow: clip</code> 的语义很纯粹：只做裁剪，不建立滚动容器，也不参与滚动；
+                需要滚动时，才应该使用 <code>auto</code> 或 <code>scroll</code>。
+              </p>
+              <p>
+                所以两者可以各司其职：外层栏负责滚动，<code>section</code> 用
+                <code>overflow: clip</code> 收紧自己溢出的装饰元素，标题则以栏为参照物局部吸顶。
+              </p>
+              <p>
+                如果把这里的 <code>clip</code> 换回 <code>hidden</code> 再刷新页面，
+                就会看到标题重新跟着内容滚走，这正好是左侧失效现象的对照开关。
+              </p>
+              <span class="glow" aria-hidden="true"></span>
+            </section>
+
+            <section class="sticky-section">
+              <h3>粘性定位标题3</h3>
+              <p>
+                这就是局部粘性定位的最佳实践：分节容器只做裁剪时用
+                <code>overflow: clip</code>，不要在还有 sticky 后代的祖先上随手写
+                <code>overflow: hidden</code>。
+              </p>
+              <p>
+                需要兼容较老的浏览器时，也可以把裁剪和粘性定位拆开：
+                把装饰元素单独放进一个 <code>overflow: hidden</code> 的容器里，避免影响标题。
+              </p>
+              <p>
+                另外别忘了给吸顶标题一个不透明背景色和分隔边框，这样滚动时下方内容才不会从标题底下透出来。
+              </p>
+              <span class="glow" aria-hidden="true"></span>
+            </section>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">
+      <code>position: sticky</code> 总是相对最近的滚动容器吸顶：<code>overflow: hidden</code>
+      会创建一个不可滚动的滚动容器，让标题只相对自己的 <code>section</code> 吸顶而失效；
+      <code>overflow: clip</code> 只裁剪、不创建滚动容器，因此标题继续相对外层滚动栏吸顶。
+      每个 <code>section</code> 右下角的圆形光晕都向右下方负偏移越界，用来示意
+      <code>section</code> 为什么需要做溢出剪裁。
+    </p>
+  </section>
+
+  <!-- ========== 案例 2（先留空，后续补充） ========== -->
+</main>
+</body>
+</html>
