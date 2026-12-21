@@ -218,11 +218,29 @@
   }
 
   /*
-   * JS 兜底的 translateY 直接加在每个表头 th 上，而不是 thead 上：
-   * thead 加 transform 会创建层叠上下文，导致整组表头被 tbody 里
-   * z-index: 1 的首列 sticky 单元格盖住；而 th 本身是 sticky 定位且
-   * 带 z-index: 2 / 3，直接位移不会改变它的层级关系。
+   * 不支持单轴滚动容器时的兜底：用 translateY 位移模拟表头吸顶。
+   * 位移直接加在每个表头 th 上，而不是 thead 上：thead 加 transform 会创建
+   * 层叠上下文，导致整组表头被 tbody 里 z-index: 1 的首列 sticky 单元格盖住。
+   * 同时关闭表头的纵向 sticky（top: auto），纵向吸顶只由 translateY 负责，
+   * 首列表头仍保留 left: 0，横向吸附照常工作。
    */
+  .table-wrap.is-fallback .data-table thead th {
+    top: auto;
+  }
+
+  /*
+   * 由 CSS 滚动驱动动画驱动 translateY：交给合成器随滚动同步更新，
+   * 不走 scroll 事件 + rAF，避免主线程滞后一帧造成表头抖动。
+   * 位移距离与范围由 JS 写入 --axis-range-start / --axis-range-end
+   * 和动态生成的 @keyframes axis-sticky-fallback。
+   */
+  @supports (animation-timeline: scroll()) {
+    .table-wrap.is-scroll-driven .data-table thead th {
+      animation: axis-sticky-fallback linear both;
+      animation-timeline: scroll(root block);
+      animation-range: var(--axis-range-start) var(--axis-range-end);
+    }
+  }
 
   .data-table {
     width: 100%;
@@ -283,23 +301,6 @@
     color: var(--text-3);
     font-size: 12.5px;
     line-height: 1.7;
-  }
-
-  /* 高度占位：页面滚动距离不足时才出现，高度由 JS 计算 */
-  .scroll-placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: 16px;
-    border-radius: 10px;
-    background-image: repeating-linear-gradient(45deg, #f0f1f4 0 10px, #e7e9ee 10px 20px);
-    color: var(--text-3);
-    font-size: 12.5px;
-    overflow: hidden;
-  }
-
-  .scroll-placeholder[hidden] {
-    display: none;
   }
 
   @media (max-width: 640px) {
@@ -871,91 +872,82 @@
       变成 <code>auto</code>，于是表格容器悄悄变成了双向滚动容器，表头的
       <code>position: sticky; top: 0</code> 只能相对这个不滚动的容器吸顶，页面滚动时便跟着滚走。
       右侧补上 <code>overflow-y: clip</code> 后成为单轴滚动容器，只保留横向滚动、纵向不创建滚动容器，
-      表头重新相对页面吸顶；浏览器不支持该特性时，脚本用 <code>translateY</code> 位移模拟表头吸顶。
+      表头重新相对页面吸顶。不支持单轴滚动容器的浏览器，右侧改用 CSS 滚动驱动动画通过
+      <code>translateY</code> 位移模拟表头吸顶；连滚动驱动动画也不支持的浏览器不做处理。
     </p>
-
-    <div class="scroll-placeholder" id="scrollPlaceholder" hidden aria-hidden="true">高度占位：保证页面有足够的纵向滚动距离</div>
   </section>
 </main>
 
 <script>
   /* =========================================================
    * 案例 2：单轴滚动溢出问题
-   * 特性检测 + 不支持时用 translateY 兜底模拟表头吸顶
+   * 特性检测 + CSS 滚动驱动动画 translateY 兜底
    * =======================================================*/
   (function () {
-    const SUPPORT_SINGLE_AXIS = typeof CSS !== 'undefined'
-      && typeof CSS.supports === 'function'
-      && CSS.supports('named-feature(single-axis-scroll-container)');
+    /*
+     * 直接探测 overflow-x: auto + overflow-y: clip 的计算结果：
+     * 支持单轴滚动容器时 overflow-y 保持 clip；不支持时会被强制转成 hidden，
+     * 不能只靠 named-feature()，否则浏览器已实现但未暴露该名称时会误判成不支持。
+     */
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;overflow-x:auto;overflow-y:clip';
+    document.body.appendChild(probe);
+    const SUPPORT_BY_BEHAVIOR = getComputedStyle(probe).overflowY === 'clip';
+    probe.remove();
+
+    const CSS_SUPPORTS = typeof CSS !== 'undefined' && typeof CSS.supports === 'function';
+    const SUPPORT_SINGLE_AXIS = SUPPORT_BY_BEHAVIOR
+      || (CSS_SUPPORTS && CSS.supports('named-feature(single-axis-scroll-container)'));
+
+    const SUPPORT_SCROLL_TIMELINE = CSS_SUPPORTS
+      && CSS.supports('animation-timeline: scroll()')
+      && CSS.supports('animation-range: 0px 100px');
 
     const statusEl = document.querySelector('#axisStatus');
+    const fixedWrap = document.querySelector('#fixedTableWrap');
     const fixedTable = document.querySelector('#fixedTable');
     const fixedHead = fixedTable.querySelector('thead');
-    const fixedHeadCells = fixedTable.querySelectorAll('thead th');
-    const placeholder = document.querySelector('#scrollPlaceholder');
 
     if (SUPPORT_SINGLE_AXIS) {
       statusEl.dataset.native = 'true';
       statusEl.textContent = '当前浏览器原生支持「单轴滚动容器」，右侧由纯 CSS（overflow-y: clip）实现';
+    } else if (SUPPORT_SCROLL_TIMELINE) {
+      statusEl.dataset.native = 'false';
+      statusEl.textContent = '当前浏览器尚未支持「单轴滚动容器」，右侧已启用 CSS 滚动驱动动画（translateY 位移模拟吸顶）';
     } else {
       statusEl.dataset.native = 'false';
-      statusEl.textContent = '当前浏览器尚未支持「单轴滚动容器」，右侧已启用 JS 兜底（translateY 位移模拟表头吸顶）';
+      statusEl.textContent = '当前浏览器尚未支持「单轴滚动容器」，右侧修复效果无法生效';
     }
 
-    /* 兜底：页面滚动时把右侧表头 translateY 到视口顶部，表格滚出后再归位 */
-    if (!SUPPORT_SINGLE_AXIS) {
-      const updateFallbackHeader = function () {
-        const tableRect = fixedTable.getBoundingClientRect();
-        /* 表头最多移动到表格底部，避免脱离表格范围 */
+    /* 不支持单轴滚动容器时，用滚动驱动动画驱动 translateY 模拟表头吸顶 */
+    if (!SUPPORT_SINGLE_AXIS && SUPPORT_SCROLL_TIMELINE) {
+      fixedWrap.classList.add('is-fallback', 'is-scroll-driven');
+
+      /* 位移距离随布局变化，用 <style> 动态写入具体像素值，避免在 @keyframes 里写 var() */
+      const keyframesStyle = document.createElement('style');
+      document.head.appendChild(keyframesStyle);
+
+      /*
+       * 滚动驱动动画：animation-range 的 px 在 scroll() 时间线里等价于绝对滚动偏移，
+       * 起点为表格顶边到达视口顶部时的 scrollY，终点再前进「表格高度 - 表头高度」。
+       * 全程交给合成器随滚动同步计算，不使用 scroll 事件，因此不会滞后抖动。
+       */
+      const syncTimelineRange = function () {
+        const tableTop = fixedTable.getBoundingClientRect().top + window.scrollY;
         const maxOffset = Math.max(0, fixedTable.offsetHeight - fixedHead.offsetHeight);
-        const offset = Math.min(Math.max(0, -tableRect.top), maxOffset);
-        const transform = offset > 0 ? `translateY(${offset}px)` : '';
 
-        fixedHeadCells.forEach(function (th) {
-          th.style.transform = transform;
-        });
+        fixedWrap.style.setProperty('--axis-range-start', `${tableTop}px`);
+        fixedWrap.style.setProperty('--axis-range-end', `${tableTop + maxOffset}px`);
+        keyframesStyle.textContent = `@keyframes axis-sticky-fallback {
+          from { transform: translateY(0); }
+          to { transform: translateY(${maxOffset}px); }
+        }`;
       };
 
-      let ticking = false;
-      const scheduleUpdate = function () {
-        if (ticking) return;
-        ticking = true;
-        requestAnimationFrame(function () {
-          ticking = false;
-          updateFallbackHeader();
-        });
-      };
-
-      window.addEventListener('scroll', scheduleUpdate, { passive: true });
-      window.addEventListener('resize', scheduleUpdate);
-      updateFallbackHeader();
+      syncTimelineRange();
+      window.addEventListener('resize', syncTimelineRange);
+      window.addEventListener('load', syncTimelineRange);
     }
-
-    /*
-     * 保证页面有足够的纵向滚动距离，让表头能滚到视口顶部并停留片刻。
-     * 不能用 documentElement.scrollHeight，它会被钳制为不小于视口高度；
-     * body 高度由内容撑开，不会被钳制。
-     */
-    const MIN_STICKY_SCROLL = 220;
-
-    const ensureScrollHeight = function () {
-      placeholder.hidden = true;
-      placeholder.style.height = '0px';
-
-      const scrollable = document.body.scrollHeight - document.documentElement.clientHeight;
-      const tableTop = fixedTable.getBoundingClientRect().top + window.scrollY;
-      const need = tableTop + MIN_STICKY_SCROLL;
-      const lack = need - scrollable;
-
-      if (lack > 0) {
-        placeholder.style.height = Math.ceil(lack) + 'px';
-        placeholder.hidden = false;
-      }
-    };
-
-    ensureScrollHeight();
-    window.addEventListener('resize', ensureScrollHeight);
-    window.addEventListener('load', ensureScrollHeight);
   })();
 </script>
 </body>
