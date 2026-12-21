@@ -218,13 +218,11 @@
   }
 
   /*
-   * JS 兜底：translateY 会产生层叠上下文，
-   * 把表头提升到首列 sticky 单元格之上，避免相互遮挡。
+   * JS 兜底的 translateY 直接加在每个表头 th 上，而不是 thead 上：
+   * thead 加 transform 会创建层叠上下文，导致整组表头被 tbody 里
+   * z-index: 1 的首列 sticky 单元格盖住；而 th 本身是 sticky 定位且
+   * 带 z-index: 2 / 3，直接位移不会改变它的层级关系。
    */
-  .table-wrap.is-fallback thead {
-    position: relative;
-    z-index: 4;
-  }
 
   .data-table {
     width: 100%;
@@ -891,9 +889,9 @@
       && CSS.supports('named-feature(single-axis-scroll-container)');
 
     const statusEl = document.querySelector('#axisStatus');
-    const fixedWrap = document.querySelector('#fixedTableWrap');
     const fixedTable = document.querySelector('#fixedTable');
     const fixedHead = fixedTable.querySelector('thead');
+    const fixedHeadCells = fixedTable.querySelectorAll('thead th');
     const placeholder = document.querySelector('#scrollPlaceholder');
 
     if (SUPPORT_SINGLE_AXIS) {
@@ -906,14 +904,16 @@
 
     /* 兜底：页面滚动时把右侧表头 translateY 到视口顶部，表格滚出后再归位 */
     if (!SUPPORT_SINGLE_AXIS) {
-      fixedWrap.classList.add('is-fallback');
-
       const updateFallbackHeader = function () {
         const tableRect = fixedTable.getBoundingClientRect();
         /* 表头最多移动到表格底部，避免脱离表格范围 */
         const maxOffset = Math.max(0, fixedTable.offsetHeight - fixedHead.offsetHeight);
         const offset = Math.min(Math.max(0, -tableRect.top), maxOffset);
-        fixedHead.style.transform = offset > 0 ? `translateY(${offset}px)` : '';
+        const transform = offset > 0 ? `translateY(${offset}px)` : '';
+
+        fixedHeadCells.forEach(function (th) {
+          th.style.transform = transform;
+        });
       };
 
       let ticking = false;
