@@ -182,6 +182,128 @@
         rgba(255, 77, 79, 0) 72%);
   }
 
+  /* =========================================================
+   * 案例 2：单轴滚动溢出问题
+   * =======================================================*/
+  .axis-status {
+    box-sizing: border-box;
+    display: inline-block;
+    margin: 0 0 4px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #fdf0e4;
+    color: #a35a12;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .axis-status[data-native="true"] {
+    background: #e7f7ee;
+    color: #1a7f47;
+  }
+
+  /* 滚动容器：左列仅 overflow-x: auto，右列额外补 overflow-y: clip */
+  .table-wrap {
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    overflow-x: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* 修复：纵向轴使用 clip，容器仅保留横向滚动 */
+  .table-wrap.fixed {
+    overflow-y: clip;
+  }
+
+  /*
+   * JS 兜底：translateY 会产生层叠上下文，
+   * 把表头提升到首列 sticky 单元格之上，避免相互遮挡。
+   */
+  .table-wrap.is-fallback thead {
+    position: relative;
+    z-index: 4;
+  }
+
+  .data-table {
+    width: 100%;
+    min-width: 820px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 9px 10px;
+    border-right: 1px solid #eef0f3;
+    border-bottom: 1px solid #eef0f3;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .data-table th:last-child,
+  .data-table td:last-child {
+    border-right: 0;
+  }
+
+  .data-table tbody tr:last-child th,
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  /* 表头吸顶：修复后相对页面纵向滚动吸顶 */
+  .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #e8eef7;
+  }
+
+  /* 首列吸附在容器的左侧 */
+  .data-table th[scope="row"] {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: #fff;
+  }
+
+  .data-table thead th:first-child {
+    left: 0;
+    z-index: 3;
+    background-color: #e8eef7;
+  }
+
+  .data-table tbody tr:nth-child(even) th,
+  .data-table tbody tr:nth-child(even) td {
+    background-color: #f8f9fb;
+  }
+
+  .side-note {
+    margin: 8px 0 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  /* 高度占位：页面滚动距离不足时才出现，高度由 JS 计算 */
+  .scroll-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+    border-radius: 10px;
+    background-image: repeating-linear-gradient(45deg, #f0f1f4 0 10px, #e7e9ee 10px 20px);
+    color: var(--text-3);
+    font-size: 12.5px;
+    overflow: hidden;
+  }
+
+  .scroll-placeholder[hidden] {
+    display: none;
+  }
+
   @media (max-width: 640px) {
     .sticky-demo {
       grid-template-columns: minmax(0, 1fr);
@@ -190,6 +312,10 @@
 
     .sticky-pane {
       height: 340px;
+    }
+
+    .data-table thead th {
+        top: 49px;
     }
   }
 </style>
@@ -357,7 +483,480 @@
     </p>
   </section>
 
-  <!-- ========== 案例 2（先留空，后续补充） ========== -->
+  <!-- ========== 案例 2 ========== -->
+  <section class="block" id="case-02">
+    <h2><span class="tag">02</span>单轴滚动溢出问题</h2>
+    <p>
+      左右两侧表格内容完全一致：首列吸附在容器的横向滚动上，表头则希望吸附在页面的纵向滚动上。
+      滚动的是整个页面，局部只有水平滚动。请向下滚动页面，对比两侧表头的表现差异。
+    </p>
+    <p class="axis-status" id="axisStatus">正在检测浏览器是否支持单轴滚动容器…</p>
+
+    <div class="sticky-demo">
+      <!-- 左侧：修复前 -->
+      <div class="demo-side is-broken">
+        <div class="side-head">
+          <span class="side-badge is-bad">修复前</span>
+          <code>overflow-x: auto + overflow-y: visible</code>
+        </div>
+
+        <div class="table-wrap origin" aria-label="修复前：overflow-x auto 表格">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">著作</th>
+                <th scope="col">章节</th>
+                <th scope="col">核心知识点</th>
+                <th scope="col">篇幅</th>
+                <th scope="col">难度</th>
+                <th scope="col">状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">《CSS世界》</th>
+                <td>第1章 概述</td>
+                <td>CSS 世界观与学习路径</td>
+                <td>32 页</td>
+                <td>入门</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS世界》</th>
+                <td>第4章 盒模型四大家族</td>
+                <td>width、height 与 box-sizing</td>
+                <td>46 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS世界》</th>
+                <td>第6章 层叠规则</td>
+                <td>z-index 与层叠上下文</td>
+                <td>38 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS世界》</th>
+                <td>第12章 流的破坏与保护</td>
+                <td>float、BFC 与清除浮动</td>
+                <td>52 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界》</th>
+                <td>第1章 选择器概述</td>
+                <td>选择器分类与优先级计算</td>
+                <td>28 页</td>
+                <td>入门</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界》</th>
+                <td>第3章 用户行为伪类</td>
+                <td>:hover、:focus 与交互态</td>
+                <td>44 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界》</th>
+                <td>第5章 伪元素</td>
+                <td>::before、::after 与 content</td>
+                <td>40 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界》</th>
+                <td>第8章 选择器性能</td>
+                <td>匹配原理与书写优化</td>
+                <td>22 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界第二版》</th>
+                <td>第2章 逻辑组合伪类</td>
+                <td>:is()、:not()、:where()</td>
+                <td>36 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界第二版》</th>
+                <td>第4章 子元素过滤伪类</td>
+                <td>:nth-child() 大家族</td>
+                <td>42 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界第二版》</th>
+                <td>第7章 树结构伪类</td>
+                <td>:has() 与父选择器</td>
+                <td>48 页</td>
+                <td>高级</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界第二版》</th>
+                <td>第10章 选择器的未来</td>
+                <td>新特性与兼容处理</td>
+                <td>30 页</td>
+                <td>高级</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS新世界》</th>
+                <td>第3章 更强的布局能力</td>
+                <td>Flex、Grid 与 masonry</td>
+                <td>56 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS新世界》</th>
+                <td>第5章 视觉表现新特性</td>
+                <td>filter、混合模式与裁剪</td>
+                <td>44 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS新世界》</th>
+                <td>第8章 变量与函数</td>
+                <td>自定义属性与 calc()</td>
+                <td>34 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS新世界》</th>
+                <td>第11章 新的 @ 规则</td>
+                <td>@layer、@container、@scope</td>
+                <td>50 页</td>
+                <td>高级</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《HTML并不简单》</th>
+                <td>第2章 表单元素</td>
+                <td>input 的百种形态</td>
+                <td>46 页</td>
+                <td>入门</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《HTML并不简单》</th>
+                <td>第4章 语义化标签</td>
+                <td>标签选择与可访问性</td>
+                <td>38 页</td>
+                <td>入门</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《HTML并不简单》</th>
+                <td>第6章 原生交互</td>
+                <td>dialog、popover 与 details</td>
+                <td>42 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《HTML并不简单》</th>
+                <td>第9章 性能与加载</td>
+                <td>资源提示与预加载策略</td>
+                <td>30 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="side-note">纵向滚动时，表头跟着页面一起滚走了。</p>
+      </div>
+
+      <!-- 右侧：修复后 -->
+      <div class="demo-side is-fixed">
+        <div class="side-head">
+          <span class="side-badge is-good">修复后</span>
+          <code>overflow-x: auto + overflow-y: clip</code>
+        </div>
+
+        <div class="table-wrap fixed" id="fixedTableWrap" aria-label="修复后：单轴滚动容器表格">
+          <table class="data-table" id="fixedTable">
+            <thead>
+              <tr>
+                <th scope="col">著作</th>
+                <th scope="col">章节</th>
+                <th scope="col">核心知识点</th>
+                <th scope="col">篇幅</th>
+                <th scope="col">难度</th>
+                <th scope="col">状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">《CSS世界》</th>
+                <td>第1章 概述</td>
+                <td>CSS 世界观与学习路径</td>
+                <td>32 页</td>
+                <td>入门</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS世界》</th>
+                <td>第4章 盒模型四大家族</td>
+                <td>width、height 与 box-sizing</td>
+                <td>46 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS世界》</th>
+                <td>第6章 层叠规则</td>
+                <td>z-index 与层叠上下文</td>
+                <td>38 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS世界》</th>
+                <td>第12章 流的破坏与保护</td>
+                <td>float、BFC 与清除浮动</td>
+                <td>52 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界》</th>
+                <td>第1章 选择器概述</td>
+                <td>选择器分类与优先级计算</td>
+                <td>28 页</td>
+                <td>入门</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界》</th>
+                <td>第3章 用户行为伪类</td>
+                <td>:hover、:focus 与交互态</td>
+                <td>44 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界》</th>
+                <td>第5章 伪元素</td>
+                <td>::before、::after 与 content</td>
+                <td>40 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界》</th>
+                <td>第8章 选择器性能</td>
+                <td>匹配原理与书写优化</td>
+                <td>22 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界第二版》</th>
+                <td>第2章 逻辑组合伪类</td>
+                <td>:is()、:not()、:where()</td>
+                <td>36 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界第二版》</th>
+                <td>第4章 子元素过滤伪类</td>
+                <td>:nth-child() 大家族</td>
+                <td>42 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界第二版》</th>
+                <td>第7章 树结构伪类</td>
+                <td>:has() 与父选择器</td>
+                <td>48 页</td>
+                <td>高级</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS选择器世界第二版》</th>
+                <td>第10章 选择器的未来</td>
+                <td>新特性与兼容处理</td>
+                <td>30 页</td>
+                <td>高级</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS新世界》</th>
+                <td>第3章 更强的布局能力</td>
+                <td>Flex、Grid 与 masonry</td>
+                <td>56 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS新世界》</th>
+                <td>第5章 视觉表现新特性</td>
+                <td>filter、混合模式与裁剪</td>
+                <td>44 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS新世界》</th>
+                <td>第8章 变量与函数</td>
+                <td>自定义属性与 calc()</td>
+                <td>34 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《CSS新世界》</th>
+                <td>第11章 新的 @ 规则</td>
+                <td>@layer、@container、@scope</td>
+                <td>50 页</td>
+                <td>高级</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《HTML并不简单》</th>
+                <td>第2章 表单元素</td>
+                <td>input 的百种形态</td>
+                <td>46 页</td>
+                <td>入门</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《HTML并不简单》</th>
+                <td>第4章 语义化标签</td>
+                <td>标签选择与可访问性</td>
+                <td>38 页</td>
+                <td>入门</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《HTML并不简单》</th>
+                <td>第6章 原生交互</td>
+                <td>dialog、popover 与 details</td>
+                <td>42 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+              <tr>
+                <th scope="row">《HTML并不简单》</th>
+                <td>第9章 性能与加载</td>
+                <td>资源提示与预加载策略</td>
+                <td>30 页</td>
+                <td>进阶</td>
+                <td>已出版</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="side-note" id="fixedTableNote">纵向滚动时，表头吸顶固定在页面顶部。</p>
+      </div>
+    </div>
+
+    <p class="hint">
+      <code>overflow-x: auto</code> 会让 <code>overflow-y</code> 的计算值从 <code>visible</code>
+      变成 <code>auto</code>，于是表格容器悄悄变成了双向滚动容器，表头的
+      <code>position: sticky; top: 0</code> 只能相对这个不滚动的容器吸顶，页面滚动时便跟着滚走。
+      右侧补上 <code>overflow-y: clip</code> 后成为单轴滚动容器，只保留横向滚动、纵向不创建滚动容器，
+      表头重新相对页面吸顶；浏览器不支持该特性时，脚本用 <code>translateY</code> 位移模拟表头吸顶。
+    </p>
+
+    <div class="scroll-placeholder" id="scrollPlaceholder" hidden aria-hidden="true">高度占位：保证页面有足够的纵向滚动距离</div>
+  </section>
 </main>
+
+<script>
+  /* =========================================================
+   * 案例 2：单轴滚动溢出问题
+   * 特性检测 + 不支持时用 translateY 兜底模拟表头吸顶
+   * =======================================================*/
+  (function () {
+    const SUPPORT_SINGLE_AXIS = typeof CSS !== 'undefined'
+      && typeof CSS.supports === 'function'
+      && CSS.supports('named-feature(single-axis-scroll-container)');
+
+    const statusEl = document.querySelector('#axisStatus');
+    const fixedWrap = document.querySelector('#fixedTableWrap');
+    const fixedTable = document.querySelector('#fixedTable');
+    const fixedHead = fixedTable.querySelector('thead');
+    const placeholder = document.querySelector('#scrollPlaceholder');
+
+    if (SUPPORT_SINGLE_AXIS) {
+      statusEl.dataset.native = 'true';
+      statusEl.textContent = '当前浏览器原生支持「单轴滚动容器」，右侧由纯 CSS（overflow-y: clip）实现';
+    } else {
+      statusEl.dataset.native = 'false';
+      statusEl.textContent = '当前浏览器尚未支持「单轴滚动容器」，右侧已启用 JS 兜底（translateY 位移模拟表头吸顶）';
+    }
+
+    /* 兜底：页面滚动时把右侧表头 translateY 到视口顶部，表格滚出后再归位 */
+    if (!SUPPORT_SINGLE_AXIS) {
+      fixedWrap.classList.add('is-fallback');
+
+      const updateFallbackHeader = function () {
+        const tableRect = fixedTable.getBoundingClientRect();
+        /* 表头最多移动到表格底部，避免脱离表格范围 */
+        const maxOffset = Math.max(0, fixedTable.offsetHeight - fixedHead.offsetHeight);
+        const offset = Math.min(Math.max(0, -tableRect.top), maxOffset);
+        fixedHead.style.transform = offset > 0 ? `translateY(${offset}px)` : '';
+      };
+
+      let ticking = false;
+      const scheduleUpdate = function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          ticking = false;
+          updateFallbackHeader();
+        });
+      };
+
+      window.addEventListener('scroll', scheduleUpdate, { passive: true });
+      window.addEventListener('resize', scheduleUpdate);
+      updateFallbackHeader();
+    }
+
+    /*
+     * 保证页面有足够的纵向滚动距离，让表头能滚到视口顶部并停留片刻。
+     * 不能用 documentElement.scrollHeight，它会被钳制为不小于视口高度；
+     * body 高度由内容撑开，不会被钳制。
+     */
+    const MIN_STICKY_SCROLL = 220;
+
+    const ensureScrollHeight = function () {
+      placeholder.hidden = true;
+      placeholder.style.height = '0px';
+
+      const scrollable = document.body.scrollHeight - document.documentElement.clientHeight;
+      const tableTop = fixedTable.getBoundingClientRect().top + window.scrollY;
+      const need = tableTop + MIN_STICKY_SCROLL;
+      const lack = need - scrollable;
+
+      if (lack > 0) {
+        placeholder.style.height = Math.ceil(lack) + 'px';
+        placeholder.hidden = false;
+      }
+    };
+
+    ensureScrollHeight();
+    window.addEventListener('resize', ensureScrollHeight);
+    window.addEventListener('load', ensureScrollHeight);
+  })();
+</script>
 </body>
 </html>
