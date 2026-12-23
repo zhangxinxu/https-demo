@@ -150,7 +150,7 @@
     opacity: 0;
     visibility: hidden;
     transition: opacity var(--tip-dur), visibility var(--tip-dur);
-    pointer-events: none;
+    /* pointer-events: none; */
     z-index: 30;
   }
 
@@ -191,7 +191,6 @@
       /* 透明 margin-top 撑大判定盒，让箭头翻转阈值与气泡高度 + 间距一致 */
       margin: 28px 0 5px;
       position-try-fallbacks: --tip-arrow-below;
-      visibility: visible;
     }
   }
 
@@ -278,7 +277,7 @@
     opacity: 0;
     visibility: hidden;
     transition: opacity .18s ease, visibility .18s;
-    pointer-events: none;
+    /* pointer-events: none; */
   }
 
   /* 气泡背景、毛玻璃与三角都画在伪元素上，文字留在 .glass-tip 本身 */
