@@ -391,9 +391,12 @@
   }
 
   .fold summary::before {
-    content: "▸";
-    color: var(--text-3);
-    font-size: 12px;
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 9px;
+    background: var(--text-3);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
     transition: rotate .15s ease;
   }
 
@@ -548,7 +551,7 @@
       毛玻璃效果需要看到底下的内容才明显，所以整个场景背景铺了彩色条纹，提示盖上去时能直接对比模糊前后。
     </p>
 
-    <details class="fold">
+    <details class="fold" open>
       <summary>查看关键 CSS（anchored 容器查询 + border-image 小三角）</summary>
 <pre class="snippet">.glass-tip {
   position: fixed;
