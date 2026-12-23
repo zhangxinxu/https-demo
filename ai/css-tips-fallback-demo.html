@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico">
+<title>CSS实现带翻转的tips提示效果</title>
+<link rel="stylesheet" href="./assets/demo-shell.css">
+<style>
+  body {
+    background:
+      radial-gradient(900px 460px at 50% -160px, #e8f1ff 0%, transparent 70%),
+      var(--bg);
+  }
+
+  .page {
+    max-width: 800px;
+  }
+
+  .block > h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tag {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--brand-soft);
+    color: #0958d9;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+
+  /* ---------- 演示工具条 ---------- */
+  .demo-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 0 0 14px;
+  }
+
+  .badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eef1f6;
+    color: #6b778a;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .badge[data-state="native"] {
+    background: #e7f7ee;
+    color: #1a7f47;
+  }
+
+  .badge[data-state="fallback"] {
+    background: #fdf0e4;
+    color: #a35a12;
+  }
+
+  .always {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .always input {
+    margin: 0;
+    accent-color: var(--brand);
+    cursor: pointer;
+  }
+
+  .tip-block,
+  .tip-block *,
+  .tip-block *::before,
+  .tip-block *::after,
+  .glass-block,
+  .glass-block *,
+  .glass-block *::before,
+  .glass-block *::after {
+    box-sizing: border-box;
+  }
+
+  /* =========================================================
+   * 案例 1：锚点定位 + flip-block，伪元素箭头同步翻转
+   * =======================================================*/
+  .tip-block {
+    --tip-bg: #1c1c1e;
+    --tip-gap: 10px;
+    --tip-dur: .16s;
+  }
+
+  .tip-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 96px;
+    padding: 30px 16px;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    background:
+      radial-gradient(420px 180px at 50% 0%, #eef4ff 0%, transparent 75%),
+      #fbfcfe;
+  }
+
+  .tip-btn {
+    display: inline-block;
+    margin: 0;
+    padding: 8px 20px;
+    border: 1px solid #80868f;
+    border-radius: 5px;
+    background: #fff;
+    color: #1c1c1e;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tip-btn:hover {
+    background: #f7f8fa;
+  }
+
+  .tip-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* 按钮自己就是锚点，提示作为兄弟元素直接绑定，不再需要外层容器 */
+  #tip-btn-top { anchor-name: --tip-a; }
+  #tip-btn-mid { anchor-name: --tip-b; }
+  #tip-btn-bot { anchor-name: --tip-c; }
+
+  #tip-top { position-anchor: --tip-a; }
+  #tip-mid { position-anchor: --tip-b; }
+  #tip-bot { position-anchor: --tip-c; }
+
+  .tip {
+    padding: 7px 13px;
+    border-radius: 5px;
+    background: var(--tip-bg);
+    color: #fff;
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--tip-dur) ease, visibility var(--tip-dur);
+    pointer-events: none;
+    z-index: 30;
+  }
+
+  .tip-btn:hover + .tip,
+  .tip-btn:focus-visible + .tip {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* 原生锚点定位：默认在按钮上方，空间不足自动翻到下方 */
+  @supports (position-area: top) and (position-try-fallbacks: flip-block) {
+    .tip {
+      position: fixed;
+      inset: auto;
+      position-area: block-start;
+      justify-self: anchor-center;
+      margin: 0 0 var(--tip-gap);
+      position-try-fallbacks: flip-block;
+      position-visibility: anchors-visible;
+    }
+
+    /* 箭头 = 气泡的 ::before：锚定同一个按钮，用自己的 fallback 跟着翻面 */
+    .tip::before {
+      content: "";
+      position: fixed;
+      position-anchor: inherit;
+      left: anchor(center);
+      bottom: anchor(top);
+      top: auto;
+      width: 10px;
+      height: 10px;
+      background: var(--tip-bg);
+      rotate: 45deg;
+      translate: -50% 0;
+      border-radius: 1px;
+      /* 透明 margin-top 撑大判定盒，让箭头翻转阈值与气泡高度 + 间距一致 */
+      margin: 28px 0 5px;
+      position-try-fallbacks: --tip-arrow-below;
+      pointer-events: none;
+    }
+  }
+
+  @position-try --tip-arrow-below {
+    top: anchor(bottom);
+    bottom: auto;
+    margin: 5px 0 0;
+  }
+
+  /* 不支持锚点定位时隐藏自定义提示，改由 JS 写入 title */
+  @supports not (position-area: top) {
+    .tip { display: none; }
+  }
+
+  @supports not (position-try-fallbacks: flip-block) {
+    .tip { display: none; }
+  }
+
+  /* =========================================================
+   * 案例 2：@container anchored + 毛玻璃 + border-image 小三角
+   * =======================================================*/
+  .glass-block {
+    --glass-bg: rgba(12, 14, 20, .58);
+    --glass-gap: 16px;
+    --glass-arrow-w: 24px;
+    --glass-arrow-h: 12px;
+  }
+
+  .glass-scene {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--glass-gap);
+    padding: 26px 20px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background:
+      radial-gradient(160px 120px at 12% 18%, #ff6b6b 0%, transparent 72%),
+      radial-gradient(160px 120px at 88% 26%, #4f8cff 0%, transparent 72%),
+      radial-gradient(160px 120px at 78% 84%, #ffd166 0%, transparent 72%),
+      radial-gradient(160px 120px at 18% 82%, #2dd4bf 0%, transparent 72%),
+      #f6f8fc;
+    overflow: hidden;
+  }
+
+  /* 按钮上下的彩色素材：提示盖上去时能直观看到毛玻璃模糊 */
+  .glass-deco {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: min(460px, 100%);
+    height: 96px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background:
+      repeating-linear-gradient(135deg, #ff5f6d 0 16px, #ffc371 16px 32px, #22d3ee 32px 48px, #6366f1 48px 64px);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .28);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+  }
+
+  .glass-deco span {
+    padding: 3px 9px;
+    border-radius: 7px;
+    background: rgba(0, 0, 0, .18);
+  }
+
+  .glass-deco-bottom {
+    background:
+      repeating-linear-gradient(45deg, #6366f1 0 16px, #22d3ee 16px 32px, #34d399 32px 48px, #fbbf24 48px 64px);
+  }
+
+  .glass-btn {
+    display: inline-block;
+    margin: 0;
+    padding: 9px 22px;
+    border: 1px solid rgba(255, 255, 255, .72);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow: 0 6px 18px -8px rgba(15, 23, 42, .45);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .glass-btn:hover {
+    background: #f8fafc;
+  }
+
+  .glass-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  #glass-btn-1 { anchor-name: --glass-tip-anchor; }
+  #glass-tip-1 { position-anchor: --glass-tip-anchor; }
+
+  .glass-tip {
+    position: fixed;
+    z-index: 40;
+    display: block;
+    width: max-content;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .18s ease, visibility .18s;
+    pointer-events: none;
+  }
+
+  .glass-btn:hover + .glass-tip,
+  .glass-btn:focus-visible + .glass-tip {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .glass-tip-inner {
+    display: block;
+    padding: 9px 14px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 9px;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+    color: #fff;
+    font-size: 14px;
+    line-height: 1.35;
+    white-space: nowrap;
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, .22),
+      inset 0 1px 0 rgba(255, 255, 255, .12);
+  }
+
+  /* 小三角：border-image + 锥形渐变，默认在气泡底部、尖角朝下 */
+  .glass-tip-arrow {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--glass-arrow-h) * -1);
+    width: var(--glass-arrow-w);
+    height: var(--glass-arrow-h);
+    translate: -50% 0;
+    border-image-source: conic-gradient(
+      from -45deg at 50% 100%,
+      var(--glass-bg) 0 90deg,
+      transparent 90deg
+    );
+    border-image-slice: 0 fill;
+    border-image-outset: 0;
+    pointer-events: none;
+  }
+
+  /* 原生锚点定位 + anchored 容器查询 */
+  @supports (position-area: top) and (position-try-fallbacks: flip-block) and (container-type: anchored) {
+    .glass-tip {
+      inset: auto;
+      position-anchor: --glass-tip-anchor;
+      position-area: block-start;
+      justify-self: anchor-center;
+      margin: 0 0 var(--glass-gap);
+      position-try-fallbacks: flip-block;
+      position-visibility: anchors-visible;
+      container-type: anchored;
+    }
+  }
+
+  /* 气泡翻到按钮下方时，小三角移到气泡顶部并调转锥形渐变方向 */
+  @container anchored(fallback: flip-block) {
+    .glass-tip-arrow {
+      top: calc(var(--glass-arrow-h) * -1);
+      bottom: auto;
+      border-image-source: conic-gradient(
+        from 135deg at 50% 0%,
+        var(--glass-bg) 0 90deg,
+        transparent 90deg
+      );
+      border-image-slice: 0 fill;
+      border-image-outset: 0;
+    }
+  }
+
+  /* JS 降级路径：手动给气泡加 is-flipped，样式与原生 anchored 查询一致 */
+  .glass-tip.is-flipped .glass-tip-arrow {
+    top: calc(var(--glass-arrow-h) * -1);
+    bottom: auto;
+    border-image-source: conic-gradient(
+      from 135deg at 50% 0%,
+      var(--glass-bg) 0 90deg,
+      transparent 90deg
+    );
+    border-image-slice: 0 fill;
+    border-image-outset: 0;
+  }
+
+  /* 常显开关 */
+  .tip-block:has(#always-1:checked) .tip,
+  .glass-block:has(#always-2:checked) .glass-tip {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* ---------- 代码折叠 ---------- */
+  .fold {
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fbfcfe;
+    overflow: hidden;
+  }
+
+  .fold summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    color: var(--text-2);
+    font-size: 12.5px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+
+  .fold summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold summary::before {
+    content: "▸";
+    color: var(--text-3);
+    font-size: 12px;
+    transition: rotate .15s ease;
+  }
+
+  .fold[open] summary::before {
+    rotate: 90deg;
+  }
+
+  .fold summary:hover {
+    background: #f4f6f8;
+  }
+
+  .fold .snippet {
+    margin: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  @media (max-width: 640px) {
+    .tip-stage {
+      gap: 88px;
+    }
+
+    .glass-deco {
+      height: 84px;
+      font-size: 17px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tip,
+    .glass-tip,
+    .fold summary::before {
+      transition: none;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="back-home" href="../index.html">返回首页</a>
+
+<main class="page">
+  <header>
+    <h1>CSS实现带翻转的tips提示效果</h1>
+    <p class="lead">
+      提示气泡默认显示在按钮上方，当上方空间不足时自动翻到按钮下方，小三角也跟着换方向。
+      案例一使用 CSS 锚点定位的 <code>position-area</code> 与 <code>position-try-fallbacks: flip-block</code>；
+      案例二使用 <code>@container anchored(fallback: flip-block)</code> 在翻转后调整毛玻璃气泡内部的小三角。
+    </p>
+  </header>
+
+  <!-- ========== 01 ========== -->
+  <section class="block tip-block" id="case-01">
+    <h2><span class="tag">01</span>锚点定位 + flip-block：气泡与伪元素箭头一起翻面</h2>
+    <p>
+      按钮自己声明 <code>anchor-name</code>，提示直接作为兄弟元素用 <code>position-anchor</code> 绑定，
+      不再需要额外的 <code>.tip-host</code> 包裹层。悬停或键盘聚焦显示提示；上方空间不足时，
+      <code>flip-block</code> 把气泡翻到下方，伪元素箭头通过自己的 <code>@position-try</code> 同步翻转。
+      不支持锚点定位的浏览器由 JS 把提示文本写进按钮的 <code>title</code>，直接使用浏览器默认提示。
+    </p>
+
+    <div class="demo-bar">
+      <span class="badge" id="tipStatus">正在检测浏览器支持…</span>
+      <label class="always">
+        <input type="checkbox" id="always-1">
+        常显提示（方便滚动检查翻面）
+      </label>
+    </div>
+
+    <div class="tip-stage" aria-label="锚点定位提示示例">
+      <button class="tip-btn" id="tip-btn-top" type="button" aria-describedby="tip-top">我是按钮 A</button>
+      <span class="tip" id="tip-top" role="tooltip">我是提示内容</span>
+
+      <button class="tip-btn" id="tip-btn-mid" type="button" aria-describedby="tip-mid">我是按钮 B</button>
+      <span class="tip" id="tip-mid" role="tooltip">我是提示内容</span>
+
+      <button class="tip-btn" id="tip-btn-bot" type="button" aria-describedby="tip-bot">我是按钮 C</button>
+      <span class="tip" id="tip-bot" role="tooltip">我是提示内容</span>
+    </div>
+
+    <p class="hint">
+      把鼠标移到按钮上，或按 <code>Tab</code> 让按钮获得键盘焦点即可显示提示。
+      勾选“常显提示”后滚动页面，让按钮靠近视口顶部或底部，就能看到提示自动翻面、箭头同步换向。
+      提示与按钮直接相邻，不需要任何外层定位容器。
+    </p>
+
+    <details class="fold">
+      <summary>查看关键 CSS（锚点定位 + flip-block）</summary>
+<pre class="snippet">/* 按钮自己作为锚点，提示直接锚定按钮，不再需要 .tip-host */
+#tip-btn-top { anchor-name: --tip-a; }
+#tip-top { position-anchor: --tip-a; }
+
+@supports (position-area: top) and (position-try-fallbacks: flip-block) {
+  .tip {
+    position: fixed;
+    inset: auto;
+    position-area: block-start;
+    justify-self: anchor-center;
+    margin: 0 0 10px;
+    position-try-fallbacks: flip-block;
+  }
+
+  /* 箭头是气泡的 ::before，也锚定按钮，用自己的 fallback 跟着翻面 */
+  .tip::before {
+    content: "";
+    position: fixed;
+    position-anchor: inherit;
+    left: anchor(center);
+    bottom: anchor(top);
+    top: auto;
+    width: 10px;
+    height: 10px;
+    background: #1c1c1e;
+    rotate: 45deg;
+    translate: -50% 0;
+    margin: 28px 0 5px;
+    position-try-fallbacks: --tip-arrow-below;
+  }
+}
+
+@position-try --tip-arrow-below {
+  top: anchor(bottom);
+  bottom: auto;
+  margin: 5px 0 0;
+}</pre>
+    </details>
+  </section>
+
+  <!-- ========== 02 ========== -->
+  <section class="block glass-block" id="case-02">
+    <h2><span class="tag">02</span>@container anchored：毛玻璃提示与 border-image 小三角</h2>
+    <p>
+      第二个提示把气泡设为 <code>container-type: anchored</code>，再用
+      <code>@container anchored(fallback: flip-block)</code> 查询当前是否启用了
+      <code>flip-block</code> 回退位置。气泡使用半透明黑色背景配合
+      <code>backdrop-filter</code> 模糊，上下方的彩色素材能直观看到毛玻璃效果；
+      小三角用 <code>border-image</code> 加锥形渐变绘制，气泡翻到下方时自动移到顶部并翻转方向。
+      浏览器不支持 <code>@container anchored</code> 时，由 JS 测量按钮与视口位置，手动切换翻转类名并设置定位样式。
+    </p>
+
+    <div class="demo-bar">
+      <span class="badge" id="glassStatus">正在检测浏览器支持…</span>
+      <label class="always">
+        <input type="checkbox" id="always-2">
+        常显提示（方便滚动检查翻转）
+      </label>
+    </div>
+
+    <div class="glass-scene" aria-label="毛玻璃提示示例">
+      <div class="glass-deco" aria-hidden="true">
+        <span>CSS</span><span>锚点定位</span><span>毛玻璃</span>
+      </div>
+
+      <button class="glass-btn" id="glass-btn-1" type="button" aria-describedby="glass-tip-1">我是按钮</button>
+      <span class="glass-tip" id="glass-tip-1" role="tooltip">
+        <span class="glass-tip-inner">半透明毛玻璃提示</span>
+        <span class="glass-tip-arrow" aria-hidden="true"></span>
+      </span>
+
+      <div class="glass-deco glass-deco-bottom" aria-hidden="true">
+        <span>@container</span><span>anchored()</span><span>flip-block</span>
+      </div>
+    </div>
+
+    <p class="hint">
+      滚动页面让按钮靠近视口顶部，提示会从按钮上方翻到下方：气泡位置交给
+      <code>position-try-fallbacks: flip-block</code>，小三角的位置与锥形渐变方向由
+      <code>@container anchored(fallback: flip-block)</code> 自动切换。
+      毛玻璃效果需要看到底下的内容才明显，所以按钮上下都放了彩色条纹素材，提示盖上去时能直接对比模糊前后。
+    </p>
+
+    <details class="fold">
+      <summary>查看关键 CSS（anchored 容器查询 + border-image 小三角）</summary>
+<pre class="snippet">.glass-tip {
+  position: fixed;
+  position-anchor: --glass-tip-anchor;
+  position-area: block-start;
+  justify-self: anchor-center;
+  margin: 0 0 16px;
+  position-try-fallbacks: flip-block;
+  container-type: anchored;
+}
+
+.glass-tip-inner {
+  background: rgba(12, 14, 20, .58);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+/* 小三角：border-image + 锥形渐变，默认在气泡底部朝下 */
+.glass-tip-arrow {
+  border-image-source: conic-gradient(
+    from -45deg at 50% 100%,
+    rgba(12, 14, 20, .58) 0 90deg,
+    transparent 90deg
+  );
+  border-image-slice: 0 fill;
+  border-image-outset: 0;
+}
+
+/* 检测到 flip-block 生效：三角移到气泡顶部并朝上 */
+@container anchored(fallback: flip-block) {
+  .glass-tip-arrow {
+    top: calc(var(--glass-arrow-h) * -1);
+    bottom: auto;
+    border-image-source: conic-gradient(
+      from 135deg at 50% 0%,
+      rgba(12, 14, 20, .58) 0 90deg,
+      transparent 90deg
+    );
+  }
+}</pre>
+    </details>
+  </section>
+</main>
+
+<script>
+  (function () {
+    const hasCSS = typeof CSS !== 'undefined' && typeof CSS.supports === 'function';
+    const supportsAnchor = hasCSS &&
+      CSS.supports('position-area: top') &&
+      CSS.supports('position-try-fallbacks: flip-block');
+
+    /* ---------- 案例 1：不支持锚点定位时，用原生 title 提示兜底 ---------- */
+    const tipStatus = document.querySelector('#tipStatus');
+    tipStatus.dataset.state = supportsAnchor ? 'native' : 'fallback';
+    tipStatus.textContent = supportsAnchor
+      ? '原生支持 CSS 锚点定位，气泡与箭头自动翻面'
+      : '不支持锚点定位，已用 JS 写入 title 走浏览器默认提示';
+
+    if (!supportsAnchor) {
+      document.querySelectorAll('.tip-btn').forEach(btn => {
+        const tip = document.getElementById(btn.getAttribute('aria-describedby'));
+        if (!tip) return;
+        btn.title = tip.textContent.trim();
+        btn.removeAttribute('aria-describedby');
+      });
+    }
+
+    /* ---------- 案例 2：不支持 @container anchored 时，JS 手动定位与翻转 ---------- */
+    const supportsAnchored = supportsAnchor && CSS.supports('container-type: anchored');
+
+    const glassStatus = document.querySelector('#glassStatus');
+    glassStatus.dataset.state = supportsAnchored ? 'native' : 'fallback';
+    glassStatus.textContent = supportsAnchored
+      ? '原生支持 @container anchored，小三角随翻转自动切换'
+      : '不支持 @container anchored，已降级为 JS 手动翻转';
+
+    if (!supportsAnchored) {
+      const btn = document.querySelector('#glass-btn-1');
+      const tip = document.querySelector('#glass-tip-1');
+      if (!btn || !tip) return;
+
+      const GAP = 16;
+      const EDGE = 8;
+
+      const place = () => {
+        const rect = btn.getBoundingClientRect();
+        const tipWidth = tip.offsetWidth;
+        const tipHeight = tip.offsetHeight;
+        const aboveTop = rect.top - tipHeight - GAP;
+        const flipped = aboveTop < EDGE;
+
+        tip.classList.toggle('is-flipped', flipped);
+
+        const top = flipped ? rect.bottom + GAP : aboveTop;
+        let left = rect.left + rect.width / 2 - tipWidth / 2;
+        left = Math.max(EDGE, Math.min(left, window.innerWidth - tipWidth - EDGE));
+
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+      };
+
+      btn.addEventListener('pointerenter', place);
+      btn.addEventListener('focus', place);
+      window.addEventListener('scroll', place, { passive: true });
+      window.addEventListener('resize', place);
+      place();
+    }
+  })();
+</script>
+</body>
+</html>
