@@ -595,6 +595,11 @@
       CSS.supports('position-area: top') &&
       CSS.supports('position-try-fallbacks: flip-block');
 
+    /* 不支持 CSS 锚点定位时，动态加载 OddBird polyfill */
+    if (!supportsAnchor) {
+      import('https://unpkg.com/@oddbird/css-anchor-positioning');
+    }
+
     /* ---------- 案例 1：不支持锚点定位时，用原生 title 提示兜底 ---------- */
     const tipStatus = document.querySelector('#tipStatus');
     tipStatus.dataset.state = supportsAnchor ? 'native' : 'fallback';
