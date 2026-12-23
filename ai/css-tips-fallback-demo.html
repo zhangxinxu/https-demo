@@ -186,6 +186,8 @@
       rotate: 45deg;
       translate: -50% 0;
       border-radius: 1px;
+      /* Safari 下避免伪元素继承父级 visibility 过渡导致隐藏时机不一致 */
+      visibility: visible;
       /* 透明 margin-top 撑大判定盒，让箭头翻转阈值与气泡高度 + 间距一致 */
       margin: 28px 0 5px;
       position-try-fallbacks: --tip-arrow-below;
@@ -495,6 +497,7 @@
     background: #1c1c1e;
     rotate: 45deg;
     translate: -50% 0;
+    visibility: visible;
     margin: 28px 0 5px;
     position-try-fallbacks: --tip-arrow-below;
   }
