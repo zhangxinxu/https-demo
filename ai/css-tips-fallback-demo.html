@@ -303,6 +303,12 @@
     visibility: visible;
   }
 
+  /* 兼容不支持锚点定位浏览器 */
+  .glass-btn:hover + * > .glass-tip {
+    opacity: 1;
+    visibility: visible;
+  }
+
   /* 原生锚点定位 + anchored 容器查询 */
   @supports (position-area: top) and (position-try-fallbacks: flip-block) and (container-type: anchored) {
     .glass-tip {
