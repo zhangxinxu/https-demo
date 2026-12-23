@@ -83,24 +83,13 @@
     cursor: pointer;
   }
 
-  .tip-block,
-  .tip-block *,
-  .tip-block *::before,
-  .tip-block *::after,
-  .glass-block,
-  .glass-block *,
-  .glass-block *::before,
-  .glass-block *::after {
-    box-sizing: border-box;
-  }
-
   /* =========================================================
    * 案例 1：锚点定位 + flip-block，伪元素箭头同步翻转
    * =======================================================*/
   .tip-block {
     --tip-bg: #1c1c1e;
     --tip-gap: 10px;
-    --tip-dur: .16s;
+    --tip-dur: .2s;
   }
 
   .tip-stage {
@@ -160,7 +149,7 @@
     box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
     opacity: 0;
     visibility: hidden;
-    transition: opacity var(--tip-dur) ease, visibility var(--tip-dur);
+    transition: opacity var(--tip-dur), visibility var(--tip-dur);
     pointer-events: none;
     z-index: 30;
   }
