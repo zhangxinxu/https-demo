@@ -230,10 +230,10 @@
 
   .glass-scene {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: var(--glass-gap);
-    padding: 26px 20px;
+    justify-content: center;
+    min-height: 260px;
+    padding: 24px 20px;
     border: 1px solid var(--line);
     border-radius: 16px;
     background:
@@ -241,40 +241,8 @@
       radial-gradient(160px 120px at 88% 26%, #4f8cff 0%, transparent 72%),
       radial-gradient(160px 120px at 78% 84%, #ffd166 0%, transparent 72%),
       radial-gradient(160px 120px at 18% 82%, #2dd4bf 0%, transparent 72%),
-      #f6f8fc;
-    overflow: hidden;
-  }
-
-  /* 按钮上下的彩色素材：提示盖上去时能直观看到毛玻璃模糊 */
-  .glass-deco {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: min(460px, 100%);
-    height: 96px;
-    padding: 0 12px;
-    border-radius: 12px;
-    background:
       repeating-linear-gradient(135deg, #ff5f6d 0 16px, #ffc371 16px 32px, #22d3ee 32px 48px, #6366f1 48px 64px);
-    color: #fff;
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: .04em;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, .28);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
-  }
-
-  .glass-deco span {
-    padding: 3px 9px;
-    border-radius: 7px;
-    background: rgba(0, 0, 0, .18);
-  }
-
-  .glass-deco-bottom {
-    background:
-      repeating-linear-gradient(45deg, #6366f1 0 16px, #22d3ee 16px 32px, #34d399 32px 48px, #fbbf24 48px 64px);
+    overflow: hidden;
   }
 
   .glass-btn {
@@ -311,29 +279,27 @@
     z-index: 40;
     display: block;
     width: max-content;
+    padding: 9px 14px;
+    color: #fff;
+    font-size: 14px;
+    line-height: 1.35;
+    white-space: nowrap;
     opacity: 0;
     visibility: hidden;
     transition: opacity .18s ease, visibility .18s;
     pointer-events: none;
   }
 
-  .glass-btn:hover + .glass-tip,
-  .glass-btn:focus-visible + .glass-tip {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  .glass-tip-inner {
-    display: block;
-    padding: 9px 14px;
+  /* 气泡背景、毛玻璃与三角都画在伪元素上，文字留在 .glass-tip 本身 */
+  .glass-tip::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     border-radius: 9px;
     background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
-    backdrop-filter: blur(14px) saturate(150%);
-    color: #fff;
-    font-size: 14px;
-    line-height: 1.35;
-    white-space: nowrap;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
 
     /* 小三角：border-image + 锥形渐变，只取底部切片绘制到气泡下方 */
     border-image-source: conic-gradient(
@@ -344,6 +310,12 @@
     border-image-slice: 0 0 var(--glass-arrow-size) 0;
     border-image-width: 0 0 calc(var(--glass-arrow-size) * 1px) 0;
     border-image-outset: 0 0 calc(var(--glass-arrow-size) * 1px) 0;
+  }
+
+  .glass-btn:hover + .glass-tip,
+  .glass-btn:focus-visible + .glass-tip {
+    opacity: 1;
+    visibility: visible;
   }
 
   /* 原生锚点定位 + anchored 容器查询 */
@@ -362,7 +334,7 @@
 
   /* 气泡翻到按钮下方时，小三角改取顶部切片并调转锥形渐变方向 */
   @container anchored(fallback: flip-block) {
-    .glass-tip-inner {
+    .glass-tip::before {
       border-image-source: conic-gradient(
         from 135deg at 50% 0%,
         var(--glass-bg) 0 90deg,
@@ -375,7 +347,7 @@
   }
 
   /* JS 降级路径：手动给气泡加 is-flipped，样式与原生 anchored 查询一致 */
-  .glass-tip.is-flipped .glass-tip-inner {
+  .glass-tip.is-flipped::before {
     border-image-source: conic-gradient(
       from 135deg at 50% 0%,
       var(--glass-bg) 0 90deg,
@@ -442,11 +414,6 @@
   @media (max-width: 640px) {
     .tip-stage {
       gap: 88px;
-    }
-
-    .glass-deco {
-      height: 84px;
-      font-size: 17px;
     }
   }
 
@@ -556,7 +523,7 @@
       第二个提示把气泡设为 <code>container-type: anchored</code>，再用
       <code>@container anchored(fallback: flip-block)</code> 查询当前是否启用了
       <code>flip-block</code> 回退位置。气泡使用半透明黑色背景配合
-      <code>backdrop-filter</code> 模糊，上下方的彩色素材能直观看到毛玻璃效果；
+      <code>backdrop-filter</code> 模糊，场景中的彩色条纹背景能直观看到毛玻璃效果；
       小三角用 <code>border-image</code> 加锥形渐变绘制，气泡翻到下方时自动移到顶部并翻转方向。
       浏览器不支持 <code>@container anchored</code> 时，由 JS 测量按钮与视口位置，手动切换翻转类名并设置定位样式。
     </p>
@@ -570,25 +537,15 @@
     </div>
 
     <div class="glass-scene" aria-label="毛玻璃提示示例">
-      <div class="glass-deco" aria-hidden="true">
-        <span>CSS</span><span>锚点定位</span><span>毛玻璃</span>
-      </div>
-
       <button class="glass-btn" id="glass-btn-1" type="button" aria-describedby="glass-tip-1">我是按钮</button>
-      <span class="glass-tip" id="glass-tip-1" role="tooltip">
-        <span class="glass-tip-inner">半透明毛玻璃提示</span>
-      </span>
-
-      <div class="glass-deco glass-deco-bottom" aria-hidden="true">
-        <span>@container</span><span>anchored()</span><span>flip-block</span>
-      </div>
+      <span class="glass-tip" id="glass-tip-1" role="tooltip">半透明毛玻璃提示</span>
     </div>
 
     <p class="hint">
       滚动页面让按钮靠近视口顶部，提示会从按钮上方翻到下方：气泡位置交给
       <code>position-try-fallbacks: flip-block</code>，小三角的位置与锥形渐变方向由
       <code>@container anchored(fallback: flip-block)</code> 自动切换。
-      毛玻璃效果需要看到底下的内容才明显，所以按钮上下都放了彩色条纹素材，提示盖上去时能直接对比模糊前后。
+      毛玻璃效果需要看到底下的内容才明显，所以整个场景背景铺了彩色条纹，提示盖上去时能直接对比模糊前后。
     </p>
 
     <details class="fold">
@@ -603,10 +560,16 @@
   container-type: anchored;
 }
 
-.glass-tip-inner {
+/* 气泡背景、毛玻璃与三角都画在伪元素上 */
+.glass-tip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   --arrow: 7;
+  border-radius: 9px;
   background: rgba(12, 14, 20, .58);
-  backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(4px);
 
   /* 小三角：border-image + 锥形渐变，取底部切片画到气泡下方 */
   border-image-source: conic-gradient(
@@ -621,7 +584,7 @@
 
 /* 检测到 flip-block 生效：改取顶部切片并调转锥形渐变方向 */
 @container anchored(fallback: flip-block) {
-  .glass-tip-inner {
+  .glass-tip::before {
     border-image-source: conic-gradient(
       from 135deg at 50% 0%,
       rgba(12, 14, 20, .58) 0 90deg,
