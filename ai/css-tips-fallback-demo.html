@@ -641,6 +641,15 @@
 
       const GAP = 10;
       const EDGE = 8;
+      let lastFlipped = null;
+
+      /* Safari 下切换 is-flipped 后，伪元素的 border-image 偶发不重绘；
+         临时移出渲染树再放回，强制重建一次 */
+      const forceRepaint = () => {
+        tip.style.display = 'none';
+        void tip.offsetWidth;
+        tip.style.display = '';
+      };
 
       const place = () => {
         const rect = btn.getBoundingClientRect();
@@ -657,6 +666,11 @@
 
         tip.style.left = left + 'px';
         tip.style.top = top + 'px';
+
+        if (flipped !== lastFlipped) {
+          lastFlipped = flipped;
+          forceRepaint();
+        }
       };
 
       btn.addEventListener('pointerenter', place);
