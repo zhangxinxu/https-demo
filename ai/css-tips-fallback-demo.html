@@ -224,9 +224,8 @@
    * =======================================================*/
   .glass-block {
     --glass-bg: rgba(12, 14, 20, .58);
-    --glass-gap: 16px;
-    --glass-arrow-w: 24px;
-    --glass-arrow-h: 12px;
+    --glass-gap: 10px;
+    --glass-arrow-size: 7;
   }
 
   .glass-scene {
@@ -327,7 +326,6 @@
   .glass-tip-inner {
     display: block;
     padding: 9px 14px;
-    border: 1px solid rgba(255, 255, 255, .16);
     border-radius: 9px;
     background: var(--glass-bg);
     -webkit-backdrop-filter: blur(14px) saturate(150%);
@@ -336,27 +334,16 @@
     font-size: 14px;
     line-height: 1.35;
     white-space: nowrap;
-    box-shadow:
-      0 8px 24px rgba(0, 0, 0, .22),
-      inset 0 1px 0 rgba(255, 255, 255, .12);
-  }
 
-  /* 小三角：border-image + 锥形渐变，默认在气泡底部、尖角朝下 */
-  .glass-tip-arrow {
-    position: absolute;
-    left: 50%;
-    bottom: calc(var(--glass-arrow-h) * -1);
-    width: var(--glass-arrow-w);
-    height: var(--glass-arrow-h);
-    translate: -50% 0;
+    /* 小三角：border-image + 锥形渐变，只取底部切片绘制到气泡下方 */
     border-image-source: conic-gradient(
       from -45deg at 50% 100%,
       var(--glass-bg) 0 90deg,
       transparent 90deg
     );
-    border-image-slice: 0 fill;
-    border-image-outset: 0;
-    pointer-events: none;
+    border-image-slice: 0 0 var(--glass-arrow-size) 0;
+    border-image-width: 0 0 calc(var(--glass-arrow-size) * 1px) 0;
+    border-image-outset: 0 0 calc(var(--glass-arrow-size) * 1px) 0;
   }
 
   /* 原生锚点定位 + anchored 容器查询 */
@@ -373,32 +360,30 @@
     }
   }
 
-  /* 气泡翻到按钮下方时，小三角移到气泡顶部并调转锥形渐变方向 */
+  /* 气泡翻到按钮下方时，小三角改取顶部切片并调转锥形渐变方向 */
   @container anchored(fallback: flip-block) {
-    .glass-tip-arrow {
-      top: calc(var(--glass-arrow-h) * -1);
-      bottom: auto;
+    .glass-tip-inner {
       border-image-source: conic-gradient(
         from 135deg at 50% 0%,
         var(--glass-bg) 0 90deg,
         transparent 90deg
       );
-      border-image-slice: 0 fill;
-      border-image-outset: 0;
+      border-image-slice: var(--glass-arrow-size) 0 0 0;
+      border-image-width: calc(var(--glass-arrow-size) * 1px) 0 0 0;
+      border-image-outset: calc(var(--glass-arrow-size) * 1px) 0 0 0;
     }
   }
 
   /* JS 降级路径：手动给气泡加 is-flipped，样式与原生 anchored 查询一致 */
-  .glass-tip.is-flipped .glass-tip-arrow {
-    top: calc(var(--glass-arrow-h) * -1);
-    bottom: auto;
+  .glass-tip.is-flipped .glass-tip-inner {
     border-image-source: conic-gradient(
       from 135deg at 50% 0%,
       var(--glass-bg) 0 90deg,
       transparent 90deg
     );
-    border-image-slice: 0 fill;
-    border-image-outset: 0;
+    border-image-slice: var(--glass-arrow-size) 0 0 0;
+    border-image-width: calc(var(--glass-arrow-size) * 1px) 0 0 0;
+    border-image-outset: calc(var(--glass-arrow-size) * 1px) 0 0 0;
   }
 
   /* 常显开关 */
@@ -592,7 +577,6 @@
       <button class="glass-btn" id="glass-btn-1" type="button" aria-describedby="glass-tip-1">我是按钮</button>
       <span class="glass-tip" id="glass-tip-1" role="tooltip">
         <span class="glass-tip-inner">半透明毛玻璃提示</span>
-        <span class="glass-tip-arrow" aria-hidden="true"></span>
       </span>
 
       <div class="glass-deco glass-deco-bottom" aria-hidden="true">
@@ -614,37 +598,38 @@
   position-anchor: --glass-tip-anchor;
   position-area: block-start;
   justify-self: anchor-center;
-  margin: 0 0 16px;
+  margin: 0 0 10px;
   position-try-fallbacks: flip-block;
   container-type: anchored;
 }
 
 .glass-tip-inner {
+  --arrow: 7;
   background: rgba(12, 14, 20, .58);
   backdrop-filter: blur(14px) saturate(150%);
-}
 
-/* 小三角：border-image + 锥形渐变，默认在气泡底部朝下 */
-.glass-tip-arrow {
+  /* 小三角：border-image + 锥形渐变，取底部切片画到气泡下方 */
   border-image-source: conic-gradient(
     from -45deg at 50% 100%,
     rgba(12, 14, 20, .58) 0 90deg,
     transparent 90deg
   );
-  border-image-slice: 0 fill;
-  border-image-outset: 0;
+  border-image-slice: 0 0 var(--arrow) 0;
+  border-image-width: 0 0 calc(var(--arrow) * 1px) 0;
+  border-image-outset: 0 0 calc(var(--arrow) * 1px) 0;
 }
 
-/* 检测到 flip-block 生效：三角移到气泡顶部并朝上 */
+/* 检测到 flip-block 生效：改取顶部切片并调转锥形渐变方向 */
 @container anchored(fallback: flip-block) {
-  .glass-tip-arrow {
-    top: calc(var(--glass-arrow-h) * -1);
-    bottom: auto;
+  .glass-tip-inner {
     border-image-source: conic-gradient(
       from 135deg at 50% 0%,
       rgba(12, 14, 20, .58) 0 90deg,
       transparent 90deg
     );
+    border-image-slice: var(--arrow) 0 0 0;
+    border-image-width: calc(var(--arrow) * 1px) 0 0 0;
+    border-image-outset: calc(var(--arrow) * 1px) 0 0 0;
   }
 }</pre>
     </details>
@@ -688,7 +673,7 @@
       const tip = document.querySelector('#glass-tip-1');
       if (!btn || !tip) return;
 
-      const GAP = 16;
+      const GAP = 10;
       const EDGE = 8;
 
       const place = () => {
