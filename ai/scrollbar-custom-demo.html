@@ -103,6 +103,98 @@
     font-weight: 700;
   }
 
+  /* 案例 2：主滚动面板 + 右侧动态添加属性的窄列表 */
+  .drag-demo {
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    height: 300px;
+    margin-top: 16px;
+  }
+
+  .drag-demo .scroll-panel {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .scroll-side {
+    flex: none;
+    width: 164px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .attr-btn {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: center;
+    cursor: pointer;
+    transition: color .18s, border-color .18s, background-color .18s;
+  }
+
+  .attr-btn:hover:not(:disabled) {
+    border-color: var(--brand);
+    color: var(--brand);
+    background: #f7faff;
+  }
+
+  .attr-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .attr-btn:disabled {
+    border-color: var(--line);
+    background: #f5f7fa;
+    color: var(--text-3);
+    cursor: default;
+  }
+
+  .side-list {
+    flex: 1;
+    min-height: 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fbfcfe;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    outline: none;
+  }
+
+  .side-list:focus-visible {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-soft);
+  }
+
+  .side-list-inner {
+    margin: 0;
+    padding: 10px;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+
+  .side-list-inner li {
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
   /* 自定义覆盖式滚动条：直接加在滚动容器上即可，不占布局、hover 时出现、移出隐藏。
      原生滚动条隐藏，滑块由 CSS 滚动驱动动画 + position: fixed + CSS 锚点定位绘制。
      注意：容器自身不要再使用 ::after。 */
@@ -156,8 +248,95 @@
     }
   }
 
+  /* =========================================================
+   * 案例 2：CSS + JS 增强的可拖拽悬浮滚动条
+   * 底层仍是 CSS 锚点定位 + 滚动驱动动画，JS 只算高度和拖拽
+   * =======================================================*/
+  [is-scrollbar-custom] {
+    --scrollbar-custom-size: 4px;
+    --scrollbar-custom-gap: 2px;
+    --scrollbar-custom-inset: 2px;
+    --scrollbar-thumb-length: 40px;
+
+    scrollbar-width: none;
+    anchor-name: --scrollbar-custom-drag;
+    anchor-scope: --scrollbar-custom-drag;
+    scroll-timeline-name: --scrollbar-custom-drag-scroll;
+    scroll-timeline-axis: y;
+  }
+
+  [is-scrollbar-custom] > ui-thumb {
+    position: fixed;
+    position-anchor: --scrollbar-custom-drag;
+    position-visibility: anchors-visible;
+    top: calc(anchor(top) + var(--scrollbar-custom-inset));
+    right: calc(anchor(right) + var(--scrollbar-custom-gap));
+    width: var(--scrollbar-custom-size);
+    height: var(--scrollbar-thumb-length);
+    border-radius: 999px;
+    background: var(--ant-color-text-quaternary);
+    opacity: 0;
+    transition: opacity .18s, background-color .18s;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    z-index: 2;
+    animation: scrollbar-thumb-drag linear both;
+    animation-timeline: --scrollbar-custom-drag-scroll;
+  }
+
+  /* 扩大拖拽热区，避免 4px 宽的滑块不好按住 */
+  [is-scrollbar-custom] > ui-thumb::before {
+    content: "";
+    position: absolute;
+    inset: -4px -6px;
+  }
+
+  [is-scrollbar-custom]:hover > ui-thumb,
+  [is-scrollbar-custom].is-dragging > ui-thumb {
+    opacity: 1;
+  }
+
+  [is-scrollbar-custom] > ui-thumb:hover,
+  [is-scrollbar-custom].is-dragging > ui-thumb {
+    background: rgba(0, 0, 0, .42);
+  }
+
+  [is-scrollbar-custom].is-dragging > ui-thumb {
+    cursor: grabbing;
+  }
+
+  @keyframes scrollbar-thumb-drag {
+    from {
+      top: calc(anchor(top) + var(--scrollbar-custom-inset));
+    }
+    to {
+      top: calc(
+        anchor(bottom) - var(--scrollbar-thumb-length) -
+          var(--scrollbar-custom-inset)
+      );
+    }
+  }
+
+  @media (max-width: 640px) {
+    .drag-demo {
+      flex-direction: column;
+      height: auto;
+    }
+
+    .scroll-side {
+      width: 100%;
+    }
+
+    .side-list {
+      flex: none;
+      height: 180px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .scrollbar-custom::after {
+    .scrollbar-custom::after,
+    [is-scrollbar-custom] > ui-thumb {
       transition: none;
     }
   }
@@ -211,6 +390,205 @@
       需要浏览器支持 CSS 锚点定位、<code>anchor-size()</code> 与滚动驱动动画。
     </p>
   </section>
+
+  <!-- ========== 02 ========== -->
+  <section class="block" id="case-02">
+    <h2><span class="tag">02</span>可拖拽的自定义悬浮滚动条</h2>
+    <p>
+      只需要给任意可滚动元素加上 <code>is-scrollbar-custom</code> 属性，脚本就会在元素内插入一个
+      <code>&lt;ui-thumb&gt;</code> 子元素。滑块高度根据容器可视高度与可滚动高度实时计算，通过 CSS 变量
+      <code>--scrollbar-thumb-length</code> 传入样式；定位仍然沿用案例一的 CSS 锚点定位与滚动驱动动画，
+      JS 只负责计算高度和响应拖拽。
+    </p>
+
+    <div class="drag-demo">
+      <div class="scroll-panel" is-scrollbar-custom tabindex="0" aria-label="可拖拽滚动条示例，可上下滚动或拖拽滑块">
+        <div class="scroll-panel-inner">
+          <h3>可拖拽滚动条示例</h3>
+          <p>把鼠标移到右侧滑块上按住拖动，或者直接在区域内滚动鼠标滚轮。</p>
+
+          <ol class="scroll-list">
+            <li><strong>01</strong><span>给元素设置 <code>is-scrollbar-custom</code> 属性即可自动初始化。</span></li>
+            <li><strong>02</strong><span>脚本会在容器内插入一个 <code>&lt;ui-thumb&gt;</code> 子元素作为滑块。</span></li>
+            <li><strong>03</strong><span>滑块高度按容器高度和可滚动高度实时计算，并通过 CSS 变量传递。</span></li>
+            <li><strong>04</strong><span>滑块位置仍由 CSS 锚点定位和滚动驱动动画负责。</span></li>
+            <li><strong>05</strong><span>按住滑块上下拖动时，JS 根据位移换算并更新容器的 <code>scrollTop</code>。</span></li>
+            <li><strong>06</strong><span>滚动位置变化后，CSS 动画会自动把滑块移动到对应位置。</span></li>
+            <li><strong>07</strong><span>拖拽时滑块保持显示并加深颜色，松手后恢复悬停显隐逻辑。</span></li>
+            <li><strong>08</strong><span>继续向下滚动或拖拽，直到滑块停在容器右下角。</span></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="scroll-side">
+        <button class="attr-btn" id="addAttrBtn" type="button">添加 is-scrollbar-custom 属性</button>
+        <div class="side-list" id="sideList" tabindex="0" aria-label="动态添加 is-scrollbar-custom 属性的列表示例">
+          <ol class="side-list-inner">
+            <li>条目 01</li>
+            <li>条目 02</li>
+            <li>条目 03</li>
+            <li>条目 04</li>
+            <li>条目 05</li>
+            <li>条目 06</li>
+            <li>条目 07</li>
+            <li>条目 08</li>
+            <li>条目 09</li>
+            <li>条目 10</li>
+            <li>条目 11</li>
+            <li>条目 12</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">
+      按住右侧悬浮滑块上下拖动即可滚动内容；在容器外松开鼠标也能正常结束拖拽。
+      滑块高度由 JS 写入 CSS 变量，位置和显隐过渡仍全部由 CSS 完成。
+      右侧窄列表默认是浏览器原生滚动条，点击“添加 is-scrollbar-custom 属性”按钮（或直接在控制台给元素设置该属性）后，
+      会自动插入 <code>&lt;ui-thumb&gt;</code> 并切换为自定义悬浮滚动条。
+    </p>
+  </section>
 </main>
+
+<script>
+  (function () {
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    function initScrollbarCustom(el) {
+      if (el.querySelector(':scope > ui-thumb')) return;
+
+      const thumb = document.createElement('ui-thumb');
+      thumb.setAttribute('aria-hidden', 'true');
+      el.append(thumb);
+
+      const updateThumbLength = () => {
+        const style = getComputedStyle(el);
+        const inset = parseFloat(style.getPropertyValue('--scrollbar-custom-inset')) || 2;
+        const track = Math.max(1, el.clientHeight - inset * 2);
+        const maxScroll = el.scrollHeight - el.clientHeight;
+
+        if (maxScroll <= 0) {
+          el.style.setProperty('--scrollbar-thumb-length', track + 'px');
+          return;
+        }
+
+        const length = Math.max(24, track * (el.clientHeight / el.scrollHeight));
+        el.style.setProperty('--scrollbar-thumb-length', length + 'px');
+      };
+
+      const resizeObserver = new ResizeObserver(updateThumbLength);
+      const observeChildren = () => {
+        Array.from(el.children).forEach(child => {
+          if (child !== thumb) resizeObserver.observe(child);
+        });
+      };
+
+      resizeObserver.observe(el);
+      observeChildren();
+      updateThumbLength();
+
+      /* ResizeObserver 只能感知已有元素尺寸变化；
+         DOM 子节点的增减、文本变化会改变 scrollHeight，需要 MutationObserver 补足 */
+      const mutationObserver = new MutationObserver(() => {
+        observeChildren();
+        updateThumbLength();
+      });
+      mutationObserver.observe(el, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+
+      let drag = null;
+
+      const endDrag = (event) => {
+        if (!drag || (event && event.pointerId !== drag.pointerId)) return;
+
+        const pointerId = drag.pointerId;
+        drag = null;
+        el.classList.remove('is-dragging');
+
+        if (thumb.hasPointerCapture(pointerId)) {
+          thumb.releasePointerCapture(pointerId);
+        }
+      };
+
+      thumb.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+        const maxScroll = el.scrollHeight - el.clientHeight;
+        if (maxScroll <= 0) return;
+
+        const style = getComputedStyle(el);
+        const inset = parseFloat(style.getPropertyValue('--scrollbar-custom-inset')) || 2;
+        const travel = Math.max(1, el.clientHeight - inset * 2 - thumb.offsetHeight);
+
+        drag = {
+          pointerId: event.pointerId,
+          startY: event.clientY,
+          startScrollTop: el.scrollTop,
+          ratio: maxScroll / travel,
+          maxScroll,
+        };
+
+        thumb.setPointerCapture(event.pointerId);
+        el.classList.add('is-dragging');
+        event.preventDefault();
+      });
+
+      thumb.addEventListener('pointermove', (event) => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+
+        const deltaY = event.clientY - drag.startY;
+        el.scrollTop = clamp(drag.startScrollTop + deltaY * drag.ratio, 0, drag.maxScroll);
+      });
+
+      thumb.addEventListener('pointerup', endDrag);
+      thumb.addEventListener('pointercancel', endDrag);
+      thumb.addEventListener('lostpointercapture', endDrag);
+    }
+
+    document.querySelectorAll('[is-scrollbar-custom]').forEach(initScrollbarCustom);
+
+    /* 页面级监听：动态插入带属性的元素，或后续通过 JS/控制台设置该属性时自动初始化 */
+    const pageObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.type === 'attributes') {
+          if (mutation.target.matches('[is-scrollbar-custom]')) {
+            initScrollbarCustom(mutation.target);
+          }
+          continue;
+        }
+
+        mutation.addedNodes.forEach(node => {
+          if (node.nodeType !== 1) return;
+          if (node.matches('[is-scrollbar-custom]')) {
+            initScrollbarCustom(node);
+          }
+          node.querySelectorAll('[is-scrollbar-custom]').forEach(initScrollbarCustom);
+        });
+      }
+    });
+
+    pageObserver.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['is-scrollbar-custom'],
+    });
+
+    /* 演示：按钮给右侧窄列表动态加上 is-scrollbar-custom 属性 */
+    const addAttrBtn = document.querySelector('#addAttrBtn');
+    const sideList = document.querySelector('#sideList');
+
+    if (addAttrBtn && sideList) {
+      addAttrBtn.addEventListener('click', () => {
+        sideList.setAttribute('is-scrollbar-custom', '');
+        addAttrBtn.textContent = '已添加 is-scrollbar-custom 属性';
+        addAttrBtn.disabled = true;
+      });
+    }
+  })();
+</script>
 </body>
 </html>
