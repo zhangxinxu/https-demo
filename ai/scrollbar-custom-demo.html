@@ -120,7 +120,7 @@
 
   .scroll-side {
     flex: none;
-    width: 164px;
+    width: 236px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -130,23 +130,26 @@
     display: block;
     width: 100%;
     margin: 0;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
+    padding: 8px 12px;
+    border: 1px solid var(--brand);
     border-radius: 8px;
-    background: #fff;
-    color: var(--text-2);
+    background: var(--brand);
+    color: #fff;
     font: inherit;
     font-size: 12px;
+    font-weight: 500;
     line-height: 1.45;
     text-align: center;
+    white-space: nowrap;
     cursor: pointer;
-    transition: color .18s, border-color .18s, background-color .18s;
+    box-shadow: 0 6px 14px -8px rgba(22, 119, 255, .7);
+    transition: color .18s, border-color .18s, background-color .18s, opacity .18s;
   }
 
   .attr-btn:hover:not(:disabled) {
-    border-color: var(--brand);
-    color: var(--brand);
-    background: #f7faff;
+    border-color: var(--brand-hover);
+    background: var(--brand-hover);
+    color: #fff;
   }
 
   .attr-btn:focus-visible {
@@ -155,10 +158,12 @@
   }
 
   .attr-btn:disabled {
-    border-color: var(--line);
-    background: #f5f7fa;
-    color: var(--text-3);
+    border-color: var(--brand);
+    background: var(--brand);
+    color: #fff;
+    opacity: .55;
     cursor: default;
+    box-shadow: none;
   }
 
   .side-list {
@@ -576,19 +581,21 @@
       attributes: true,
       attributeFilter: ['is-scrollbar-custom'],
     });
-
-    /* 演示：按钮给右侧窄列表动态加上 is-scrollbar-custom 属性 */
-    const addAttrBtn = document.querySelector('#addAttrBtn');
-    const sideList = document.querySelector('#sideList');
-
-    if (addAttrBtn && sideList) {
-      addAttrBtn.addEventListener('click', () => {
-        sideList.setAttribute('is-scrollbar-custom', '');
-        addAttrBtn.textContent = '已添加 is-scrollbar-custom 属性';
-        addAttrBtn.disabled = true;
-      });
-    }
   })();
+</script>
+
+<script>
+  /* 演示：按钮给右侧窄列表动态加上 is-scrollbar-custom 属性 */
+  const addAttrBtn = document.querySelector('#addAttrBtn');
+  const sideList = document.querySelector('#sideList');
+
+  if (addAttrBtn && sideList) {
+    addAttrBtn.addEventListener('click', () => {
+      sideList.setAttribute('is-scrollbar-custom', '');
+      addAttrBtn.textContent = '已添加 is-scrollbar-custom 属性';
+      addAttrBtn.disabled = true;
+    });
+  }
 </script>
 </body>
 </html>
